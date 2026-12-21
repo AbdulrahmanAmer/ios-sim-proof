@@ -1,0 +1,18 @@
+{
+  "medical_records_clinic_only": "Your veterinary clinic adds your pet’s medical records.",
+  "no_medical_records": "No medical records yet.",
+  "treatment_label": "Treatment",
+  "medical_records_load_failed": "Couldn't load the medical records. Please try again.",
+  "medical_documents_visit_title": "Visit documents",
+  "medical_documents_unmatched_title": "Legacy or unmatched documents",
+  "medical_documents_load_failed": "Couldn't load the documents. Please try again.",
+  "medical_documents_none": "No prescriptions, X-rays or lab reports yet.",
+  "medical_document_clinic_upload": "Clinic upload",
+  "medical_document_denied": "This document can't be opened: access was denied or has expired.",
+  "medical_document_open_failed": "Cannot access document",
+  "medical_document_prescription": "Prescription",
+  "medical_document_xray": "X-ray",
+  "medical_document_lab_result": "Lab Result",
+  "medical_document_medical_report": "Medical Report",
+  "medical_document_other": "Other"
+}

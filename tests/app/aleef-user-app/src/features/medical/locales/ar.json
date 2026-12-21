@@ -1,0 +1,18 @@
+{
+  "medical_records_clinic_only": "العيادة البيطرية تضيف السجلات الطبية لحيوانك الأليف.",
+  "no_medical_records": "لا توجد سجلات طبية بعد.",
+  "treatment_label": "العلاج",
+  "medical_records_load_failed": "تعذر تحميل السجلات الطبية. يرجى المحاولة مرة أخرى.",
+  "medical_documents_visit_title": "مستندات الزيارة",
+  "medical_documents_unmatched_title": "مستندات قديمة أو غير مرتبطة",
+  "medical_documents_load_failed": "تعذر تحميل المستندات. حاول مرة أخرى.",
+  "medical_documents_none": "لا توجد روشتات أو أشعة أو نتائج تحاليل بعد.",
+  "medical_document_clinic_upload": "مرفوع من العيادة",
+  "medical_document_denied": "لا يمكن فتح هذا المستند: تم رفض الوصول أو انتهت صلاحيته.",
+  "medical_document_open_failed": "لا يمكن فتح المستند",
+  "medical_document_prescription": "روشتة",
+  "medical_document_xray": "أشعة",
+  "medical_document_lab_result": "نتائج التحاليل",
+  "medical_document_medical_report": "تقرير طبي",
+  "medical_document_other": "أخرى"
+}
