@@ -1,0 +1,17 @@
+title = "ios-sim-proof: three translation key names reviewed by main on 2026-12-21"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "translation key names, not secrets (reviewed by main 2026-12-21, build f3828530 e2e)"
+condition = "AND"
+regexTarget = "match"
+paths = ['''(^|/)www/assets/settle-BajtmxoG\.js$''']
+regexes = [
+  '''^key:"suggestion_perfect_match_1_pet"$''',
+  '''^key:"suggestion_perfect_match_2_pets"$''',
+  '''^key:"suggestion_perfect_match_3_pets"$''',
+]
