@@ -82,7 +82,16 @@ function agent(options) {
     var target = document.querySelector(cmd.css);
     if (!target) throw new Error("click: nothing matches " + cmd.css);
     target.scrollIntoView({ block: "center", behavior: "instant" });
-    var box = target.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    var box, x, y, reached = false, since = performance.now();
+    for (var still = 0; still < 2 && performance.now() - since < 3000;) {
+      var was = box;
+      box = target.getBoundingClientRect(); x = box.x + box.width / 2; y = box.y + box.height / 2;
+      var on = document.elementFromPoint(x, y);
+      reached = target.contains(on);
+      still = reached && was && was.x === box.x && was.y === box.y ? still + 1 : 0;
+      if (still < 2) await sleep(40);
+    }
+    var waited = Math.round(performance.now() - since);
     var touch = matchMedia("(pointer: coarse)").matches, kind = touch ? "touch" : "mouse";
     var at = function (fallback) { return document.elementFromPoint(x, y) || fallback; };
     var fire = function (on, type, buttons, extra) {
@@ -104,8 +113,10 @@ function agent(options) {
     fire(up, "mouseup", 0);
     var hit = down;
     while (hit && !hit.contains(up)) hit = hit.parentElement;
-    if (hit && hit.isConnected) fire(hit, "click", 0);
-    return true;
+    var sent = !!hit && hit.isConnected;
+    if (sent) fire(hit, "click", 0);
+    var name = function (e) { return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + " '" + (e.textContent || "").trim().slice(0, 30) + "'" : "nothing"; };
+    return { path: location.pathname, target: name(target), pressed: name(down), clicked: sent ? name(hit) : "nothing", reached: reached, waited: waited, focus: document.hasFocus(), kind: kind };
   };
   var type = async function (cmd) {
     var field = document.querySelector(cmd.css);
@@ -224,6 +235,7 @@ const runCommand = (argv, ms) => new Promise((resolve, reject) => execFile(argv[
 
 export async function launch({ caps = {}, profileDir } = {}) {
   const { port, start = [], shot = null, helloMs = 60000 } = caps;
+  const tapsFile = path.join(path.dirname(profileDir), "taps.jsonl");
   if (!(port > 0)) throw new Error("inpage: --wd-caps needs a port, the one the agent in the bundle was made for");
   if (!Array.isArray(start) || !start.length || !start.every(Array.isArray)) throw new Error("inpage: --wd-caps needs start, a list of commands that open the app; the next one is tried when the page does not answer");
   const channel = await openChannel(port);
@@ -257,7 +269,7 @@ export async function launch({ caps = {}, profileDir } = {}) {
       for (let i = 0; i < 50 && !channel.listening; i++) await sleep(100);
       if (!channel.listening) await restart();
       open = true;
-      return makePage(channel, { shot, onClose: () => { open = false; } });
+      return makePage(channel, { shot, tapsFile, onClose: () => { open = false; } });
     },
     close,
   };
@@ -266,7 +278,7 @@ export async function launch({ caps = {}, profileDir } = {}) {
 const CLEAR = "(function () { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('suite-agent', '1'); return true; })()";
 const CLOSE_SHEET = "(function () { var c = window.Capacitor, b = c && c.Plugins && c.Plugins.Browser; return b ? b.close().then(function () { return true; }, function () { return false; }) : false; })()";
 
-function makePage(channel, { shot, onClose }) {
+function makePage(channel, { shot, tapsFile, onClose }) {
   const inits = [];
   const logs = { console: [], exceptions: [], requests: [], early: false };
   let site = null;
@@ -309,7 +321,10 @@ function makePage(channel, { shot, onClose }) {
       return value;
     },
     settle: (ms = 15000, quiet = 700, ready = null) => again("settle", { quiet, ready }, ms, false),
-    click: (css) => call("click", { css }, 15000).catch((e) => { if (!e.message.includes(NAVIGATED)) throw e; }),
+    click: async (css) => {
+      try { fs.appendFileSync(tapsFile, JSON.stringify(await call("click", { css }, 15000)) + "\n"); }
+      catch (e) { if (!e.message.includes(NAVIGATED)) throw e; }
+    },
     type: (css, text) => call("type", { css, text }, 15000),
     screenshot: async (file) => {
       if (!shot) throw new Error("inpage: --wd-caps has no shot command");

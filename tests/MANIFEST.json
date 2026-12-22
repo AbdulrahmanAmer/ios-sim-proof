@@ -1,6 +1,6 @@
 {
   "sha": "55b3d340",
-  "built": "2026-12-22T08:02:49.731Z",
+  "built": "2026-12-22T08:56:37.039Z",
   "fakeUrl": "http://127.0.0.1:9100",
   "appTreeClean": true,
   "copied": [
@@ -70,11 +70,11 @@
     },
     {
       "file": "tests/style/swarm/tools/suite/drivers/inpage.mjs",
-      "sha256": "87c25d841e54f0bde5974c889f16ee22c8b2135db8bf381739ea2d4b7f208f32"
+      "sha256": "c0ff4e5c0c4c3c6684f81e0926ee848ac6e1587d4329ec7d79059ddfa8fcd0fd"
     },
     {
       "file": "tests/style/swarm/tools/suite/flows/kit.mjs",
-      "sha256": "868bcfc7b919b92d5ad2b2c73e68994816562f940f5402929eb3869d4cc9c8ed"
+      "sha256": "34db1f609ccfd9da48839b59d5786597ec2265f0c7a22c3620872aaf358c6ee0"
     },
     {
       "file": "tests/style/swarm/tools/suite/flows/overlay-fake.mjs",
@@ -146,7 +146,7 @@
     },
     {
       "file": "tests/style/swarm/tools/apps/ios-app.flows.mjs",
-      "sha256": "2c6a8c59e443338ef9925e9d1d8d41a044ecabc3fb2416ea04ced3858101a3ab"
+      "sha256": "defa61c258e31089a64ab111ec7f00a72e43b804d8f7c7ef899dec3dadb455b5"
     },
     {
       "file": "tests/lane.mjs",
@@ -154,7 +154,7 @@
     },
     {
       "file": "tests/prompts.mjs",
-      "sha256": "a1331bd25836b103f1bf1bea06815cbd31ed8aec4513139b8854342ea8cadcf5"
+      "sha256": "3818b2c509f6a1a07353689621349da1708bec5b5d3bffd16f82158adc5bf700"
     },
     {
       "file": "tests/ios-lane.mjs",
@@ -303,7 +303,7 @@
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.ios-app.suite.json",
       "from": "style/swarm/tools/apps/aleef-user-app.suite.json",
-      "change": "the flows are ios-app.flows.mjs"
+      "change": "the flows are ios-app.flows.mjs; the legal screens have Arabic headings (in the app they are screens, on the web static English pages)"
     }
   ],
   "www": [
@@ -1025,7 +1025,7 @@
     },
     {
       "file": "www/suite-agent.js",
-      "sha256": "77ffbe6b7fdf83bf3b6dc73657fab23312ce333ec594c530b820dfbf94587811"
+      "sha256": "776fc54ab993b4bf28c8ae0e12b6ec14a0878904a8941b378b9ef8bd80c8bf77"
     },
     {
       "file": "www/suite-collector.js",

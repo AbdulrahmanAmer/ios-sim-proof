@@ -32,7 +32,7 @@ export function client(url) {
   };
 }
 
-export async function answerPrompts({ session, out, stopped, everyMs = 1000 }) {
+export async function answerPrompts({ session, out, stopped, everyMs = 2500 }) {
   fs.mkdirSync(out, { recursive: true });
   const log = path.join(out, "prompts.jsonl");
   const note = (entry) => fs.appendFileSync(log, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n");

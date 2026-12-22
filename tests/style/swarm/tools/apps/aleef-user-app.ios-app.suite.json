@@ -52,7 +52,8 @@
       "lane": "w2",
       "headingNote": "title of the generated legal text (legal.generated.ts), not a locale key",
       "heading": {
-        "en": "Terms & Conditions"
+        "en": "Terms & Conditions",
+        "ar": "الشروط والأحكام"
       },
       "tiers": [
         "routes",
@@ -66,7 +67,8 @@
       "lane": "w2",
       "headingNote": "title of the generated legal text (legal.generated.ts), not a locale key",
       "heading": {
-        "en": "Privacy Policy"
+        "en": "Privacy Policy",
+        "ar": "سياسة الخصوصية"
       },
       "tiers": [
         "routes",

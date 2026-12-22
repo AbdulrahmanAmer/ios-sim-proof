@@ -117,48 +117,6 @@ jobs:
           xcrun simctl install "$UDID" shell/ios-derived/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl list devices booted
 
-      - name: Lane app en T0
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 45
-        run: node tests/ios-lane.mjs app en T0
-
-      - name: Lane app ar T0
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 45
-        run: node tests/ios-lane.mjs app ar T0
-
-      - name: Lane app-planted en T0
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 10
-        run: node tests/ios-lane.mjs app-planted en T0
-
-      - name: Lane app-screens en screens
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 12
-        run: node tests/ios-lane.mjs app-screens en screens
-
-      - name: Lane app-screens ar screens
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 12
-        run: node tests/ios-lane.mjs app-screens ar screens
-
-      - name: Lane mobile-safari en T0
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 45
-        run: node tests/ios-lane.mjs mobile-safari en T0
-
-      - name: Lane mobile-safari ar T0
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 45
-        run: node tests/ios-lane.mjs mobile-safari ar T0
-
       - name: Appium, only to press Allow on the system's prompts
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         continue-on-error: true
@@ -185,6 +143,18 @@ jobs:
           done
           exit 1
 
+      - name: Lane app-screens en screens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/ios-lane.mjs app-screens en screens
+
+      - name: Lane app-screens ar screens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/ios-lane.mjs app-screens ar screens
+
       - name: Lane app-location en loc
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         continue-on-error: true
@@ -196,6 +166,36 @@ jobs:
         continue-on-error: true
         timeout-minutes: 25
         run: node tests/ios-lane.mjs app-location ar loc
+
+      - name: Lane app-planted en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tests/ios-lane.mjs app-planted en T0
+
+      - name: Lane app en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs app en T0
+
+      - name: Lane app ar T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs app ar T0
+
+      - name: Lane mobile-safari en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs mobile-safari en T0
+
+      - name: Lane mobile-safari ar T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs mobile-safari ar T0
 
       - name: Stop what this job started
         if: always()
@@ -220,7 +220,7 @@ jobs:
 
       - name: Every lane of this job is green
         if: always()
-        run: node tests/ios-lane.mjs verdict app-en-T0 app-ar-T0 app-planted-en-T0 app-screens-en-screens app-screens-ar-screens mobile-safari-en-T0 mobile-safari-ar-T0 app-location-en-loc app-location-ar-loc
+        run: node tests/ios-lane.mjs verdict app-screens-en-screens app-screens-ar-screens app-location-en-loc app-location-ar-loc app-planted-en-T0 app-en-T0 app-ar-T0 mobile-safari-en-T0 mobile-safari-ar-T0
 
   safari:
     runs-on: macos-latest

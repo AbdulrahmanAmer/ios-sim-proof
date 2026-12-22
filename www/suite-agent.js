@@ -68,7 +68,16 @@
     var target = document.querySelector(cmd.css);
     if (!target) throw new Error("click: nothing matches " + cmd.css);
     target.scrollIntoView({ block: "center", behavior: "instant" });
-    var box = target.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    var box, x, y, reached = false, since = performance.now();
+    for (var still = 0; still < 2 && performance.now() - since < 3000;) {
+      var was = box;
+      box = target.getBoundingClientRect(); x = box.x + box.width / 2; y = box.y + box.height / 2;
+      var on = document.elementFromPoint(x, y);
+      reached = target.contains(on);
+      still = reached && was && was.x === box.x && was.y === box.y ? still + 1 : 0;
+      if (still < 2) await sleep(40);
+    }
+    var waited = Math.round(performance.now() - since);
     var touch = matchMedia("(pointer: coarse)").matches, kind = touch ? "touch" : "mouse";
     var at = function (fallback) { return document.elementFromPoint(x, y) || fallback; };
     var fire = function (on, type, buttons, extra) {
@@ -90,8 +99,10 @@
     fire(up, "mouseup", 0);
     var hit = down;
     while (hit && !hit.contains(up)) hit = hit.parentElement;
-    if (hit && hit.isConnected) fire(hit, "click", 0);
-    return true;
+    var sent = !!hit && hit.isConnected;
+    if (sent) fire(hit, "click", 0);
+    var name = function (e) { return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + " '" + (e.textContent || "").trim().slice(0, 30) + "'" : "nothing"; };
+    return { path: location.pathname, target: name(target), pressed: name(down), clicked: sent ? name(hit) : "nothing", reached: reached, waited: waited, focus: document.hasFocus(), kind: kind };
   };
   var type = async function (cmd) {
     var field = document.querySelector(cmd.css);
