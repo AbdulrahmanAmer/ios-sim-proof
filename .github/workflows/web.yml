@@ -55,7 +55,7 @@ jobs:
       - name: Browser driver
         run: |
           set -eu
-          node --test tests/web/chromium.test.mjs
+          node --test tests/web/chromium.test.mjs tests/web/workflow.test.mjs
           cp tests/web/chromium.mjs tests/web/cdp.mjs "$SUITE/drivers/"
           echo "SUITE_BROWSER=$(command -v google-chrome)" >> "$GITHUB_ENV"
           google-chrome --version
@@ -64,7 +64,7 @@ jobs:
         if: ${{ matrix.tier == 'routes' && matrix.lang == 'en' && matrix.width == 390 }}
         timeout-minutes: 10
         run: |
-          set -u
+          set +e -u
           mkdir -p proof/planted
           node "$SUITE/run.mjs" --app "$APP" --tier routes --root tests/app --dist www --lang en --width 390 \
             --fake-port 9100 --site-port 9101 --driver chromium --only /owner/network --fault /rest/v1/clinics=500 \
@@ -76,7 +76,7 @@ jobs:
       - name: Suite
         if: ${{ !cancelled() }}
         run: |
-          set -u
+          set +e -u
           node tests/lane.mjs --run "$SUITE/run.mjs" --out "proof/$ID" --limit-min 35 -- \
             --app "$APP" --tier "$TIER" --root tests/app --dist www --lang "$SUITE_LANG" --width "$WIDTH" \
             --fake-port 9100 --site-port 9101 --driver chromium --tag-lane "web-$SUITE_LANG-$TIER" --limit-min 35
