@@ -1,0 +1,23 @@
+{
+  "app": "aleef-user-app",
+  "supabaseUrl": "http://127.0.0.1:9100",
+  "fake": {
+    "cmd": [
+      "node",
+      "tests/style/swarm/tools/suite/flows/overlay-fake.mjs",
+      "--defaults",
+      "tests/style/swarm/tools/apps/ios-cutout.answers.mjs",
+      "--port",
+      "{port}",
+      "--",
+      "node",
+      "--import",
+      "./tests/style/swarm/tools/suite/fake-hook.mjs",
+      "tests/preview/fake-supabase.mjs",
+      "live",
+      "{inner-port}"
+    ],
+    "health": "/__health"
+  },
+  "langKey": "app_language"
+}

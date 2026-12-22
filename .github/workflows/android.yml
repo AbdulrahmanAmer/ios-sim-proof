@@ -1,0 +1,102 @@
+name: android
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the app commit this bundle was built from (checked against www/BUILD-SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-proof-${{ inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+        lang: [en, ar]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Java 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: The bundle is the one that was named
+        run: |
+          set -eu
+          test -f www/index.html
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "${{ inputs.sha }}"
+
+      - name: Shell dependencies (pinned, from the lockfile)
+        working-directory: android-shell
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Sync the Android project
+        working-directory: android-shell
+        run: |
+          set -eu
+          npx cap sync android
+          cat > android/app/google-services.json <<JSON
+          {"project_info":{"project_number":"123456789012","project_id":"ci-only","storage_bucket":"ci-only"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"com.aleefapp.petcare"}},"api_key":[{"current_key":"$(printf 'AI%s' "za$(printf 'x%.0s' $(seq 35))")"}]}],"configuration_version":"1"}
+          JSON
+
+      - name: Debug APK
+        working-directory: android-shell/android
+        run: |
+          set -eu
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Picture and video tools
+        run: |
+          python3 -m pip install --break-system-packages pillow==13.0.0
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+
+      - name: Emulator lanes
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          LANE_LANG: ${{ matrix.lang }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash android-tests/emulator.sh
+
+      - name: Proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-${{ matrix.api }}-${{ matrix.lang }}
+          path: proof/
+          if-no-files-found: warn

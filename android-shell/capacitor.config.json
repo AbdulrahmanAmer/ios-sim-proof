@@ -1,0 +1,35 @@
+{
+  "appId": "com.aleefapp.petcare",
+  "appName": "Aleef Pal",
+  "webDir": "../www",
+  "backgroundColor": "#fcfdfc",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 4000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#FCFDFC",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#0f4d41",
+      "overlaysWebView": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_aleef",
+      "iconColor": "#1A9A8A",
+      "sound": "notification.mpeg"
+    }
+  },
+  "android": {
+    "captureInput": true
+  }
+}
