@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SUITE = path.join(HERE, "..", "..", "tests", "style", "swarm", "tools", "suite");
+const SUITE = path.join(HERE, "..", "..", "style", "swarm", "tools", "suite");
 const imp = (f) => import(pathToFileURL(path.join(SUITE, f)).href);
 const { attach } = await import("./cdp.mjs");
 const { startUpstream, startFaultProxy } = await imp("fake.mjs");
@@ -274,7 +274,7 @@ const CASES = {
   async N7() {
     await start({ persona: "karim", route: "/owner/pets/new", notif: true, clear: true });
     if (/pet options could not load/i.test((await state()).text)) { record("N7", "CATALOG", false, "pet options could not load"); await click("/try again/i"); await sleep(4000); }
-    gate.mode = { delay: 0, status: 0, };
+    gate.mode = { delay: 0, status: 0, mask: fs.readFileSync(path.join(HERE, "..", "masks", "chow-street.png")) };
     if (await pickAndCrop("N7", chow, "960x640")) await finishRegistration("N7");
     await spa("/owner/pets/new"); await pageNow.settle(10000);
     const c = await click("/^camera$/i");

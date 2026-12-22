@@ -91,7 +91,7 @@ jobs:
           disk-size: 6G
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash android-tests/emulator.sh
+          script: bash tests/android/emulator.sh
 
       - name: Proof
         if: always()

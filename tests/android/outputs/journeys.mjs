@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.join(HERE, "..", "..", "tests", "app", "aleef-user-app", "src");
+const SRC = path.join(HERE, "..", "..", "app", "aleef-user-app", "src");
 const PHOTOS = path.join(HERE, "..", "photos");
 const byTextIn = (scope, re, sel = "button,a,[role=button],[role=option],[role=tab],[role=radio],[role=menuitem]") => "[...(" + scope + ").querySelectorAll(" + JSON.stringify(sel) + ")].filter((x) => x.getClientRects().length && !x.disabled).find((x) => " + re + ".test((x.innerText || x.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim()))";
 export const byText = (re, sel) => byTextIn("document", re, sel);
@@ -21,7 +21,7 @@ function words(lang) {
   for (const d of fs.readdirSync(SRC + "/features")) read(SRC + "/features/" + d + "/locales/" + lang + ".json");
   return (key) => { if (!all[key]) throw new Error("no locale key " + key); return "/^" + all[key].replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "/i"; };
 }
-const maskFor = () => null;
+const maskFor = (file) => fs.readFileSync(path.join(HERE, "..", "masks", file.split("/").pop().replace(/\.(jpg|webp)$/, "") + ".png"));
 export function journeys(h) {
   const lang = h.lang, T = words(lang), tag = (j) => j + "-" + lang;
   const at = async () => (await h.state()).path;
@@ -153,7 +153,7 @@ export function journeys(h) {
       const session = await begin("karim");
       h.gate.seen = [];
       h.gate.mode = { delay: 0, status: h.red ? 500 : 0 };
-      const row = await addPet(id, session, "Biscotti", PHOTOS + "/pet-photo.jpg", { emptyNameFirst: true });
+      const row = await addPet(id, session, "Biscotti", PHOTOS + "/beagle-street-bicycle.jpg", { emptyNameFirst: true });
       const cut = await cutShown();
       await check(id, "CUT-OUT-ON-LIST", cut, "record " + JSON.stringify([...h.gate.cuts.values()].map((c) => c.meta)).replace(/https?:[^\"]*/g, "URL").slice(0, 320) + "; " + bytes() + "; calls " + h.gate.log.filter((l) => /cutout|pet-mask|pet-images/.test(l)).slice(-6).join(" , ") + "; app says " + await h.page().eval("JSON.stringify((window.__cut || []).slice(-3))"));
       await persisted([{ table: "pets", query: "id=eq." + row.id, patch: { name: "Gone" } }], async () => {
@@ -471,7 +471,7 @@ export function journeys(h) {
       await h.sleep(800);
 
       h.gate.seen = []; h.gate.mode = { delay: 0, status: 0 };
-      const pet = await addPet(id, session, "Luna", PHOTOS + "/pet-photo.jpg");
+      const pet = await addPet(id, session, "Luna", PHOTOS + "/beagle-street-bicycle.jpg");
       const cut = await cutShown();
       await check(id, "FIRST-PET-CUT-OUT", cut && !!pet?.picture_url, "cut on the list " + cut + "; " + bytes());
       await nav("/owner"); await settle();
@@ -483,7 +483,7 @@ export function journeys(h) {
       await check(id, "LOG-OUT-CLEARS-THE-PHONE", out && (await h.state()).session === 0 && !left.includes(session.user.id), "keys left: " + left);
       await login("Wrong!pass9");
       await check(id, "WRONG-PASSWORD-REFUSED", await says("invalid_credentials") && (await h.state()).session === 0, "session keys " + (await h.state()).session);
-      await login(h.red ? "Wrong!pass9" : first); await settle();
+      await login(h.red ? "Wrong!pass9" : first); await welcome(id); await settle();
       const back = await h.state();
       await check(id, "SIGNED-IN-AGAIN", back.path === "/owner" && back.session === 1 && back.text.includes("Luna") && !back.text.includes(guide(1)), "Luna on Home " + back.text.includes("Luna"));
 
@@ -491,8 +491,8 @@ export function journeys(h) {
       await tap(byCss("a[href='/auth/forgot-password']"), "Forgot"); await until("/auth/forgot-password");
       await h.type(byCss("#email"), email, "email"); await tap(submit, "Send Reset Link"); await h.sleep(2000);
       const letter = (await letters()).filter((m) => m.kind === "recovery").at(-1);
-      await check(id, "RESET-LINK-SENT", await says("reset_link_sent_success") && letter?.link.startsWith(h.origin() + "/auth/update-password?code="), "link goes to " + letter?.link.replace(/code=.*/, "code=..."));
-      await h.page().goto(letter.link); await h.sleep(1500); await settle();
+      await check(id, "RESET-LINK-SENT", await says("reset_link_sent_success") && letter?.link.startsWith("https://user.aleefpal.com/auth/update-password?code="), "link goes to " + letter?.link.replace(/code=.*/, "code=..."));
+      await h.page().goto(letter.link.replace("https://user.aleefpal.com", h.origin())); await h.sleep(1500); await settle();
       const open = await h.look(byCss("#newPassword"));
       await h.type(byCss("#newPassword"), second, "new password"); await h.type(byCss("#confirmNewPassword"), second, "new password again");
       await tap(submit, "Reset Password"); await h.sleep(1200);
@@ -500,10 +500,10 @@ export function journeys(h) {
       await h.sleep(5000); await settle();
       const after = await at();
       await check(id, "RESET-LEADS-ON", after === "/owner" || after === "/auth/login", "three seconds later she is on " + after);
-      if ((await h.state()).session) await logOut();
+      if ((await h.state()).session) { await welcome(id); await logOut(); }
       await login(first);
       await check(id, "OLD-PASSWORD-DEAD", await says("invalid_credentials") && (await h.state()).session === 0, "session keys " + (await h.state()).session);
-      await login(second); await settle();
+      await login(second); await welcome(id); await settle();
       await check(id, "NEW-PASSWORD-WORKS", (await h.state()).session === 1 && (await at()) === "/owner", "session keys " + (await h.state()).session);
 
       await nav("/owner/profile"); await nav("/owner/profile/settings");
@@ -518,13 +518,35 @@ export function journeys(h) {
       await login(second);
       await check(id, "ERASED-ACCOUNT-CANNOT-SIGN-IN", await says("invalid_credentials") && (await h.state()).session === 0, "session keys " + (await h.state()).session);
     },
+    async REAL() {
+      const id = tag("REAL");
+      const session = await h.start({ lang, persona: "qa", route: "/owner" });
+      await welcome(id);
+      const asked = () => h.page().eval("(window.__cut || []).join(' | ')");
+      const photos = lang === "ar" ? [["Mishka", "/cat-daffodils.jpg"], ["Salon", "/no-animal-living-room.jpg"]] : [["Rocco", "/chow-street.jpg"], ["Koko", "/macaw-perch.jpg"], ["Salon", "/no-animal-living-room.jpg"]];
+      for (const [name, file] of photos) {
+        const animal = !file.includes("no-animal");
+        await nav("/owner");
+        const row = await addPet(id, session, name, PHOTOS + file);
+        const card = "[...document.querySelectorAll(\"a[href='/owner/pets/" + row.id + "']\")].some((a) => (a.closest('li,article,div') ?? a).querySelector(" + JSON.stringify(CUT) + "))";
+        const cut = await h.page().waitFor(card, animal ? 45000 : 15000).then(() => true, () => false);
+        const said = await asked();
+        const [record] = await rows(session, "pet_cutouts", "pet_id=eq." + row.id + "&select=meta");
+        await check(id, (animal ? "CUT-" : "PLAIN-") + name, cut === animal && !!record, "cut on the list " + cut + "; the record says " + JSON.stringify(record?.meta ?? null).replace(/https?:[^"]*/g, "URL").slice(0, 260) + "; app says " + said);
+        await h.reopen(); await settle();
+        await nav("/owner"); await nav("/owner/pets/" + row.id); await h.sleep(2500);
+        await check(id, "PROFILE-" + name, (await cutShown()) === animal, "in her profile");
+      }
+      await nav("/owner"); await h.sleep(2000);
+      await h.shot(id + "-home");
+    },
     async N10() {
       const id = tag("N10");
       const session = await begin("karim");
       h.gate.mode = { delay: 0, status: 0 };
       const onProfile = async (petId) => { await nav("/owner"); await nav("/owner/pets/" + petId); await h.sleep(1500); };
       const look = () => h.page().eval("JSON.stringify({ cut: !!document.querySelector(" + JSON.stringify(CUT) + "), framed: !!document.querySelector('.ds-petcut__photo') })").then(JSON.parse);
-      for (const [name, file] of [["Rocco", PHOTOS + "/pet-photo.jpg"], ["Bigsize", PHOTOS + "/pet-photo.jpg"], ["Webby", PHOTOS + "/pet-photo.jpg"]]) {
+      for (const [name, file] of [["Rocco", PHOTOS + "/chow-street.jpg"], ["Bigsize", PHOTOS + "/beagle-street-bicycle.jpg"], ["Webby", PHOTOS + "/macaw-perch.jpg"]]) {
         await nav("/owner"); h.gate.seen = [];
         const t0 = Date.now();
         h.gate.mode = { delay: 0, status: h.red ? 500 : 0 };
@@ -539,7 +561,7 @@ export function journeys(h) {
         h.gate.mode = { ...(h.red ? { delay: 0, status: 0 } : mode), empty: name === "NO-ANIMAL" && !h.red ? fs.readFileSync(path.join(HERE, "..", "photos", "empty.png")) : undefined };
         await nav("/owner"); h.gate.seen = [];
         const pet = "Refuse" + "abc"[n++];
-        const row = await addPet(id, session, pet, name === "NO-ANIMAL" && !h.red ? PHOTOS + "/no-animal-living-room.jpg" : PHOTOS + "/pet-photo.jpg");
+        const row = await addPet(id, session, pet, name === "NO-ANIMAL" && !h.red ? PHOTOS + "/no-animal-living-room.jpg" : PHOTOS + "/beagle-street-bicycle.jpg");
         await h.sleep(name === "SERVICE-SLOW" ? 5000 : 7000);
         await onProfile(row.id);
         const v = await look();

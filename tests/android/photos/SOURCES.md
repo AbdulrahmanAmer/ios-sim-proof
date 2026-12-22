@@ -5,3 +5,5 @@
 - chow-street: "Dog Puppy", stocksnap, https://stocksnap.io/photo/dog-puppy-04HDCNFTY4
 - beagle-large-17mp-upscaled.jpg: made from the beagle photo, for the size test only
 - no-animal-living-room.jpg: "Living room (Unsplash)", Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg
+- no-animal-living-room.jpg here is scaled to 1920 px wide
+- empty.png and ../masks/: made for these lanes; the masks are the alpha of the photos above, cut locally with BiRefNet (MIT)

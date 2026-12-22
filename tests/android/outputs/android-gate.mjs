@@ -33,7 +33,8 @@ export async function makeGate(_url, proxyOrigin) {
       if (gate.mode.status) return json({ error: "injected " + gate.mode.status }, gate.mode.status);
       const answer = await forward(method, pathAndQuery, headers, body);
       gate.seen.push({ what: "mask answered " + answer.status });
-      return gate.mode.empty && answer.status === 200 ? { ...answer, body: gate.mode.empty } : answer;
+      const mask = gate.mode.empty ?? gate.mode.mask;
+      return mask && answer.status === 200 ? { ...answer, body: mask } : answer;
     }
     return forward(method, pathAndQuery, headers, body);
   }
