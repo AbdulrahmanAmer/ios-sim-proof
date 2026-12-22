@@ -45,7 +45,7 @@ export function journeys(h) {
   const welcome = async (id) => {
     for (let i = 0; i < 3; i++) {
       const skip = byText("/^(" + T("onboarding_skip").slice(2, -2) + "|not now|ليس الآن)/i");
-      if (!await h.waitFor("a first-run sheet", () => h.look(skip), 3500).catch(() => null)) return;
+      if (!await h.waitFor("a first-run sheet", () => h.look(skip), 25000).catch(() => null)) return;
       await tap(skip, "close a first-run sheet"); h.record(id, "FIRST-RUN-SHEET-" + (i + 1) + "-CLOSED", true, "closed by its own button"); await settle();
     }
   };
