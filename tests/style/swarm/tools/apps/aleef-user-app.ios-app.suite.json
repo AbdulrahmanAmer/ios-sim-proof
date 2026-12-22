@@ -10,7 +10,7 @@
       "node",
       "tests/style/swarm/tools/suite/flows/overlay-fake.mjs",
       "--defaults",
-      "tests/style/swarm/tools/apps/aleef-user-app.flows/answers.mjs",
+      "tests/style/swarm/tools/apps/ios-cutout.answers.mjs",
       "--port",
       "{port}",
       "--",

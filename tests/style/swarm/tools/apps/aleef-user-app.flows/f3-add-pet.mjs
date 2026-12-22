@@ -38,7 +38,7 @@ export default {
     const wrong = Object.entries(want).filter(([k, v]) => row?.[k] !== v).map(([k, v]) => k + "=" + JSON.stringify(row?.[k]) + " wanted " + JSON.stringify(v));
     c.check("pet-saved", saved.length === 1 && wrong.length === 0 && row?.picture_url === PET_PICTURE(c.supabaseUrl), "pets POSTs " + saved.length + "; " + wrong.join("; ") + "; picture_url " + row?.picture_url);
     const cutoutCalls = (await c.calls("/rest/v1/pet_cutouts")).length + (await c.calls("cutout")).filter((x) => !x.url.includes("/rest/v1/")).length;
-    c.check("cutout-off", cutoutCalls === 0, "cut-out requests with the feature off: " + cutoutCalls);
+    if (process.env.SUITE_CUTOUT !== "on") c.check("cutout-off", cutoutCalls === 0, "cut-out requests with the feature off: " + cutoutCalls);
     c.check("pet-listed", await c.waitText("Biscuit", 10000), "Biscuit is not on the pets list: " + (await c.text()).slice(0, 160));
   },
 };

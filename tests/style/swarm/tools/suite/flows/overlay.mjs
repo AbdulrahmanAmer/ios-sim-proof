@@ -45,7 +45,7 @@ export function startOverlay({ port, upstream, defaults = [], whenReady = Promis
     const text = raw.toString();
     let json; try { json = text ? JSON.parse(text) : undefined; } catch { json = undefined; }
     let userId = null; try { userId = JSON.parse(Buffer.from((req.headers.authorization || "").split(".")[1] ?? "", "base64url").toString()).sub ?? null; } catch {  }
-    const call = { method: req.method, url: req.url, path: u.pathname, search: u.search, headers: req.headers, body: text, json, config, upstream, userId, self: "http://127.0.0.1:" + port };
+    const call = { method: req.method, url: req.url, path: u.pathname, search: u.search, headers: req.headers, raw, body: text, json, config, upstream, userId, self: "http://127.0.0.1:" + port };
     if (req.method !== "OPTIONS") log.push({ at: Date.now(), method: req.method, url: req.url.slice(0, 400), path: u.pathname, body: text.slice(0, 20000), json });
 
     if (req.method !== "OPTIONS") {

@@ -136,5 +136,6 @@
   "error_forbidden": "هذا غير متاح لحسابك.",
   "error_not_found": "لم نجد هذا. ربما تمت إزالته.",
   "error_rate_limited": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
-  "updating": "جارٍ التحديث"
+  "updating": "جارٍ التحديث",
+  "list_updated_at": "آخر تحديث: {{time}}"
 }

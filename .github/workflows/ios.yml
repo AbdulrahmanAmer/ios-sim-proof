@@ -51,8 +51,34 @@ jobs:
         run: |
           set -eu
           npx cap add ios
-          npx cap sync ios
           test -d ios/App/App.xcodeproj
+
+      - name: App icon and start screen, as the release workflow makes them
+        working-directory: shell
+        env:
+          CAPACITOR_ASSETS: '@capacitor/assets@4.0.0'
+          CAPACITOR_ASSETS_INTEGRITY: sha512-6fi6bYunaawAZ9kkbJheB1Kon7AbqS3AYblQ2ocAnHGyO7YQX3gsgcH7hptklrpbcLT8B6KMyuBZqfDgChCyrw==
+        run: |
+          set -eu
+          ICONS=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          SPLASH=ios/App/App/Assets.xcassets/Splash.imageset
+          before_icon="$(cat "$ICONS"/*.png | shasum -a 256)"
+          before_splash="$(cat "$SPLASH"/*.png | shasum -a 256)"
+          tarball="$(npm pack "$CAPACITOR_ASSETS" --pack-destination "$RUNNER_TEMP" --silent | tail -n 1)"
+          test "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/$tarball" | base64 | tr -d '\n')" = "$CAPACITOR_ASSETS_INTEGRITY"
+          npm install --no-save --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/$tarball"
+          mkdir -p "$RUNNER_TEMP/brand"
+          cp ../www/logo.png "$RUNNER_TEMP/brand/logo.png"
+          npx --no-install capacitor-assets generate --ios --assetPath "$RUNNER_TEMP/brand" --iconBackgroundColor '#ffffff' --splashBackgroundColor '#ffffff'
+          test "$(cat "$ICONS"/*.png | shasum -a 256)" != "$before_icon" || { echo "the app icon is still the template" >&2; exit 1; }
+          test "$(cat "$SPLASH"/*.png | shasum -a 256)" != "$before_splash" || { echo "the start screen is still the template" >&2; exit 1; }
+          mkdir -p ../proof/app-icon
+          cp "$ICONS"/* ../proof/app-icon/
+          for f in "$SPLASH"/*; do cp "$f" "../proof/app-icon/start-$(basename "$f")"; done
+
+      - name: Sync the iOS project
+        working-directory: shell
+        run: npx cap sync ios
 
       - name: Plist (URL scheme, usage strings, local network for the fake)
         working-directory: shell
@@ -67,7 +93,7 @@ jobs:
               schemes.append({"CFBundleURLName": "com.aleefpal.aleef.oauth", "CFBundleURLSchemes": ["aleef"]})
           info.setdefault("NSCameraUsageDescription", "Use the camera to attach a pet photo or a medical document.")
           info.setdefault("NSPhotoLibraryUsageDescription", "Choose photos to attach to pet profiles and medical records.")
-          info.setdefault("NSLocationWhenInUseUsageDescription", "Use your location to find nearby clinics or set a clinic location.")
+          info["NSLocationWhenInUseUsageDescription"] = "Aleef Pal uses your location to show the partner clinics nearest to you."
           info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True, "NSAllowsArbitraryLoadsInWebContent": True, "NSExceptionDomains": {"127.0.0.1": {"NSExceptionAllowsInsecureHTTPLoads": True}}}
           path.write_bytes(plistlib.dumps(info, sort_keys=False))
           print("plist ok:", sorted(k for k in info if k.startswith(("CFBundleURL", "NS"))))
@@ -117,7 +143,7 @@ jobs:
           xcrun simctl install "$UDID" shell/ios-derived/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl list devices booted
 
-      - name: Appium, only to press Allow on the system's prompts
+      - name: Appium, for the home screen and the system's prompts
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 25
@@ -129,7 +155,21 @@ jobs:
           "$RUNNER_TEMP/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
           "$RUNNER_TEMP/appium/node_modules/.bin/appium" --port "$APPIUM_PORT" --base-path / > proof/prompts/appium.log 2>&1 &
           echo "APPIUM_PID=$!" >> "$GITHUB_ENV"
-          for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && break; sleep 1; done
+          for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && exit 0; sleep 1; done
+          exit 1
+
+      - name: Lane app-start en rec
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 28
+        run: node tests/ios-lane.mjs app-start en rec
+
+      - name: The prompt watcher
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -eu
           for TRY in 1 2; do
             node tests/prompts.mjs --url "http://127.0.0.1:$APPIUM_PORT" --udid "$SIM_UDID" --out proof/prompts > "proof/prompts/watcher-$TRY.log" 2>&1 &
             WATCHER=$!
@@ -166,6 +206,18 @@ jobs:
         continue-on-error: true
         timeout-minutes: 25
         run: node tests/ios-lane.mjs app-location ar loc
+
+      - name: Lane app-cutout en cutout
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node tests/ios-lane.mjs app-cutout en cutout
+
+      - name: Lane app-cutout ar cutout
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node tests/ios-lane.mjs app-cutout ar cutout
 
       - name: Lane app-planted en T0
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
@@ -220,7 +272,7 @@ jobs:
 
       - name: Every lane of this job is green
         if: always()
-        run: node tests/ios-lane.mjs verdict app-screens-en-screens app-screens-ar-screens app-location-en-loc app-location-ar-loc app-planted-en-T0 app-en-T0 app-ar-T0 mobile-safari-en-T0 mobile-safari-ar-T0
+        run: node tests/ios-lane.mjs verdict app-start-en-rec app-screens-en-screens app-screens-ar-screens app-location-en-loc app-location-ar-loc app-cutout-en-cutout app-cutout-ar-cutout app-planted-en-T0 app-en-T0 app-ar-T0 mobile-safari-en-T0 mobile-safari-ar-T0
 
   safari:
     runs-on: macos-latest

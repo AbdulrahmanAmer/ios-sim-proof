@@ -8,12 +8,12 @@ import { ANSWER_FILE } from "./prompts.mjs";
 
 const RUN = "tests/style/swarm/tools/suite/run.mjs";
 const APPS = "tests/style/swarm/tools/apps/";
-const CONFIG = { web: APPS + "aleef-user-app.suite.json", app: APPS + "aleef-user-app.ios-app.suite.json", location: APPS + "aleef-user-app.ios-location.suite.json" };
+const CONFIG = { web: APPS + "aleef-user-app.suite.json", app: APPS + "aleef-user-app.ios-app.suite.json", location: APPS + "aleef-user-app.ios-location.suite.json", cutout: APPS + "aleef-user-app.ios-cutout.suite.json" };
 const PORTS = { fake: 9100, site: 9101, agent: 9102, safaridriver: 4444 };
 const LIMIT_MIN = { first: 40, rerun: 40 };
 const CODE = { GREEN: 0, RED: 1, BROKEN: 2, FLAKY: 4 };
 
-export const LANES = ["safari", "mobile-safari", "app", "app-planted", "app-screens", "app-location"];
+export const LANES = ["safari", "mobile-safari", "app", "app-planted", "app-screens", "app-location", "app-cutout", "app-start"];
 export const xcrun = () => (process.env.IOS_XCRUN ? JSON.parse(process.env.IOS_XCRUN) : ["xcrun"]);
 
 const LOCATION_STATES = [
@@ -42,7 +42,7 @@ export function browserFor(lane, { udid, bundleId }) {
 }
 
 export function suiteArgs(lane, { lang, tier, udid, bundleId, extra = [] }) {
-  const config = lane === "app-location" || lane === "app-screens" ? CONFIG.location : lane.startsWith("app") ? CONFIG.app : CONFIG.web;
+  const config = lane === "app-location" || lane === "app-screens" ? CONFIG.location : lane === "app-cutout" ? CONFIG.cutout : lane.startsWith("app") ? CONFIG.app : CONFIG.web;
   return ["--app", config, "--tier", tier, "--root", "tests/app", "--dist", "www", "--lang", lang, "--width", "390",
     "--fake-port", String(PORTS.fake), "--site-port", String(PORTS.site), "--tag-lane", [lane, lang, tier].join("-"), "--limit-min", String(LIMIT_MIN.first),
     ...browserFor(lane, { udid, bundleId }), ...extra];
@@ -70,6 +70,7 @@ export function runIosLane({ lane, lang, tier, sha, udid = null, bundleId, cairo
   fs.mkdirSync(out, { recursive: true });
   const simctl = (...args) => { const [bin, ...rest] = xcrun(); return spawnSync(bin, [...rest, "simctl", ...args], { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024 }); };
   process.env.SUITE_AGENT_URL = lane === "safari" ? "" : "http://127.0.0.1:" + PORTS.agent + "/suite-agent.js";
+  process.env.SUITE_CUTOUT = "on";
   const args = suiteArgs(lane, { lang, tier, udid, bundleId });
   const one = (dir) => {
     const { verdict, failedFirst, reruns } = runLane({ runScript: RUN, args, out: dir, limitMs: (LIMIT_MIN.first + LIMIT_MIN.rerun) * 60000 });
@@ -78,6 +79,7 @@ export function runIosLane({ lane, lang, tier, sha, udid = null, bundleId, cairo
   };
   const states = {};
   if (lane === "app-planted") states.planted = planted(args, out);
+  else if (lane === "app-start") states.start = spawnSync(process.execPath, ["tests/ios-start.mjs", out], { stdio: "inherit", timeout: 25 * 60000 }).status === 0 ? "GREEN" : "RED";
   else if (lane === "app-location") {
     const appName = JSON.parse(fs.readFileSync("shell/capacitor.config.json", "utf8")).appName;
     const watched = path.join(proof, "prompts"), log = path.join(watched, "prompts.jsonl");

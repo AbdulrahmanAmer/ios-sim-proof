@@ -1,3 +1,4 @@
+import { newFlows } from "./ios-u3.flows.mjs";
 import { flows as web } from "./aleef-user-app.flows.mjs";
 import { extra } from "./ios-extra.flows.mjs";
 
@@ -8,4 +9,4 @@ const WEB_ONLY = {
   F8: { ABORT: { match: "is outside the app", why: SHEET } },
 };
 
-export const flows = [...web.map((flow) => ({ ...flow, expectFail: { ...flow.expectFail, ...WEB_ONLY[flow.id] } })), ...extra];
+export const flows = [...web.map((flow) => ({ ...flow, expectFail: { ...flow.expectFail, ...WEB_ONLY[flow.id] } })), ...extra, ...newFlows];

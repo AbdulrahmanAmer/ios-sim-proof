@@ -53,9 +53,11 @@ async function useLanguage(ctx, persona) {
   if (uid) await fetch(ctx.proxy + "/rest/v1/profiles?id=eq." + uid, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: ctx.lang }), signal: AbortSignal.timeout(8000) });
 }
 
-async function generic(ctx) {
+const DEBUG_SHELL_LOGS_THE_REFUSAL = "OS-PLUG-GLOC-0003";
+
+async function generic(ctx, allowed = []) {
   const out = [];
-  for (const fn of Object.values(ctx.assert)) out.push(await fn(ctx.page, { ...ctx.allow, injectedFaults: [] }));
+  for (const fn of Object.values(ctx.assert)) out.push(await fn(ctx.page, { ...ctx.allow, allowConsole: [...ctx.allow.allowConsole, ...allowed], injectedFaults: [] }));
   return out;
 }
 
@@ -125,7 +127,7 @@ const signedIn = {
       checks.push({ id: "N-LOC-NO-DISTANCE", ok: !leaked, detail: leaked ? "a distance is shown with the location denied" : "" });
     }
     await picture(ctx, "network-location-" + want);
-    return [...checks, ...(await generic(ctx))];
+    return [...checks, ...(await generic(ctx, want === "denied" && ctx.page.native ? [DEBUG_SHELL_LOGS_THE_REFUSAL] : []))];
   },
 };
 

@@ -64,6 +64,7 @@
   "account_deleted_subtitle": "Your account has been permanently deleted by an administrator.",
   "reason_for_action": "Reason",
   "contact_support_appeal": "Contact Support to Appeal",
+  "account_still_restricted": "Your account is still restricted. Contact Support if you think this is a mistake.",
   "suspension_appeal_title": "Appeal your suspension",
   "suspension_appeal_intro": "Tell Support why you’re appealing and how we can reach you.",
   "suspension_appeal_email": "Email address",
@@ -85,7 +86,6 @@
   "resend_in_seconds": "Resend available in {{seconds}}s",
   "continue_with_google": "Continue with Google",
   "or": "or",
-  "appeal_unavailable_signed_out": "Your session has ended. Please sign in again to open an appeal.",
   "confirm_email_title": "Confirm your email",
   "confirm_email_subtitle": "Enter the 6-digit code we sent to",
   "open_inbox": "Open my email inbox",
@@ -126,5 +126,7 @@
   "deletion_unfinished_body": "Your account is locked until the deletion is finished. You can finish it now, or contact us at hello@aleefpal.com and we'll finish it for you.",
   "deletion_unfinished_finish": "Finish deleting my account",
   "deletion_unfinished_contact": "Contact support",
-  "deletion_unfinished_signed_out": "Your session has ended. Sign in again to finish deleting your account."
+  "deletion_unfinished_signed_out": "Your session has ended. Sign in again to finish deleting your account.",
+  "kept_notice_title": "No connection",
+  "kept_notice_body": "You are seeing what was saved on this device. Changes need a connection."
 }

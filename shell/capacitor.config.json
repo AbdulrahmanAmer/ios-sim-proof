@@ -5,14 +5,11 @@
   "backgroundColor": "#fcfdfc",
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 2000,
+      "launchShowDuration": 4000,
       "launchAutoHide": true,
-      "backgroundColor": "#1a9a8a",
-      "androidSplashResourceName": "splash",
-      "androidScaleType": "CENTER_CROP",
-      "showSpinner": false,
-      "splashFullScreen": true,
-      "splashImmersive": true
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#FCFDFC",
+      "showSpinner": false
     },
     "PushNotifications": {
       "presentationOptions": [
@@ -27,8 +24,8 @@
       "overlaysWebView": true
     },
     "LocalNotifications": {
-      "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#1a9a8a",
+      "smallIcon": "ic_stat_aleef",
+      "iconColor": "#1A9A8A",
       "sound": "notification.mpeg"
     }
   },

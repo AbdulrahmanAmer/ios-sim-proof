@@ -23,7 +23,15 @@ export function client(url) {
       const { sessionId } = await call("POST", "/session", { capabilities: { alwaysMatch: always } }, 900000);
       const at = "/session/" + sessionId;
       const alert = (args) => call("POST", at + "/execute/sync", { script: "mobile: alert", args: [args] });
+      const run = (script, args) => call("POST", at + "/execute/sync", { script: "mobile: " + script, args: [args] });
       return {
+        home: () => run("pressButton", { name: "home" }),
+        nextPage: () => run("swipe", { direction: "left" }),
+        visibleIcon: async (name) => {
+          const found = await call("POST", at + "/elements", { using: "-ios predicate string", value: "type == 'XCUIElementTypeIcon' AND label == '" + name + "' AND visible == 1" });
+          return found.length ? call("GET", at + "/element/" + Object.values(found[0])[0] + "/rect") : null;
+        },
+        tap: ({ x, y, width, height }) => run("tap", { x: x + width / 2, y: y + height / 2 }),
         text: () => call("GET", at + "/alert/text").catch((e) => { if (e.code === "no such alert") return null; throw e; }),
         buttons: () => alert({ action: "getButtons" }),
         press: (buttonLabel) => alert({ action: "accept", buttonLabel }),

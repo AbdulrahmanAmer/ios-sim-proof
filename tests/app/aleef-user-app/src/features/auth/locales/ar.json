@@ -64,6 +64,7 @@
   "account_deleted_subtitle": "تم حذف حسابك نهائيًا بواسطة المسؤول.",
   "reason_for_action": "السبب",
   "contact_support_appeal": "تواصل مع الدعم للاستئناف",
+  "account_still_restricted": "حسابك لا يزال مقيّدًا. تواصل مع الدعم إذا كنت ترى أن ذلك خطأ.",
   "suspension_appeal_title": "استئناف تعليق الحساب",
   "suspension_appeal_intro": "أخبر فريق الدعم بسبب الاستئناف وكيف يمكنه التواصل معك.",
   "suspension_appeal_email": "البريد الإلكتروني",
@@ -85,7 +86,6 @@
   "resend_in_seconds": "إعادة الإرسال متاحة خلال {{seconds}} ث",
   "continue_with_google": "المتابعة باستخدام Google",
   "or": "أو",
-  "appeal_unavailable_signed_out": "انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى لتقديم استئناف.",
   "confirm_email_title": "تأكيد بريدك الإلكتروني",
   "confirm_email_subtitle": "أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى",
   "open_inbox": "فتح صندوق بريدي الإلكتروني",
@@ -126,5 +126,7 @@
   "deletion_unfinished_body": "حسابك مقفل حتى يكتمل الحذف. يمكنك إكماله الآن، أو مراسلتنا على hello@aleefpal.com وسنكمله لك.",
   "deletion_unfinished_finish": "إكمال حذف حسابي",
   "deletion_unfinished_contact": "التواصل مع الدعم",
-  "deletion_unfinished_signed_out": "انتهت جلستك. سجّل الدخول مرة أخرى لإكمال حذف حسابك."
+  "deletion_unfinished_signed_out": "انتهت جلستك. سجّل الدخول مرة أخرى لإكمال حذف حسابك.",
+  "kept_notice_title": "لا يوجد اتصال",
+  "kept_notice_body": "تشاهد الآن آخر ما حُفظ على هذا الجهاز. أي تغيير يحتاج إلى اتصال."
 }
