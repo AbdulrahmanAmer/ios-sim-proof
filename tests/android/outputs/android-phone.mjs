@@ -46,7 +46,7 @@ const focusKind = () => {
   if (/camera/i.test(f)) return "camera";
   return "other";
 };
-const need = (...kinds) => { const k = focusKind(); if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " (the phone may be in his hand or locked)"); return k; };
+const need = (...kinds) => { const k = focusKind(); if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
 const dump = () => { need("app", "permission", "picker"); sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); return x; };
 const nodes = (xml) => [...xml.matchAll(/<node ([^>]*?)\/?>/g)].map((m) => { const a = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], x[2]])); const b = (a.bounds ?? "").match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/); return { ...a, box: b ? b.slice(1).map(Number) : null, cx: b ? (+b[1] + +b[3]) / 2 : 0, cy: b ? (+b[2] + +b[4]) / 2 : 0 }; });
 const find = (xml, re) => nodes(xml).find((n) => re.test(n["resource-id"] ?? "") || re.test(n.text ?? "") || re.test(n["content-desc"] ?? ""));
@@ -563,7 +563,7 @@ for (const [key, run_] of Object.entries(journeys(phone))) {
     const headsUp = sh("settings get global heads_up_notifications_enabled");
     sh("settings put global heads_up_notifications_enabled 0");
     try { await run_(); }
-    catch (e) { record(key + "-" + phone.lang, "JOURNEY", false, "stopped: " + e.message, { shot: await phone.shot(key + "-stopped") }); }
+    catch (e) { fs.writeFileSync(path.join(logs, key + "-stopped.txt"), [focus(), sh("dumpsys activity activities | grep -E 'ResumedActivity|mFocusedApp' | head -5"), adb(["logcat", "-d", "-t", "600", "-b", "main,system,crash"], 40000).split("\n").filter((l) => /aleefapp|AndroidRuntime|ActivityTaskManager|ActivityManager|Capacitor|chromium|FATAL| ANR /.test(l)).slice(-120).join("\n")].join("\n")); record(key + "-" + phone.lang, "JOURNEY", false, "stopped: " + e.message, { shot: await phone.shot(key + "-stopped") }); }
     finally {
       if (headsUp === "null") sh("settings delete global heads_up_notifications_enabled"); else sh("settings put global heads_up_notifications_enabled " + headsUp);
       if (false) spawnSync(process.execPath, ["D:/dev/aleefpal/style/inbox/inbox.mjs", "post", "phone-e2e", "main", "NOTE", "journey " + key + "-" + phone.lang + " ended: " + (rows.some((r) => r.assertion.startsWith(key + "-") && !r.ok) ? "RED" : "green")], { timeout: 20000 });

@@ -7,6 +7,10 @@ on:
         description: "Short sha of the app commit this bundle was built from (checked against www/BUILD-SHA)"
         required: true
         type: string
+      cases:
+        description: "Comma separated cases for a short run; empty runs all and the planted fault"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -81,6 +85,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
           LANE_LANG: ${{ matrix.lang }}
+          LANE_CASES: ${{ inputs.cases }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

@@ -8,4 +8,4 @@ adb shell settings put secure autofill_service null
 adb shell settings put secure stylus_handwriting_enabled 0
 adb emu geo fix 31.2357 30.0444
 adb install -r android-shell/android/app/build/outputs/apk/debug/app-debug.apk
-node tests/android/run-lane.mjs --lang "$LANE_LANG" --out proof
+node tests/android/run-lane.mjs --lang "$LANE_LANG" --out proof ${LANE_CASES:+--cases "$LANE_CASES"}

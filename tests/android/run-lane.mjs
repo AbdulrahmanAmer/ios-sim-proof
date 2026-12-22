@@ -35,9 +35,9 @@ for (const name of wanted) {
   }
   rows.push({ name, verdict, red: first.red });
 }
-if (!argv.includes("--no-plant")) {
+if (!opt("--cases")) {
   const planted = attempt("J6", "PLANTED", { PLANT: "/rest/v1/support_requests" });
-  rows.push({ name: "PLANTED (J6 with support_requests answering 500)", verdict: planted.code === 1 && planted.red.length ? "RED AS PLANTED" : "PLANT NOT SEEN", red: planted.red });
+  rows.push({ name: "PLANTED (J6 with support_requests answering 500)", verdict: planted.red.some((l) => /REQUEST-SENT/.test(l)) ? "RED AS PLANTED" : "PLANT NOT SEEN", red: planted.red });
 }
 const table = ["| case (" + lang + ") | verdict | first red rows |", "|---|---|---|", ...rows.map((r) => "| " + r.name + " | " + r.verdict + " | " + r.red.slice(0, 3).join("<br>").replace(/\|/g, "/") + " |")].join("\n") + "\n";
 fs.mkdirSync(out, { recursive: true });
