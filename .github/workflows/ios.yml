@@ -146,7 +146,10 @@ jobs:
           set -eu
           ditto -x -k "$RUNNER_TEMP/app/App-ios-simulator.zip" "$RUNNER_TEMP/app"
           test -d "$RUNNER_TEMP/app/App.app"
-          UDID="$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).devices;const ios=Object.keys(d).filter(k=>/SimRuntime\.iOS-/.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));for(const k of ios.reverse()){const p=d[k].find(x=>/^iPhone \d+$/.test(x.name));if(p){console.log(p.udid);return}}console.error("no iPhone simulator");process.exit(1)})')"
+          TYPE="$(xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).devicetypes;for(const n of ["iPhone 16e","iPhone 14","iPhone 13","iPhone 12"]){const x=t.find(d=>d.name===n);if(x){console.log(x.identifier);return}}console.error("no 390 pt iPhone type");process.exit(1)})')"
+          RUNTIME="$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/^iOS/.test(x.name)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));if(!r.length){console.error("no iOS runtime");process.exit(1)}console.log(r[r.length-1].identifier)})')"
+          UDID="$(xcrun simctl create proof-390 "$TYPE" "$RUNTIME")"
+          echo "device type $TYPE, runtime $RUNTIME, udid $UDID"
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -189,7 +192,7 @@ jobs:
           mkdir -p "$OUT"
           APP="$RUNNER_TEMP/app/App.app"
           COMMON=(--root "$LOCALE_ROOT" --driver webdriver --dist www --lang "${{ matrix.lang }}" --width 390 --fake-port "$FAKE_PORT" --site-port "$SITE_PORT" --tag-lane "$LANE_ID" --limit-min 60)
-          APP_CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"${SIM_UDID:-}\",\"appium:simulatorStartupTimeout\":600000,\"appium:app\":\"$APP\",\"appium:bundleId\":\"$BUNDLE_ID\",\"appium:noReset\":true,\"appium:autoWebview\":true,\"appium:webviewConnectTimeout\":60000}"
+          APP_CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"${SIM_UDID:-}\",\"appium:simulatorStartupTimeout\":600000,\"appium:app\":\"$APP\",\"appium:bundleId\":\"$BUNDLE_ID\",\"appium:noReset\":true,\"appium:autoWebview\":true,\"appium:webviewConnectTimeout\":60000,\"appium:autoWebviewTimeout\":60000,\"appium:webviewConnectRetries\":60}"
           RC=0
           case "${{ matrix.lane }}" in
             safari)
@@ -233,6 +236,7 @@ jobs:
               fi
               ;;
           esac
+          if [ -n "${SIM_UDID:-}" ]; then xcrun simctl io "$SIM_UDID" screenshot "$OUT/native-end.png" > /dev/null 2>&1 || true; fi
           echo "LANE_RC=$RC" >> "$GITHUB_ENV"
           printf 'sha=%s\nlane=%s\nexit=%s\n' "${{ inputs.sha }}" "$LANE_ID" "$RC" > "$OUT/lane.txt"
           if [ "$RC" = 4 ]; then echo "::warning::$LANE_ID is FLAKY (red, then green twice): see $OUT/lane-summary.json"; fi
