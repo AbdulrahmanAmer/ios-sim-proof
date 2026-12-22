@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "GitHub runner label for the macOS jobs"
+        description: "GitHub runner label for the simulator job; Safari automation only starts on the default one"
         default: macos-latest
         type: string
       sha:
@@ -279,7 +279,7 @@ jobs:
         run: node tests/ios-lane.mjs verdict app-start-en-rec app-screens-en-screens app-screens-ar-screens app-location-en-loc app-location-ar-loc app-cutout-en-cutout app-cutout-ar-cutout app-planted-en-T0 app-en-T0 app-ar-T0 mobile-safari-en-T0 mobile-safari-ar-T0
 
   safari:
-    runs-on: ${{ inputs.runner }}
+    runs-on: macos-latest
     timeout-minutes: 100
     steps:
       - name: Checkout
@@ -303,8 +303,6 @@ jobs:
           set -eu
           mkdir -p proof
           sudo safaridriver --enable
-          open -a Safari || true
-          sleep 20
           safaridriver -p "$SAFARIDRIVER_PORT" > proof/safaridriver.log 2>&1 &
           echo "WD_PID=$!" >> "$GITHUB_ENV"
           sleep 2
