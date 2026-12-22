@@ -71,9 +71,9 @@ jobs:
           tarball="$(npm pack "$CAPACITOR_ASSETS" --pack-destination "$RUNNER_TEMP" --silent | tail -n 1)"
           test "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/$tarball" | base64 | tr -d '\n')" = "$CAPACITOR_ASSETS_INTEGRITY"
           npm install --no-save --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/$tarball"
-          mkdir -p "$RUNNER_TEMP/brand"
-          cp ../www/logo.png "$RUNNER_TEMP/brand/logo.png"
-          npx --no-install capacitor-assets generate --ios --assetPath "$RUNNER_TEMP/brand" --iconBackgroundColor '#ffffff' --splashBackgroundColor '#ffffff'
+          npx --no-install capacitor-assets generate --ios --assetPath brand/ios --iconBackgroundColor '#FFFFFF' --splashBackgroundColor '#FCFDFC' --splashBackgroundColorDark '#1A2320'
+          cp brand/ios/LaunchScreen.storyboard ios/App/App/Base.lproj/LaunchScreen.storyboard
+          cp -R brand/ios/SplashGround.colorset brand/ios/SplashMark.imageset ios/App/App/Assets.xcassets/
           test "$(cat "$ICONS"/*.png | shasum -a 256)" != "$before_icon" || { echo "the app icon is still the template" >&2; exit 1; }
           test "$(cat "$SPLASH"/*.png | shasum -a 256)" != "$before_splash" || { echo "the start screen is still the template" >&2; exit 1; }
           mkdir -p ../proof/app-icon
@@ -303,6 +303,8 @@ jobs:
           set -eu
           mkdir -p proof
           sudo safaridriver --enable
+          open -a Safari || true
+          sleep 20
           safaridriver -p "$SAFARIDRIVER_PORT" > proof/safaridriver.log 2>&1 &
           echo "WD_PID=$!" >> "$GITHUB_ENV"
           sleep 2
