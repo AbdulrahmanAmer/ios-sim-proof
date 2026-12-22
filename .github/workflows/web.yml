@@ -1,0 +1,96 @@
+name: web
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the app commit this bundle was built from (checked against www/BUILD-SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-proof
+  cancel-in-progress: false
+
+jobs:
+  suite:
+    name: ${{ matrix.tier }} ${{ matrix.lang }} ${{ matrix.width }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [routes, flows]
+        lang: [en, ar]
+        width: [390, 1440]
+    env:
+      SUITE_CUTOUT: "on"
+      SUITE: tests/style/swarm/tools/suite
+      APP: tests/style/swarm/tools/apps/aleef-user-app.suite.json
+      ID: ${{ matrix.tier }}-${{ matrix.lang }}-${{ matrix.width }}
+      TIER: ${{ matrix.tier }}
+      SUITE_LANG: ${{ matrix.lang }}
+      WIDTH: ${{ matrix.width }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test -f www/index.html
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+          if find www -name '*.map' -o -name '*.ts' -o -name '*.tsx' | grep -q .; then echo "forbidden file in www/" >&2; exit 1; fi
+
+      - name: Browser driver
+        run: |
+          set -eu
+          node --test tests/web/chromium.test.mjs
+          cp tests/web/chromium.mjs "$SUITE/drivers/chromium.mjs"
+          echo "SUITE_BROWSER=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+
+      - name: The suite can turn red (a planted server error)
+        if: ${{ matrix.tier == 'routes' && matrix.lang == 'en' && matrix.width == 390 }}
+        timeout-minutes: 10
+        run: |
+          set -u
+          mkdir -p proof/planted
+          node "$SUITE/run.mjs" --app "$APP" --tier routes --root tests/app --dist www --lang en --width 390 \
+            --fake-port 9100 --site-port 9101 --driver chromium --only /owner/network --fault /rest/v1/clinics=500 \
+            --out proof/planted > proof/planted/run.log 2>&1
+          code=$?
+          cat proof/planted/run.log
+          test "$code" = 1 && grep -Eq "fired [1-9][0-9]* time" proof/planted/run.log
+
+      - name: Suite
+        if: ${{ !cancelled() }}
+        run: |
+          set -u
+          node tests/lane.mjs --run "$SUITE/run.mjs" --out "proof/$ID" --limit-min 35 -- \
+            --app "$APP" --tier "$TIER" --root tests/app --dist www --lang "$SUITE_LANG" --width "$WIDTH" \
+            --fake-port 9100 --site-port 9101 --driver chromium --tag-lane "web-$SUITE_LANG-$TIER" --limit-min 35
+          code=$?
+          cat "proof/$ID/attempt-1/run.log"
+          test "$code" = 0 -o "$code" = 4
+
+      - name: Proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-${{ inputs.sha }}-${{ env.ID }}
+          path: |
+            proof/**
+            !proof/**/profile/**
+          if-no-files-found: warn
+          retention-days: 14
