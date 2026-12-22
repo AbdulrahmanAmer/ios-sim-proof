@@ -3,6 +3,10 @@ name: ios
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: "GitHub runner label for the macOS jobs"
+        default: macos-latest
+        type: string
       sha:
         description: "Short sha of the app commit this bundle was built from (names the proof; checked against www/BUILD-SHA)"
         required: true
@@ -24,7 +28,7 @@ env:
 
 jobs:
   simulator:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 240
     steps:
       - name: Checkout
@@ -275,7 +279,7 @@ jobs:
         run: node tests/ios-lane.mjs verdict app-start-en-rec app-screens-en-screens app-screens-ar-screens app-location-en-loc app-location-ar-loc app-cutout-en-cutout app-cutout-ar-cutout app-planted-en-T0 app-en-T0 app-ar-T0 mobile-safari-en-T0 mobile-safari-ar-T0
 
   safari:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 100
     steps:
       - name: Checkout
