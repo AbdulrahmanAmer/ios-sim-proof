@@ -3,8 +3,24 @@
   "appName": "Aleef Pal",
   "webDir": "../www",
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 0, "launchAutoHide": true, "showSpinner": false },
-    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] },
-    "StatusBar": { "style": "LIGHT", "overlaysWebView": false }
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "overlaysWebView": false
+    }
+  },
+  "ios": {
+    "webContentsDebuggingEnabled": true
   }
 }

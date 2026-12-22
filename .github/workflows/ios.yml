@@ -166,10 +166,16 @@ jobs:
           "$RUNNER_TEMP/appium/node_modules/.bin/appium" --port "$APPIUM_PORT" --base-path / > "proof/$LANE_ID/appium.log" 2>&1 &
           echo "APPIUM_PID=$!" >> "$GITHUB_ENV"
           for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && break; sleep 1; done
-          WARM="$(curl -sS -m 900 -X POST "http://127.0.0.1:$APPIUM_PORT/session" -H 'content-type: application/json' \
-            -d "{\"capabilities\":{\"alwaysMatch\":{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"$SIM_UDID\",\"browserName\":\"Safari\",\"appium:wdaLaunchTimeout\":600000}}}")"
-          SID="$(printf '%s' "$WARM" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).value.sessionId||"")}catch{console.log("")}})')"
-          test -n "$SID" || { echo "warm-up session failed: $WARM" >&2; exit 1; }
+          SID=""
+          for TRY in 1 2 3; do
+            WARM="$(curl -sS -m 900 -X POST "http://127.0.0.1:$APPIUM_PORT/session" -H 'content-type: application/json' \
+              -d "{\"capabilities\":{\"alwaysMatch\":{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"$SIM_UDID\",\"appium:simulatorStartupTimeout\":600000,\"browserName\":\"Safari\",\"appium:wdaLaunchTimeout\":600000}}}")"
+            SID="$(printf '%s' "$WARM" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).value.sessionId||"")}catch{console.log("")}})')"
+            [ -n "$SID" ] && break
+            echo "warm-up $TRY failed: $WARM" >&2
+            sleep 20
+          done
+          test -n "$SID" || { echo "warm-up session failed three times" >&2; exit 1; }
           curl -sS -m 60 -X DELETE "http://127.0.0.1:$APPIUM_PORT/session/$SID" > /dev/null
 
       - name: Safari remote automation
@@ -183,7 +189,7 @@ jobs:
           mkdir -p "$OUT"
           APP="$RUNNER_TEMP/app/App.app"
           COMMON=(--root "$LOCALE_ROOT" --driver webdriver --dist www --lang "${{ matrix.lang }}" --width 390 --fake-port "$FAKE_PORT" --site-port "$SITE_PORT" --tag-lane "$LANE_ID" --limit-min 60)
-          APP_CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"${SIM_UDID:-}\",\"appium:app\":\"$APP\",\"appium:bundleId\":\"$BUNDLE_ID\",\"appium:noReset\":true,\"appium:autoWebview\":true,\"appium:webviewConnectTimeout\":60000}"
+          APP_CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"${SIM_UDID:-}\",\"appium:simulatorStartupTimeout\":600000,\"appium:app\":\"$APP\",\"appium:bundleId\":\"$BUNDLE_ID\",\"appium:noReset\":true,\"appium:autoWebview\":true,\"appium:webviewConnectTimeout\":60000}"
           RC=0
           case "${{ matrix.lane }}" in
             safari)
@@ -196,7 +202,7 @@ jobs:
             mobile-safari)
               node tests/lane.mjs --run "$SUITE" --out "$OUT" -- --app "$APP_CFG" --tier "${{ matrix.tier }}" "${COMMON[@]}" \
                 --wd-url "http://127.0.0.1:$APPIUM_PORT" \
-                --wd-caps "{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"appium:udid\":\"$SIM_UDID\"}" || RC=$?
+                --wd-caps "{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"appium:simulatorStartupTimeout\":600000,\"appium:udid\":\"$SIM_UDID\"}" || RC=$?
               ;;
             app)
               node tests/lane.mjs --run "$SUITE" --out "$OUT" -- --app "$APP_CFG" --tier "${{ matrix.tier }}" "${COMMON[@]}" \
