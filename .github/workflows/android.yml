@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-proof-${{ inputs.sha }}
+  group: android-proof-${{ inputs.sha }}-${{ inputs.cases }}
   cancel-in-progress: false
 
 jobs:
