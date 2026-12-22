@@ -1,4 +1,4 @@
-import { attach, launch as launchEdge } from "./cdp.mjs";
+import { attach, launch as launchEdge } from "./cdp-edge.mjs";
 
 export { attach };
 

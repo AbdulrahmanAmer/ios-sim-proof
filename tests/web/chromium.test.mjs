@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "chromium-driver-"));
 fs.copyFileSync(path.join(here, "chromium.mjs"), path.join(folder, "chromium.mjs"));
-fs.writeFileSync(path.join(folder, "cdp.mjs"), "export const attach = null; export const launch = async (options) => ({ pid: options.pid, exe: options.exe, close: async () => {} });");
+fs.writeFileSync(path.join(folder, "cdp-edge.mjs"), "export const attach = null; export const launch = async (options) => ({ pid: options.pid, exe: options.exe, close: async () => {} });");
 const driver = await import(pathToFileURL(path.join(folder, "chromium.mjs")).href);
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
@@ -28,10 +28,11 @@ test("without a named browser nothing is started", async () => {
   await assert.rejects(driver.launch({ pid: 0 }), /SUITE_BROWSER/);
 });
 
-test("the driver loads beside the browser protocol file the lane copies with it", async () => {
+test("the driver loads beside the browser protocol file under the names the lane gives them", async () => {
   const real = fs.mkdtempSync(path.join(os.tmpdir(), "chromium-real-"));
-  for (const name of ["chromium.mjs", "cdp.mjs"]) fs.copyFileSync(path.join(here, name), path.join(real, name));
-  const loaded = await import(pathToFileURL(path.join(real, "chromium.mjs")).href);
+  fs.copyFileSync(path.join(here, "chromium.mjs"), path.join(real, "cdp.mjs"));
+  fs.copyFileSync(path.join(here, "edge.mjs"), path.join(real, "cdp-edge.mjs"));
+  const loaded = await import(pathToFileURL(path.join(real, "cdp.mjs")).href);
   assert.equal(typeof loaded.attach, "function");
   fs.rmSync(real, { recursive: true, force: true });
 });

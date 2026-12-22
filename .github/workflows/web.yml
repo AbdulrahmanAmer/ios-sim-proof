@@ -28,6 +28,7 @@ jobs:
         width: [390, 1440]
     env:
       SUITE_CUTOUT: "on"
+      TZ: Africa/Cairo
       SUITE: tests/style/swarm/tools/suite
       APP: tests/style/swarm/tools/apps/aleef-user-app.suite.json
       ID: ${{ matrix.tier }}-${{ matrix.lang }}-${{ matrix.width }}
@@ -56,7 +57,9 @@ jobs:
         run: |
           set -eu
           node --test tests/web/chromium.test.mjs tests/web/workflow.test.mjs
-          cp tests/web/chromium.mjs tests/web/cdp.mjs "$SUITE/drivers/"
+          cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
+          cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
+          grep -q clearDataForOrigin "$SUITE/run.mjs" || cp tests/web/run.mjs "$SUITE/run.mjs"
           echo "SUITE_BROWSER=$(command -v google-chrome)" >> "$GITHUB_ENV"
           google-chrome --version
 
@@ -67,7 +70,7 @@ jobs:
           set +e -u
           mkdir -p proof/planted
           node "$SUITE/run.mjs" --app "$APP" --tier routes --root tests/app --dist www --lang en --width 390 \
-            --fake-port 9100 --site-port 9101 --driver chromium --only /owner/network --fault /rest/v1/clinics=500 \
+            --fake-port 9100 --site-port 9101 --driver cdp --only /owner/network --fault /rest/v1/clinics=500 \
             --out proof/planted > proof/planted/run.log 2>&1
           code=$?
           cat proof/planted/run.log
@@ -79,7 +82,7 @@ jobs:
           set +e -u
           node tests/lane.mjs --run "$SUITE/run.mjs" --out "proof/$ID" --limit-min 35 -- \
             --app "$APP" --tier "$TIER" --root tests/app --dist www --lang "$SUITE_LANG" --width "$WIDTH" \
-            --fake-port 9100 --site-port 9101 --driver chromium --tag-lane "web-$SUITE_LANG-$TIER" --limit-min 35
+            --fake-port 9100 --site-port 9101 --driver cdp --tag-lane "web-$SUITE_LANG-$TIER" --limit-min 35
           code=$?
           cat "proof/$ID/attempt-1/run.log"
           test "$code" = 0 -o "$code" = 4
