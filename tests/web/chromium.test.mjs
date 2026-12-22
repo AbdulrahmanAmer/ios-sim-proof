@@ -27,3 +27,11 @@ test("without a named browser nothing is started", async () => {
   delete process.env.SUITE_BROWSER;
   await assert.rejects(driver.launch({ pid: 0 }), /SUITE_BROWSER/);
 });
+
+test("the driver loads beside the browser protocol file the lane copies with it", async () => {
+  const real = fs.mkdtempSync(path.join(os.tmpdir(), "chromium-real-"));
+  for (const name of ["chromium.mjs", "cdp.mjs"]) fs.copyFileSync(path.join(here, name), path.join(real, name));
+  const loaded = await import(pathToFileURL(path.join(real, "chromium.mjs")).href);
+  assert.equal(typeof loaded.attach, "function");
+  fs.rmSync(real, { recursive: true, force: true });
+});
