@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { runLane } from "./lane.mjs";
+import { ANSWER_FILE } from "./prompts.mjs";
 
 const RUN = "tests/style/swarm/tools/suite/run.mjs";
 const APPS = "tests/style/swarm/tools/apps/";
@@ -14,6 +15,23 @@ const CODE = { GREEN: 0, RED: 1, BROKEN: 2, FLAKY: 4 };
 
 export const LANES = ["safari", "mobile-safari", "app", "app-planted", "app-screens", "app-location"];
 export const xcrun = () => (process.env.IOS_XCRUN ? JSON.parse(process.env.IOS_XCRUN) : ["xcrun"]);
+
+const LOCATION_STATES = [
+  { state: "asked-allow", privacy: "reset", answer: "yes", expect: "granted" },
+  { state: "asked-refuse", privacy: "reset", answer: "no", expect: "denied" },
+  { state: "granted", privacy: "grant", answer: "no", expect: "granted" },
+  { state: "denied", privacy: "revoke", answer: "no", expect: "denied" },
+];
+
+export function locationPromptFaults(state, prompts, appName) {
+  const asked = prompts.filter((p) => p.event === "prompt" && /location/i.test(p.text));
+  const said = JSON.stringify(asked.map((p) => p.text.split("\n")[0] + " -> " + p.pressed));
+  if (!state.startsWith("asked-")) return asked.length ? ["location was already decided and the phone asked again: " + said] : [];
+  const faults = [];
+  if (asked.length !== 1) faults.push("wanted one location prompt, saw " + asked.length + ": " + said);
+  if (asked.some((p) => !p.text.includes(appName) || /localhost|website/i.test(p.text))) faults.push("the prompt does not speak for " + appName + ": " + said);
+  return faults;
+}
 
 export function browserFor(lane, { udid, bundleId }) {
   if (lane === "safari") return ["--driver", "webdriver", "--wd-url", "http://127.0.0.1:" + PORTS.safaridriver, "--wd-caps", JSON.stringify({ browserName: "safari" })];
@@ -61,13 +79,23 @@ export function runIosLane({ lane, lang, tier, sha, udid = null, bundleId, cairo
   const states = {};
   if (lane === "app-planted") states.planted = planted(args, out);
   else if (lane === "app-location") {
-    for (const [state, verb] of [["granted", "grant"], ["denied", "revoke"]]) {
-      const said = simctl("privacy", udid, verb, "location", bundleId);
-      if (said.status !== 0) console.log("simctl privacy " + verb + ": " + said.stderr);
+    const appName = JSON.parse(fs.readFileSync("shell/capacitor.config.json", "utf8")).appName;
+    const watched = path.join(proof, "prompts"), log = path.join(watched, "prompts.jsonl");
+    const entries = () => { try { return fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)); } catch { return []; } };
+    fs.mkdirSync(watched, { recursive: true });
+    for (const { state, privacy, answer, expect } of LOCATION_STATES) {
+      fs.writeFileSync(path.join(watched, ANSWER_FILE), answer);
+      const before = entries().length;
+      const said = simctl("privacy", udid, privacy, "location", bundleId);
+      if (said.status !== 0) console.log("simctl privacy " + privacy + ": " + said.stderr);
       simctl("location", udid, "set", cairo);
-      process.env.LOC_EXPECT = state;
+      process.env.LOC_EXPECT = expect;
       states[state] = one(path.join(out, state));
+      const faults = locationPromptFaults(state, entries().slice(before), appName);
+      for (const fault of faults) console.log(state + ": RED " + fault);
+      if (faults.length) states[state + "-prompt"] = "RED";
     }
+    fs.writeFileSync(path.join(watched, ANSWER_FILE), "yes");
   } else states.suite = one(out);
   const worst = ["BROKEN", "RED", "FLAKY", "GREEN"].find((v) => Object.values(states).includes(v));
   if (udid) {

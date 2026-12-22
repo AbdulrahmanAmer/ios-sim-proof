@@ -1,0 +1,6 @@
+import{c as p,m as a,n as u,bp as r,p as i,q as l,c9 as f,ca as d,bJ as q,aw as F,s as c,bK as h,cb as y,U as k}from"./index-C6dCzb0k.js";/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const g=p("User",[["path",{d:"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",key:"975kel"}],["circle",{cx:"12",cy:"7",r:"4",key:"17ys0d"}]]),U=e=>{if(!e)throw new F("auth","Not signed in",{code:"unauthenticated",context:"profile"});return e};function P(){const e=a();return u({queryKey:r.profile(e),queryFn:e?()=>h(e):c})}function b(e){const s=a(),t=e??s,o=i();return l({mutationFn:n=>d(U(t),n),onSuccess:n=>{o.setQueryData(r.profile(t),n)}})}function v(){const e=a();return u({queryKey:r.wallet(e),queryFn:e?()=>y(e):c,select:s=>s.transactions})}const w=(e,s)=>q(e,{queryKey:r.wallet(s),queryFn:()=>y(s)});function C(){const e=a(),s=i(),t=r.sessions(e),o=u({queryKey:t,queryFn:e?k:c}),n=l({mutationFn:f,onSuccess:()=>s.invalidateQueries({queryKey:t})});return{session:o,revokeOthers:n}}const m=e=>e.replace(/[\s-]/g,"").toUpperCase().slice(0,8);function E(e,s){const t=m(s);return/^[0-9A-F]{8}$/.test(t)?`PETID:${t}`:`ALEEF-PET:${s}`}export{g as U,b as a,P as b,v as c,w as d,E as f,m as p,C as u};

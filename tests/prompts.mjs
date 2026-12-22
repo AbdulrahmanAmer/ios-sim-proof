@@ -3,10 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const YES = [/^allow while using app$/i, /^allow once$/i, /^allow$/i, /^ok$/i];
+const NO = [/^don.t allow$/i, /^not now$/i];
+const YES = [/^allow while using app$/i, /^allow once$/i, /^allow$/i, /^ok$/i, /^not now$/i];
+export const ANSWER_FILE = "answer.txt";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const yesButton = (buttons) => YES.map((re) => buttons.find((b) => re.test(b.trim()))).find(Boolean) ?? null;
+export const buttonFor = (answer, buttons) => (answer === "no" ? NO : YES).map((re) => buttons.find((b) => re.test(b.trim()))).find(Boolean) ?? null;
 
 export function client(url) {
   const call = async (method, route, body, ms = 30000) => {
@@ -33,6 +35,7 @@ export function client(url) {
 }
 
 export async function answerPrompts({ session, out, stopped, everyMs = 2500 }) {
+  const answer = () => { try { return fs.readFileSync(path.join(out, ANSWER_FILE), "utf8").trim(); } catch { return "yes"; } };
   fs.mkdirSync(out, { recursive: true });
   const log = path.join(out, "prompts.jsonl");
   const note = (entry) => fs.appendFileSync(log, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n");
@@ -42,11 +45,11 @@ export async function answerPrompts({ session, out, stopped, everyMs = 2500 }) {
       const text = await session.text();
       if (text === null) continue;
       const buttons = await session.buttons();
-      const yes = yesButton(buttons);
+      const button = buttonFor(answer(), buttons);
       const file = "prompt-" + ++n + ".png";
       await session.picture(path.join(out, file)).catch(() => {});
-      note({ event: "prompt", text, buttons, pressed: yes, file });
-      if (yes) await session.press(yes);
+      note({ event: "prompt", text, buttons, pressed: button, file });
+      if (button) await session.press(button);
     } catch (e) { note({ event: "error", message: String(e.message).slice(0, 200) }); }
   }
   note({ event: "stopped" });

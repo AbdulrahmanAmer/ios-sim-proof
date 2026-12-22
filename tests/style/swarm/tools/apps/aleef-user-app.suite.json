@@ -23,7 +23,7 @@
     ],
     "health": "/__health"
   },
-  "flows": "./aleef-user-app.flows.mjs",
+  "flows": "./ios-web.flows.mjs",
   "localeKeys": "./aleef-user-app.locale-keys.json",
   "ready": "!/Preparing your Aleef Pal experience/.test(document.body.innerText)",
   "langKey": "app_language",
@@ -58,7 +58,14 @@
         "routes",
         "T0",
         "T1"
-      ]
+      ],
+      "expectFail": {
+        "G4": {
+          "match": "html lang=en dir=ltr",
+          "lang": "ar",
+          "why": "A bare /terms or /privacy has no ?lang and opens in English; the app always links them with ?lang (flow LEGAL)."
+        }
+      }
     },
     {
       "path": "/privacy",
@@ -72,7 +79,14 @@
         "routes",
         "T0",
         "T1"
-      ]
+      ],
+      "expectFail": {
+        "G4": {
+          "match": "html lang=en dir=ltr",
+          "lang": "ar",
+          "why": "A bare /terms or /privacy has no ?lang and opens in English; the app always links them with ?lang (flow LEGAL)."
+        }
+      }
     },
     {
       "path": "/auth/login",

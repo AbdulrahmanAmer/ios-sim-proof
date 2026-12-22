@@ -1,9 +1,9 @@
 const P1 = "a1111111-1111-4111-8111-111111111111";
 const CARD = 5481583;
-const EXPECTED = (orderRef) => ({
+const EXPECTED = (orderRef, platform) => ({
   orderRef, amountMinor: 120000, currency: "EGP",
   customer: { email: "dummy.owner@example.invalid", firstName: "Dina", lastName: "Sample", phone: "01000000000" },
-  planId: "solo", petIds: [P1], platform: "web", paymentMethodId: CARD, couponId: "coupon-10", couponCode: "SAVE10",
+  planId: "solo", petIds: [P1], platform, paymentMethodId: CARD, couponId: "coupon-10", couponCode: "SAVE10",
   couponAmountMinor: 12000, walletCreditUsedMinor: 0, originalAmountMinor: 150000, discountAmountMinor: 30000, finalAmountMinor: 108000,
 });
 
@@ -47,7 +47,7 @@ export default {
     for (let i = 0; i < 40 && (await c.calls("/functions/v1/create-paymob-intention", "POST")).length === 0; i++) await c.sleep(250);
     const sent = await c.calls("/functions/v1/create-paymob-intention", "POST");
     const ref = sent[0]?.json?.orderRef ?? "";
-    c.check("intention-body", sent.length === 1 && /^membership_solo_\d+_[a-z0-9]+$/.test(ref) && sent[0].body === JSON.stringify(EXPECTED(ref)), "create-paymob-intention " + sent.length + "x; body " + sent[0]?.body);
+    c.check("intention-body", sent.length === 1 && /^membership_solo_\d+_[a-z0-9]+$/.test(ref) && sent[0].body === JSON.stringify(EXPECTED(ref, c.page.native ? "ios" : "web")), "create-paymob-intention " + sent.length + "x; body " + sent[0]?.body);
     const there = await c.waitFor("location.pathname === '/__paymob/checkout'", 10000);
     const shown = there ? await c.page.eval("document.querySelector('#order')?.textContent") : null;
     await c.sleep(1200);

@@ -32,6 +32,10 @@ export const asyncScript = (expression) => "var cb = arguments[arguments.length 
   "try { Promise.resolve((" + expression + ")).then(function (v) { cb({ v: v === undefined ? null : v }); }, function (e) { cb({ e: text(e) }); }); } catch (e) { cb({ e: text(e) }); }";
 export const SCROLL_TO_CENTRE = "var e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: 'center', inline: 'center' }); return !!e;";
 
+const LISTEN = "var e = document.querySelector(arguments[0]); window.__heard = []; if (e) e.addEventListener('input', function (ev) { window.__heard.push(String(ev.data)); }); return !!e;";
+const HELD = "var e = document.querySelector(arguments[0]); return { value: e ? e.value : null, heard: window.__heard || [] };";
+const TYPE_TRIES = 3;
+
 class Wire {
   constructor(base) { this.base = base.replace(/\/$/, ""); this.session = null; }
   async call(method, p, body, ms = 60000) {
@@ -98,7 +102,20 @@ function makePage(wire, inApp, onClose) {
       }
     },
     click: async (css) => { await raw(SCROLL_TO_CENTRE, [css], 15000); const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/click"), {}, 15000); },
-    type: async (css, text) => { const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/clear"), {}, 15000); await wire.call("POST", wire.s("/element/" + el + "/value"), { text }, 15000); },
+    type: async (css, text) => {
+      for (let n = 1; ; n++) {
+        const el = await find(wire, css);
+        await wire.call("POST", wire.s("/element/" + el + "/clear"), {}, 15000);
+        await raw(LISTEN, [css], 15000);
+        await wire.call("POST", wire.s("/element/" + el + "/value"), { text }, 15000);
+        const { value, heard } = await raw(HELD, [css], 15000);
+        if (value === text) return;
+        const said = "typed '" + text + "', the page heard '" + heard.join("") + "', the field holds '" + value + "'";
+        if (heard.join("") === text) throw new Error("the page lost what was typed: " + said);
+        console.log("       webdriver: " + said + " (try " + n + " of " + TYPE_TRIES + ")");
+        if (n === TYPE_TRIES) throw new Error("the browser's driver did not deliver the keys: " + said);
+      }
+    },
     screenshot: async (file) => { const b64 = await wire.call("GET", wire.s("/screenshot"), undefined, 30000); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(b64, "base64")); },
     close: async () => { try { await raw("try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} return true;", [], 10000); } catch {} onClose(); },
   };

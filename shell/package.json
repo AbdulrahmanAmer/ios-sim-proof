@@ -3,16 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "description": "The native iOS shell generated on the runner for the proof run. No source of the app is here.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@capacitor/app": "8.1.0",
     "@capacitor/browser": "8.0.3",
-    "@capacitor/cli": "8.4.3",
+    "@capacitor/cli": "8.4.1",
     "@capacitor/core": "8.4.3",
+    "@capacitor/geolocation": "8.2.6",
     "@capacitor/ios": "8.4.3",
     "@capacitor/local-notifications": "8.2.0",
     "@capacitor/push-notifications": "8.1.1",
     "@capacitor/splash-screen": "8.0.1",
     "@capacitor/status-bar": "8.0.2"
+  },
+  "overrides": {
+    "plist": "5.0.1",
+    "tar": "8.0.5"
   }
 }
