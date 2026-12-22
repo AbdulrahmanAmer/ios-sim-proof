@@ -235,8 +235,8 @@ jobs:
       - name: Stop what this job started
         if: always()
         run: |
-          kill "${APPIUM_PID:-0}" 2>/dev/null || true
-          kill "${WD_PID:-0}" 2>/dev/null || true
+          if [ -n "${APPIUM_PID:-}" ]; then kill "$APPIUM_PID" 2>/dev/null || true; fi
+          if [ -n "${WD_PID:-}" ]; then kill "$WD_PID" 2>/dev/null || true; fi
           pkill -f tests/preview/ 2>/dev/null || true
           pkill -f overlay-fake.mjs 2>/dev/null || true
           if [ -n "${SIM_UDID:-}" ]; then xcrun simctl shutdown "$SIM_UDID" 2>/dev/null || true; fi
