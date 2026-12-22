@@ -27,6 +27,11 @@ const PULL = `var L = window.__suiteLogs || { console: [], exceptions: [], reque
     .map(function (e) { return { url: e.name, method: 'GET', status: e.responseStatus || null, failed: (e.responseStatus === 0 && e.duration === 0) ? 'failed' : null }; });
   return { console: L.console.slice(), exceptions: L.exceptions.slice(), requests: L.requests.concat(extra), early: L.early };`;
 
+export const ERROR_TEXT = "function (e) { var head = String(e); var stack = e && e.stack ? String(e.stack) : ''; return stack.indexOf(head) === 0 ? stack : head + (stack ? '\\n' + stack : ''); }";
+export const asyncScript = (expression) => "var cb = arguments[arguments.length - 1]; var text = " + ERROR_TEXT + ";" +
+  "try { Promise.resolve((" + expression + ")).then(function (v) { cb({ v: v === undefined ? null : v }); }, function (e) { cb({ e: text(e) }); }); } catch (e) { cb({ e: text(e) }); }";
+export const SCROLL_TO_CENTRE = "var e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: 'center', inline: 'center' }); return !!e;";
+
 class Wire {
   constructor(base) { this.base = base.replace(/\/$/, ""); this.session = null; }
   async call(method, p, body, ms = 60000) {
@@ -56,10 +61,8 @@ function makePage(wire, inApp, onClose) {
   const logs = { console: [], exceptions: [], requests: [], early: false };
   const raw = async (script, args = [], ms = 60000) => wire.call("POST", wire.s("/execute/sync"), { script, args }, ms);
   const sync = (v) => { for (const k of ["console", "exceptions", "requests"]) { logs[k].length = 0; logs[k].push(...v[k]); } logs.early = v.early; };
-  const wrap = (expression) => "var cb = arguments[arguments.length - 1];" +
-    "try { Promise.resolve((" + expression + ")).then(function (v) { cb({ v: v === undefined ? null : v }); }, function (e) { cb({ e: String(e && e.stack || e) }); }); } catch (e) { cb({ e: String(e && e.stack || e) }); }";
   const ev = async (expression, ms = 30000) => {
-    const r = await wire.call("POST", wire.s("/execute/async"), { script: wrap(expression), args: [] }, ms);
+    const r = await wire.call("POST", wire.s("/execute/async"), { script: asyncScript(expression), args: [] }, ms);
     if (r && r.e) throw new Error("page eval: " + r.e.slice(0, 300));
     try { sync(await raw(PULL, [], 10000)); } catch {}
     return r.v;
@@ -94,7 +97,7 @@ function makePage(wire, inApp, onClose) {
         if (Date.now() > until) return false; await sleep(100);
       }
     },
-    click: async (css) => { const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/click"), {}, 15000); },
+    click: async (css) => { await raw(SCROLL_TO_CENTRE, [css], 15000); const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/click"), {}, 15000); },
     type: async (css, text) => { const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/clear"), {}, 15000); await wire.call("POST", wire.s("/element/" + el + "/value"), { text }, 15000); },
     screenshot: async (file) => { const b64 = await wire.call("GET", wire.s("/screenshot"), undefined, 30000); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(b64, "base64")); },
     close: async () => { try { await raw("try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} return true;", [], 10000); } catch {} onClose(); },

@@ -17,7 +17,7 @@ export function distanceKm(from, to) {
   return 6371 * 2 * Math.atan2(Math.sqrt(bounded), Math.sqrt(1 - bounded));
 }
 
-export const shownDistance = (km) => (km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1) + " km");
+export const shownDistance = (km, t) => (Math.round(km * 1000) < 1000 ? t.distance_metres.replace("{{value}}", String(Math.round(km * 1000))) : t.distance_km.replace("{{value}}", km.toFixed(1)));
 
 function strings(lang) {
   const file = path.join(path.resolve(argvOpt("--root") ?? "."), "aleef-user-app/src/features/clinics/locales", lang + ".json");
@@ -57,6 +57,13 @@ async function generic(ctx) {
   const out = [];
   for (const fn of Object.values(ctx.assert)) out.push(await fn(ctx.page, { ...ctx.allow, injectedFaults: [] }));
   return out;
+}
+
+async function picture(ctx, name) {
+  const file = path.join(path.resolve(argvOpt("--out")), "screens", name + "-" + ctx.lang + ".png");
+  await new Promise((r) => setTimeout(r, 1200));
+  await ctx.page.screenshot(file);
+  return fs.existsSync(file) ? path.basename(file) : null;
 }
 
 async function waitText(page, texts, ms) {
@@ -104,20 +111,34 @@ const signedIn = {
     const clicked = await ctx.page.eval("(function () { var want = " + JSON.stringify(labels) + "; var b = Array.prototype.find.call(document.querySelectorAll('button'), function (x) { return want.some(function (w) { return x.innerText.indexOf(w) >= 0; }); }); if (!b) return null; var said = b.innerText.trim(); b.click(); return said; })()");
     checks.push({ id: "N-LOC-BUTTON", ok: typeof clicked === "string", detail: clicked ? "tapped '" + clicked + "'" : "no button '" + labels.join("' or '") + "' on /owner/network" });
     if (want === "granted") {
-      const km = shownDistance(distanceKm(CAIRO, MAADI));
+      const km = shownDistance(distanceKm(CAIRO, MAADI), t);
       const distanceText = t.location_distance_approx.replace("{{distance}}", km);
       const seen = await waitText(ctx.page, [distanceText], 25000);
       checks.push({ id: "N-LOC-GRANTED", ok: seen.hit !== null, detail: seen.hit ? "shows '" + distanceText + "' (Cairo " + CAIRO.latitude + "," + CAIRO.longitude + " to Maadi, location by " + by + "), permission before the tap: " + before : "wanted '" + distanceText + "', permission before the tap: " + before + "; the screen says: " + seen.body.slice(0, 240) });
       const sorted = seen.body.includes(t.location_sorted_nearest);
       checks.push({ id: "N-LOC-SORTED", ok: sorted, detail: sorted ? "" : "'" + t.location_sorted_nearest + "' is not shown" });
     } else {
-      const seen = await waitText(ctx.page, [t.location_denied_hint], 25000);
-      checks.push({ id: "N-LOC-DENIED", ok: seen.hit !== null, detail: seen.hit ? "shows '" + t.location_denied_hint + "', permission before the tap: " + before : "wanted '" + t.location_denied_hint + "', permission before the tap: " + before + "; the screen says: " + seen.body.slice(0, 240) });
-      const leaked = /\d km|\d m \(/.test(seen.body) && seen.body.includes(t.location_distance_approx.split("{{")[0].trim());
+      const hint = ctx.page.native ? t.location_denied_hint_app : t.location_denied_hint;
+      const seen = await waitText(ctx.page, [hint], 25000);
+      checks.push({ id: "N-LOC-DENIED", ok: seen.hit !== null, detail: seen.hit ? "shows '" + hint + "', permission before the tap: " + before : "wanted '" + hint + "', permission before the tap: " + before + "; the screen says: " + seen.body.slice(0, 240) });
+      const leaked = seen.body.includes(t.location_distance_approx.split("{{")[0].trim());
       checks.push({ id: "N-LOC-NO-DISTANCE", ok: !leaked, detail: leaked ? "a distance is shown with the location denied" : "" });
     }
+    await picture(ctx, "network-location-" + want);
     return [...checks, ...(await generic(ctx))];
   },
 };
 
-export const flows = [signedOut, signedIn];
+const pictured = (id, route, persona, key) => ({
+  id, title: "the screen of " + route + " as the phone shows it", persona, tiers: ["screens"], lane: "ios", limitSec: 60,
+  async run(ctx) {
+    await useLanguage(ctx, persona);
+    await ctx.page.goto(ctx.origin + route);
+    const settled = await ctx.page.settle(20000, 700, ctx.ready);
+    const seen = await ctx.page.eval("location.pathname");
+    const file = await picture(ctx, id.toLowerCase());
+    return [{ id: "SCREEN", ok: settled && seen === key && file !== null, detail: "settled " + settled + ", at " + seen + ", picture " + file }, ...(await generic(ctx))];
+  },
+});
+
+export const flows = [signedOut, signedIn, pictured("WELCOME", "/", null, "/"), pictured("LOGIN", "/auth/login", null, "/auth/login"), pictured("HOME", "/owner", "dina", "/owner")];

@@ -18,8 +18,10 @@ export default {
     await c.open("/auth/login");
     c.need("login-open", await c.waitText(c.t("sign_in_button")), "the sign-in screen did not open on a private pre-launch");
     await c.tap(c.t("continue_with_google"));
+    const consentCalls = async () => (await c.calls("/auth/v1/authorize")).length;
+    for (let i = 0; i < 40 && (await consentCalls()) === 0; i++) await c.sleep(250);
     const back = await c.waitPath("/auth/login");
-    const asked = (await c.calls("/auth/v1/authorize")).length;
+    const asked = await consentCalls();
     c.check("google-asked", back && asked === 1, "back=" + back + " authorizeCalls=" + asked);
     const said = await c.waitText(c.t("signup_invitation_only"), 10000);
     const address = await c.page.eval("location.pathname + location.search + location.hash");

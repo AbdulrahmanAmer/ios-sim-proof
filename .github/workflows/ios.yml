@@ -16,21 +16,16 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FAKE_PORT: "9100"
-  SITE_PORT: "9101"
+  BUILD_SHA: ${{ inputs.sha }}
   APPIUM_PORT: "4723"
   SAFARIDRIVER_PORT: "4444"
   BUNDLE_ID: com.aleefapp.petcare
   CAIRO: "30.0444,31.2357"
-  SUITE: tests/style/swarm/tools/suite/run.mjs
-  APP_CFG: tests/style/swarm/tools/apps/aleef-user-app.suite.json
-  LOC_CFG: tests/style/swarm/tools/apps/aleef-user-app.ios-location.suite.json
-  LOCALE_ROOT: tests/app
 
 jobs:
-  build:
+  simulator:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -73,7 +68,7 @@ jobs:
           info.setdefault("NSCameraUsageDescription", "Use the camera to attach a pet photo or a medical document.")
           info.setdefault("NSPhotoLibraryUsageDescription", "Choose photos to attach to pet profiles and medical records.")
           info.setdefault("NSLocationWhenInUseUsageDescription", "Use your location to find nearby clinics or set a clinic location.")
-          info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True}
+          info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True, "NSAllowsArbitraryLoadsInWebContent": True, "NSExceptionDomains": {"127.0.0.1": {"NSExceptionAllowsInsecureHTTPLoads": True}}}
           path.write_bytes(plistlib.dumps(info, sort_keys=False))
           print("plist ok:", sorted(k for k in info if k.startswith(("CFBundleURL", "NS"))))
           PY
@@ -104,26 +99,132 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  lanes:
-    needs: build
+      - name: Boot a simulator at the Cairo location
+        id: ready
+        timeout-minutes: 20
+        run: |
+          set -eu
+          mkdir -p proof
+          TYPE="$(xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).devicetypes;for(const n of ["iPhone 16e","iPhone 14","iPhone 13","iPhone 12"]){const x=t.find(d=>d.name===n);if(x){console.log(x.identifier);return}}console.error("no 390 pt iPhone type");process.exit(1)})')"
+          RUNTIME="$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/^iOS/.test(x.name)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));if(!r.length){console.error("no iOS runtime");process.exit(1)}console.log(r[r.length-1].identifier)})')"
+          UDID="$(xcrun simctl create proof-390 "$TYPE" "$RUNTIME")"
+          echo "device type $TYPE, runtime $RUNTIME, udid $UDID" | tee proof/device.txt
+          xcodebuild -version | tee -a proof/device.txt
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl location "$UDID" set "$CAIRO"
+          xcrun simctl install "$UDID" shell/ios-derived/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl list devices booted
+
+      - name: Lane app en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs app en T0
+
+      - name: Lane app ar T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs app ar T0
+
+      - name: Lane app-planted en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tests/ios-lane.mjs app-planted en T0
+
+      - name: Lane app-screens en screens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/ios-lane.mjs app-screens en screens
+
+      - name: Lane app-screens ar screens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/ios-lane.mjs app-screens ar screens
+
+      - name: Lane mobile-safari en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs mobile-safari en T0
+
+      - name: Lane mobile-safari ar T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        run: node tests/ios-lane.mjs mobile-safari ar T0
+
+      - name: Appium, only to press Allow on the system's prompts
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -eu
+          mkdir -p proof/prompts
+          npm install --prefix "$RUNNER_TEMP/appium" --no-audit --no-fund --ignore-scripts appium@4.1.0
+          export APPIUM_HOME="$RUNNER_TEMP/appium-home"
+          "$RUNNER_TEMP/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
+          "$RUNNER_TEMP/appium/node_modules/.bin/appium" --port "$APPIUM_PORT" --base-path / > proof/prompts/appium.log 2>&1 &
+          echo "APPIUM_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && break; sleep 1; done
+          for TRY in 1 2; do
+            node tests/prompts.mjs --url "http://127.0.0.1:$APPIUM_PORT" --udid "$SIM_UDID" --out proof/prompts > "proof/prompts/watcher-$TRY.log" 2>&1 &
+            WATCHER=$!
+            for i in $(seq 1 480); do
+              if grep -q "prompts: ready" "proof/prompts/watcher-$TRY.log"; then echo "PROMPTS_PID=$WATCHER" >> "$GITHUB_ENV"; exit 0; fi
+              if ! kill -0 "$WATCHER" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            kill "$WATCHER" 2>/dev/null || true
+            cat "proof/prompts/watcher-$TRY.log"
+          done
+          exit 1
+
+      - name: Lane app-location en loc
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node tests/ios-lane.mjs app-location en loc
+
+      - name: Lane app-location ar loc
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node tests/ios-lane.mjs app-location ar loc
+
+      - name: Stop what this job started
+        if: always()
+        run: |
+          if [ -n "${PROMPTS_PID:-}" ]; then kill "$PROMPTS_PID" 2>/dev/null || true; sleep 3; fi
+          if [ -n "${APPIUM_PID:-}" ]; then kill "$APPIUM_PID" 2>/dev/null || true; fi
+          pkill -f tests/preview/ 2>/dev/null || true
+          pkill -f overlay-fake.mjs 2>/dev/null || true
+          if [ -n "${SIM_UDID:-}" ]; then xcrun simctl shutdown "$SIM_UDID" 2>/dev/null || true; fi
+          sleep 2
+          ps -axo pid,command | grep -E 'appium|prompts.mjs|tests/preview/|overlay-fake' | grep -v grep || echo "process check: nothing left"
+          exit 0
+
+      - name: Upload the proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-proof-${{ inputs.sha }}-simulator
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Every lane of this job is green
+        if: always()
+        run: node tests/ios-lane.mjs verdict app-en-T0 app-ar-T0 app-planted-en-T0 app-screens-en-screens app-screens-ar-screens mobile-safari-en-T0 mobile-safari-ar-T0 app-location-en-loc app-location-ar-loc
+
+  safari:
     runs-on: macos-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { lane: safari, lang: en, tier: T0 }
-          - { lane: safari, lang: ar, tier: T0 }
-          - { lane: safari, lang: en, tier: T1 }
-          - { lane: mobile-safari, lang: en, tier: T0 }
-          - { lane: mobile-safari, lang: ar, tier: T0 }
-          - { lane: app, lang: en, tier: T0 }
-          - { lane: app, lang: ar, tier: T0 }
-          - { lane: app-location, lang: en, tier: loc }
-          - { lane: app-location, lang: ar, tier: loc }
-          - { lane: app-planted, lang: en, tier: T0 }
-    env:
-      LANE_ID: ${{ matrix.lane }}-${{ matrix.lang }}-${{ matrix.tier }}
+    timeout-minutes: 100
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -133,148 +234,60 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Download the simulator app
-        if: matrix.lane != 'safari'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ios-app-${{ inputs.sha }}
-          path: ${{ runner.temp }}/app
-
-      - name: Boot a simulator at the Cairo location
-        if: matrix.lane != 'safari'
+      - name: The bundle is the one that was named
         run: |
           set -eu
-          ditto -x -k "$RUNNER_TEMP/app/App-ios-simulator.zip" "$RUNNER_TEMP/app"
-          test -d "$RUNNER_TEMP/app/App.app"
-          TYPE="$(xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).devicetypes;for(const n of ["iPhone 16e","iPhone 14","iPhone 13","iPhone 12"]){const x=t.find(d=>d.name===n);if(x){console.log(x.identifier);return}}console.error("no 390 pt iPhone type");process.exit(1)})')"
-          RUNTIME="$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/^iOS/.test(x.name)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));if(!r.length){console.error("no iOS runtime");process.exit(1)}console.log(r[r.length-1].identifier)})')"
-          UDID="$(xcrun simctl create proof-390 "$TYPE" "$RUNTIME")"
-          echo "device type $TYPE, runtime $RUNTIME, udid $UDID"
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl location "$UDID" set "$CAIRO"
-          xcrun simctl install "$UDID" "$RUNNER_TEMP/app/App.app"
-          xcrun simctl list devices booted
-
-      - name: Appium with the XCUITest driver (pinned), warmed once
-        if: matrix.lane != 'safari'
-        run: |
-          set -eu
-          npm install --prefix "$RUNNER_TEMP/appium" --no-audit --no-fund --ignore-scripts appium@4.1.0
-          export APPIUM_HOME="$RUNNER_TEMP/appium-home"
-          "$RUNNER_TEMP/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
-          echo "APPIUM_HOME=$APPIUM_HOME" >> "$GITHUB_ENV"
-          mkdir -p "proof/$LANE_ID"
-          "$RUNNER_TEMP/appium/node_modules/.bin/appium" --port "$APPIUM_PORT" --base-path / > "proof/$LANE_ID/appium.log" 2>&1 &
-          echo "APPIUM_PID=$!" >> "$GITHUB_ENV"
-          for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && break; sleep 1; done
-          SID=""
-          for TRY in 1 2 3; do
-            WARM="$(curl -sS -m 900 -X POST "http://127.0.0.1:$APPIUM_PORT/session" -H 'content-type: application/json' \
-              -d "{\"capabilities\":{\"alwaysMatch\":{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"$SIM_UDID\",\"appium:simulatorStartupTimeout\":600000,\"browserName\":\"Safari\",\"appium:wdaLaunchTimeout\":600000}}}")"
-            SID="$(printf '%s' "$WARM" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).value.sessionId||"")}catch{console.log("")}})')"
-            [ -n "$SID" ] && break
-            echo "warm-up $TRY failed: $WARM" >&2
-            sleep 20
-          done
-          test -n "$SID" || { echo "warm-up session failed three times" >&2; exit 1; }
-          curl -sS -m 60 -X DELETE "http://127.0.0.1:$APPIUM_PORT/session/$SID" > /dev/null
+          test -f www/index.html
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "${{ inputs.sha }}"
+          if find www -name '*.map' -o -name '*.ts' -o -name '*.tsx' | grep -q .; then echo "forbidden file in www/" >&2; exit 1; fi
 
       - name: Safari remote automation
-        if: matrix.lane == 'safari'
-        run: sudo safaridriver --enable
-
-      - name: Lane, the suite over WebDriver
+        id: ready
         run: |
-          set -u
-          OUT="proof/$LANE_ID"
-          mkdir -p "$OUT"
-          APP="$RUNNER_TEMP/app/App.app"
-          COMMON=(--root "$LOCALE_ROOT" --driver webdriver --dist www --lang "${{ matrix.lang }}" --width 390 --fake-port "$FAKE_PORT" --site-port "$SITE_PORT" --tag-lane "$LANE_ID" --limit-min 60)
-          APP_CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"appium:udid\":\"${SIM_UDID:-}\",\"appium:simulatorStartupTimeout\":600000,\"appium:app\":\"$APP\",\"appium:bundleId\":\"$BUNDLE_ID\",\"appium:noReset\":true,\"appium:autoWebview\":true,\"appium:webviewConnectTimeout\":60000,\"appium:autoWebviewTimeout\":60000,\"appium:webviewConnectRetries\":60}"
-          RC=0
-          case "${{ matrix.lane }}" in
-            safari)
-              safaridriver -p "$SAFARIDRIVER_PORT" > "$OUT/safaridriver.log" 2>&1 &
-              echo "WD_PID=$!" >> "$GITHUB_ENV"
-              sleep 2
-              node tests/lane.mjs --run "$SUITE" --out "$OUT" -- --app "$APP_CFG" --tier "${{ matrix.tier }}" "${COMMON[@]}" \
-                --wd-url "http://127.0.0.1:$SAFARIDRIVER_PORT" --wd-caps '{"browserName":"safari"}' || RC=$?
-              ;;
-            mobile-safari)
-              node tests/lane.mjs --run "$SUITE" --out "$OUT" -- --app "$APP_CFG" --tier "${{ matrix.tier }}" "${COMMON[@]}" \
-                --wd-url "http://127.0.0.1:$APPIUM_PORT" \
-                --wd-caps "{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"appium:simulatorStartupTimeout\":600000,\"appium:udid\":\"$SIM_UDID\"}" || RC=$?
-              ;;
-            app)
-              node tests/lane.mjs --run "$SUITE" --out "$OUT" -- --app "$APP_CFG" --tier "${{ matrix.tier }}" "${COMMON[@]}" \
-                --wd-url "http://127.0.0.1:$APPIUM_PORT" --wd-caps "$APP_CAPS" || RC=$?
-              ;;
-            app-location)
-              for STATE in granted denied; do
-                if [ "$STATE" = granted ]; then xcrun simctl privacy "$SIM_UDID" grant location "$BUNDLE_ID"; else xcrun simctl privacy "$SIM_UDID" revoke location "$BUNDLE_ID"; fi
-                xcrun simctl location "$SIM_UDID" set "$CAIRO"
-                R=0
-                LOC_EXPECT="$STATE" node tests/lane.mjs --run "$SUITE" --out "$OUT/$STATE" -- --app "$LOC_CFG" --tier loc "${COMMON[@]}" \
-                  --wd-url "http://127.0.0.1:$APPIUM_PORT" --wd-caps "$APP_CAPS" || R=$?
-                xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" > /dev/null 2>&1 || true
-                sleep 4
-                xcrun simctl io "$SIM_UDID" screenshot "$OUT/$STATE/native-after.png" > /dev/null 2>&1 || true
-                echo "$STATE=$R" >> "$OUT/states.txt"
-                if [ "$R" != 0 ] && [ "$RC" = 0 ]; then RC=$R; fi
-              done
-              ;;
-            app-planted)
-              node "$SUITE" --app "$APP_CFG" --tier T0 --only /owner/network --fault "/rest/v1/clinics=500" "${COMMON[@]}" --out "$OUT" \
-                --wd-url "http://127.0.0.1:$APPIUM_PORT" --wd-caps "$APP_CAPS" > "$OUT/run.log" 2>&1 || RC=$?
-              cat "$OUT/run.log"
-              if [ "$RC" = 1 ] && node -e 'const r=require(process.argv[1]);const red=r.rows.filter(x=>!x.ok&&!x.tag&&x.route==="/owner/network"&&x.assertion!=="RUN");if(!red.length)process.exit(1);console.log("planted red seen: "+red.map(x=>x.assertion).join(","))' "$PWD/$OUT/results.json" && grep -q "fired [1-9]" "$OUT/run.log"; then
-                echo "planted=red-as-planted" > "$OUT/states.txt"; RC=0
-              else
-                echo "planted=NOT-RED (exit $RC)" > "$OUT/states.txt"; RC=1
-              fi
-              ;;
-          esac
-          if [ -n "${SIM_UDID:-}" ]; then xcrun simctl io "$SIM_UDID" screenshot "$OUT/native-end.png" > /dev/null 2>&1 || true; fi
-          echo "LANE_RC=$RC" >> "$GITHUB_ENV"
-          printf 'sha=%s\nlane=%s\nexit=%s\n' "${{ inputs.sha }}" "$LANE_ID" "$RC" > "$OUT/lane.txt"
-          if [ "$RC" = 4 ]; then echo "::warning::$LANE_ID is FLAKY (red, then green twice): see $OUT/lane-summary.json"; fi
-          exit 0
+          set -eu
+          mkdir -p proof
+          sudo safaridriver --enable
+          safaridriver -p "$SAFARIDRIVER_PORT" > proof/safaridriver.log 2>&1 &
+          echo "WD_PID=$!" >> "$GITHUB_ENV"
+          sleep 2
+
+      - name: Lane safari en T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node tests/ios-lane.mjs safari en T0
+
+      - name: Lane safari ar T0
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node tests/ios-lane.mjs safari ar T0
+
+      - name: Lane safari en T1
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node tests/ios-lane.mjs safari en T1
 
       - name: Stop what this job started
         if: always()
         run: |
-          if [ -n "${APPIUM_PID:-}" ]; then kill "$APPIUM_PID" 2>/dev/null || true; fi
           if [ -n "${WD_PID:-}" ]; then kill "$WD_PID" 2>/dev/null || true; fi
           pkill -f tests/preview/ 2>/dev/null || true
           pkill -f overlay-fake.mjs 2>/dev/null || true
-          if [ -n "${SIM_UDID:-}" ]; then xcrun simctl shutdown "$SIM_UDID" 2>/dev/null || true; fi
           sleep 2
-          ps -axo pid,command | grep -E 'appium|safaridriver|tests/preview/|overlay-fake' | grep -v grep || echo "process check: nothing left"
+          ps -axo pid,command | grep -E 'safaridriver|tests/preview/|overlay-fake' | grep -v grep || echo "process check: nothing left"
           exit 0
 
       - name: Upload the proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ios-proof-${{ inputs.sha }}-${{ env.LANE_ID }}
+          name: ios-proof-${{ inputs.sha }}-safari
           path: proof/
           if-no-files-found: error
           retention-days: 14
 
-      - name: The job is red when the lane is red
-        run: |
-          set -eu
-          test "${LANE_RC:-1}" = "0" || test "${LANE_RC:-1}" = "4"
-
-  verdict:
-    needs: lanes
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every lane green
-        run: |
-          set -eu
-          test "${{ needs.lanes.result }}" = "success"
+      - name: Every lane of this job is green
+        if: always()
+        run: node tests/ios-lane.mjs verdict safari-en-T0 safari-ar-T0 safari-en-T1

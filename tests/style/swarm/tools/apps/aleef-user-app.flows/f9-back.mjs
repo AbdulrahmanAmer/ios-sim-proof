@@ -14,7 +14,7 @@ const ABOVE = [
 export default {
   id: "F9", title: "back navigation", persona: "dina", lane: "w9",
   allowFailed: ["id=eq." + UNKNOWN_PET],
-  mutations: { "unknown-pet-exists": { answers: [{ match: "/rest/v1/pets?select=*&id=eq." + UNKNOWN_PET, method: "GET", status: 200, body: { ...seed.tables.pets[0], id: UNKNOWN_PET, name: "Ghost" } }] } },
+  mutations: { "unknown-pet-exists": { answers: [{ match: ["/rest/v1/pets?", "&id=eq." + UNKNOWN_PET], method: "GET", status: 200, body: { ...seed.tables.pets[0], id: UNKNOWN_PET, name: "Ghost" } }] } },
   async run(c) {
     const back = () => c.tap(c.t("back_button"), { nth: 0 });
 

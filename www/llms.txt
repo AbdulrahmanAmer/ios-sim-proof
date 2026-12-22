@@ -17,6 +17,7 @@ available on the web and as an Android app.
 - Partner clinic app: https://clinic.aleefpal.com/
 - Terms of service: https://user.aleefpal.com/terms
 - Privacy policy: https://user.aleefpal.com/privacy
+- Delete your account: https://user.aleefpal.com/account-deletion
 
 ## What members get
 - Discounted veterinary consultations, surgeries, grooming, and vaccinations at

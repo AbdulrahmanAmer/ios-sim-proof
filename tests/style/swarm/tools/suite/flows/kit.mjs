@@ -104,11 +104,15 @@ export function makeContext({ official, generic, applyMutation, supabaseUrl, roo
     clearFaults: () => post(proxy, "/__dev/fault", "DELETE"),
     switchPersona: (id) => post(upstream, "/__dev/switch", "POST", { id }),
     async uploadImage(css, name = "pet.jpg") {
-      const ok = await page.eval("(async () => { const input = document.querySelector(" + JSON.stringify(css) + "); if (!input) return 'no input ' + " + JSON.stringify(css) + ";" +
+      const made = await page.eval("(async () => { const input = document.querySelector(" + JSON.stringify(css) + "); if (!input) return { error: 'no input ' + " + JSON.stringify(css) + " };" +
         "const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d'); g.fillStyle = '#e8a33d'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(320, 240, 140, 0, 7); g.fill();" +
-        "const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); const dt = new DataTransfer(); dt.items.add(new File([blob], " + JSON.stringify(name) + ", { type: 'image/jpeg' }));" +
-        "input.files = dt.files; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
-      if (ok !== true) throw new FlowAbort("uploadImage: " + ok);
+        "const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));" +
+        "if (!blob || blob.size < 1000 || blob.type !== 'image/jpeg') return { error: 'this browser made no JPEG from a canvas (' + (blob ? blob.size + ' bytes of ' + (blob.type || 'no type') : 'toBlob gave null') + '), so the test photo could not be made: that is the browser under test, not the screen' };" +
+        "const dt = new DataTransfer(); dt.items.add(new File([blob], " + JSON.stringify(name) + ", { type: 'image/jpeg' })); input.files = dt.files;" +
+        "if (!input.files || input.files.length !== 1) return { error: 'this browser did not take a file set from a script (input.files has ' + (input.files ? input.files.length : 'no') + ' entries)' };" +
+        "input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); return { bytes: blob.size }; })()");
+      if (made.error) throw new FlowAbort("uploadImage: " + made.error);
+      return made.bytes;
     },
   };
   return ctx;

@@ -4,6 +4,8 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 
 const readBody = (req) => new Promise((resolve) => { const chunks = []; req.on("data", (c) => chunks.push(c)); req.on("end", () => resolve(Buffer.concat(chunks))); });
 
+export const urlHasAll = (url, match) => { const parts = [].concat(match ?? []); return parts.length > 0 && parts.every((part) => typeof part === "string" && part.length > 0 && url.includes(part)); };
+
 export function startOverlay({ port, upstream, defaults = [], whenReady = Promise.resolve() }) {
   let overrides = [];
   let log = [];
@@ -29,7 +31,7 @@ export function startOverlay({ port, upstream, defaults = [], whenReady = Promis
       let b = {}; try { b = raw.length ? JSON.parse(raw.toString()) : {}; } catch {  }
       if (sub === "config" && req.method === "POST") { Object.assign(config, b); return send(res, { body: config }); }
       if (sub === "answer") {
-        if (req.method === "POST") { if (!b.match) return send(res, { status: 400, body: { message: "match is required" } }); overrides.push({ ...b, times: b.times ?? Infinity }); }
+        if (req.method === "POST") { if (![].concat(b.match ?? []).length || [].concat(b.match).some((part) => typeof part !== "string" || !part)) return send(res, { status: 400, body: { message: "match is required: a part of the address, or a list of parts that must all be in it" } }); overrides.push({ ...b, times: b.times ?? Infinity }); }
         else if (req.method === "DELETE") overrides = [];
         return send(res, { body: { overrides: overrides.map((o) => ({ ...o, times: o.times === Infinity ? "always" : o.times })) } });
       }
@@ -47,7 +49,7 @@ export function startOverlay({ port, upstream, defaults = [], whenReady = Promis
     if (req.method !== "OPTIONS") log.push({ at: Date.now(), method: req.method, url: req.url.slice(0, 400), path: u.pathname, body: text.slice(0, 20000), json });
 
     if (req.method !== "OPTIONS") {
-      const hit = overrides.find((o) => o.times > 0 && req.url.includes(o.match) && (!o.method || o.method === req.method));
+      const hit = overrides.find((o) => o.times > 0 && urlHasAll(req.url, o.match) && (!o.method || o.method === req.method));
       if (hit) { hit.times--; return send(res, hit); }
       for (const make of defaults) { const a = await make(call); if (a) return send(res, a); }
     }

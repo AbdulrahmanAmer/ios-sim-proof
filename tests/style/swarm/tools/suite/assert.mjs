@@ -30,7 +30,7 @@ export async function g5(page, { width } = {}) {
 export async function g6(page, { allowOrigins = [], injectedFaults = [] } = {}) {
   const origin = (u) => { try { const x = new URL(u); return x.protocol === "data:" || x.protocol === "blob:" || x.protocol === "about:" ? null : x.origin.replace(/^ws/, "http"); } catch { return null; } };
   const foreign = page.logs.requests.filter((r) => { const o = origin(r.url); return o && !allowOrigins.includes(o); }).map((r) => "foreign " + r.method + " " + r.url.slice(0, 90));
-  const failed = page.logs.requests.filter((r) => { const o = origin(r.url); return o && allowOrigins.includes(o) && (r.failed && r.failed !== "net::ERR_ABORTED" || r.status >= 400) && !injectedFaults.some((f) => r.url.includes(f)); }).map((r) => (r.status || r.failed) + " " + r.url.replace(/[?#].*/, "").slice(0, 90));
+  const failed = page.logs.requests.filter((r) => { const o = origin(r.url); return o && allowOrigins.includes(o) && (r.failed && r.failed !== "net::ERR_ABORTED" || r.status >= 400) && !injectedFaults.some((f) => [].concat(f).every((part) => r.url.includes(part))); }).map((r) => (r.status || r.failed) + " " + r.url.replace(/[?#].*/, "").slice(0, 90));
   const bad = [...foreign, ...failed];
   return { id: "G6", ok: bad.length === 0, detail: [...new Set(bad)].slice(0, 4).join(" | "), items: [...new Set(bad)] };
 }

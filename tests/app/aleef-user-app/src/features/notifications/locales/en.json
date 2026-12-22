@@ -71,5 +71,7 @@
   "push_device_registered": "Notifications are enabled on this device.",
   "push_device_permission_required": "Allow notifications in your browser to receive alerts on this device.",
   "push_device_reconnect": "Reconnect this device",
-  "push_device_enable_retry": "Enable or retry notifications"
+  "push_device_enable_retry": "Enable or retry notifications",
+  "notifications_blocked": "Notifications are blocked for Aleef Pal in this browser. To turn them on, open the site settings (the icon next to the web address), set Notifications to Allow, then come back here.",
+  "notifications_not_turned_on": "Notifications are still off. Tap Enable Notifications and choose Allow when your browser asks."
 }

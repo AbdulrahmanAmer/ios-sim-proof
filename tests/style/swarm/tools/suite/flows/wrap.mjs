@@ -15,8 +15,8 @@ export function wrapFlow(def, { appDir }) {
         checks.push({ id, ok, detail }); if (!ok) console.log("       red " + def.id + "." + id + ": " + String(detail).slice(0, 200)); };
       const post = (route, method, body) => fetch(o.proxy + route, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((r) => r.json().catch(() => ({})));
       const root = path.join(path.resolve(argvOpt("--root") ?? process.env.S2_ROOT ?? "."), appDir);
-      const supabaseUrl = o.supabaseUrl ?? o.allow.allowOrigins.find((x) => /\.supabase\.co$/.test(new URL(x).hostname));
-      if (!supabaseUrl) throw new Error("wrap: the project's origin is not among the allowed origins");
+      const supabaseUrl = o.supabaseUrl;
+      if (!supabaseUrl) throw new Error("wrap: the runner did not say which origin the bundle calls (supabaseUrl)");
       const langKey = JSON.parse(fs.readFileSync(argvOpt("--app"), "utf8")).langKey;
       if (o.lang !== "en" && langKey) await o.page.init("try { localStorage.setItem(" + JSON.stringify(langKey) + ", " + JSON.stringify(o.lang) + "); } catch (e) {}");
       const env = { site: o.origin, proxy: o.proxy, overlay: o.proxy };

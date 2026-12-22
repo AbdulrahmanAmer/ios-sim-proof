@@ -9,7 +9,7 @@ const REMINDERS = [
 
 export default {
   id: "F5", title: "vaccinations add and skip", persona: "dina", lane: "w5",
-  mutations: { "home-reads-stale": { answers: [{ match: "/rest/v1/pet_vaccination_reminder_state?select=*&pet_id=in", method: "GET", status: 200, body: REMINDERS }] } },
+  mutations: { "home-reads-stale": { answers: [{ match: ["/rest/v1/pet_vaccination_reminder_state?", "pet_id=in."], method: "GET", status: 200, body: REMINDERS }] } },
   async run(c) {
     await c.seed("vaccine_catalog", [HOME_VACCINE]);
     await c.open("/owner/pets/" + P1 + "/vaccinations/add");

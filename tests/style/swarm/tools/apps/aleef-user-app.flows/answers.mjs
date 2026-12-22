@@ -146,11 +146,12 @@ export const validateCoupon = (call) => {
   return { status: 200, body: { valid: false, reason: "coupon_invalid" } };
 };
 
+const suiteAgent = () => (process.env.SUITE_AGENT_URL ? '<script src="' + process.env.SUITE_AGENT_URL + '"></script>' : "");
 export const paymobPage = (call) => {
   if (call.method !== "GET" || call.path !== "/__paymob/checkout") return null;
   const ref = new URLSearchParams(call.search).get("orderRef") ?? "";
   const back = (prefix) => call.config.siteOrigin + "/payments/paymob/return?orderRef=" + encodeURIComponent(prefix + ref);
-  return { html: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paymob (fake)</title><h1>Paymob checkout (fake)</h1><p id="order">' + ref.replace(/[<>&]/g, "") + '</p><p><a id="pay-paid" href="' + back("PAID-") + '">Pay</a></p><p><a id="pay-pending" href="' + back("WAIT-") + '">Stay pending</a></p><p><a id="pay-failed" href="' + back("FAIL-") + '">Decline</a></p>' };
+  return { html: '<!doctype html>' + suiteAgent() + '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paymob (fake)</title><h1>Paymob checkout (fake)</h1><p id="order">' + ref.replace(/[<>&]/g, "") + '</p><p><a id="pay-paid" href="' + back("PAID-") + '">Pay</a></p><p><a id="pay-pending" href="' + back("WAIT-") + '">Stay pending</a></p><p><a id="pay-failed" href="' + back("FAIL-") + '">Decline</a></p>' };
 };
 
 export const INSERT_DEFAULTS = {

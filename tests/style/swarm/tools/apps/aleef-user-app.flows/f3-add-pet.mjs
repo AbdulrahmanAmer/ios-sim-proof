@@ -5,14 +5,14 @@ const named = (c, row) => (c.lang === "ar" ? row.name_ar : row.name_en);
 
 export default {
   id: "F3", title: "add pet with photo", persona: "karim", lane: "w4",
-  mutations: { "stale-pets-read": { answers: [{ match: "/rest/v1/pets?select=*", method: "GET", status: 200, body: [] }] } },
+  mutations: { "stale-pets-read": { answers: [{ match: "/rest/v1/pets?", method: "GET", status: 200, body: [] }] } },
   async run(c) {
     const species = CATALOG.pet_species[0], breed = CATALOG.pet_breeds[0], color = CATALOG.pet_colors[0];
     await c.open("/owner/pets/new");
     c.need("wizard-opens", await c.waitText(c.t("add_new_pet")), "the add-pet wizard did not open: " + (await c.text()).slice(0, 120));
 
-    await c.uploadImage("input[type=file]:not([capture])", "biscuit.jpg");
-    c.need("crop-opens", await c.waitText(c.t("crop_photo")), "the crop dialog did not open after picking a photo");
+    const photoBytes = await c.uploadImage("input[type=file]:not([capture])", "biscuit.jpg");
+    c.need("crop-opens", await c.waitText(c.t("crop_photo")), "the crop dialog did not open after picking a " + photoBytes + " byte JPEG; the screen says: " + (await c.text()).slice(0, 200));
     await c.tap(c.t("confirm"));
     c.need("crop-closes", await c.waitGone(c.t("crop_photo")), "the crop dialog stayed open after Confirm");
     await c.fill("pet-name", "Biscuit");

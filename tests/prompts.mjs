@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const YES = [/^allow while using app$/i, /^allow once$/i, /^allow$/i, /^ok$/i];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const yesButton = (buttons) => YES.map((re) => buttons.find((b) => re.test(b.trim()))).find(Boolean) ?? null;
+
+export function client(url) {
+  const call = async (method, route, body, ms = 30000) => {
+    const r = await fetch(url + route, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+    const { value } = await r.json();
+    if (!r.ok) throw Object.assign(new Error(value?.message ?? "HTTP " + r.status), { code: value?.error });
+    return value;
+  };
+  return {
+    begin: async (udid) => {
+      const always = { platformName: "iOS", "appium:automationName": "XCUITest", "appium:udid": udid, "appium:noReset": true, "appium:shouldTerminateApp": false, "appium:simulatorStartupTimeout": 600000, "appium:wdaLaunchTimeout": 600000, "appium:newCommandTimeout": 0 };
+      const { sessionId } = await call("POST", "/session", { capabilities: { alwaysMatch: always } }, 900000);
+      const at = "/session/" + sessionId;
+      const alert = (args) => call("POST", at + "/execute/sync", { script: "mobile: alert", args: [args] });
+      return {
+        text: () => call("GET", at + "/alert/text").catch((e) => { if (e.code === "no such alert") return null; throw e; }),
+        buttons: () => alert({ action: "getButtons" }),
+        press: (buttonLabel) => alert({ action: "accept", buttonLabel }),
+        picture: async (file) => fs.writeFileSync(file, Buffer.from(await call("GET", at + "/screenshot"), "base64")),
+        end: () => call("DELETE", at),
+      };
+    },
+  };
+}
+
+export async function answerPrompts({ session, out, stopped, everyMs = 1000 }) {
+  fs.mkdirSync(out, { recursive: true });
+  const log = path.join(out, "prompts.jsonl");
+  const note = (entry) => fs.appendFileSync(log, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n");
+  note({ event: "watching" });
+  for (let n = 0; !stopped(); await sleep(everyMs)) {
+    try {
+      const text = await session.text();
+      if (text === null) continue;
+      const buttons = await session.buttons();
+      const yes = yesButton(buttons);
+      const file = "prompt-" + ++n + ".png";
+      await session.picture(path.join(out, file)).catch(() => {});
+      note({ event: "prompt", text, buttons, pressed: yes, file });
+      if (yes) await session.press(yes);
+    } catch (e) { note({ event: "error", message: String(e.message).slice(0, 200) }); }
+  }
+  note({ event: "stopped" });
+}
+
+const isMain = (() => { try { return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
+if (isMain) {
+  const opt = (k) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : undefined; };
+  const [url, udid, out] = ["--url", "--udid", "--out"].map(opt);
+  if (!url || !udid || !out) { console.error("usage: prompts.mjs --url <appium> --udid <simulator> --out <dir>"); process.exit(2); }
+  let ending = false;
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { ending = true; });
+  const session = await client(url).begin(udid);
+  console.log("prompts: ready");
+  await answerPrompts({ session, out, stopped: () => ending });
+  await session.end().catch(() => {});
+}
