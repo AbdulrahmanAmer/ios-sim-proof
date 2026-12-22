@@ -6,6 +6,7 @@ const PAGES = {
   "account-deletion": { en: "Delete your Aleef Pal account", ar: "حذف حسابك في أليف بال" },
 };
 const IN_THE_APP = ["terms", "privacy"];
+const NEXT = { terms: "privacy", privacy: "terms", "account-deletion": "privacy" };
 const BACK_ROUNDS = 10;
 const SHOWN = "({ path: location.pathname, lang: document.documentElement.lang, dir: document.documentElement.dir, headings: [...document.querySelectorAll('h1')].filter((h) => h.getBoundingClientRect().height > 0).map((h) => h.textContent.trim()) })";
 const BACK = "header button";
@@ -17,31 +18,31 @@ const chooseLanguage = async (page, lang) => {
 };
 
 const legal = {
-  id: "LEGAL", title: "terms, privacy and account deletion open in the chosen language", persona: null, tiers: ["T0", "T1", "flows"], lane: "w2", limitSec: 120,
+  id: "LEGAL", title: "terms, privacy and account deletion in the chosen language: from the app, opened directly, and through each other", persona: null, tiers: ["T0", "T1", "flows"], lane: "int", limitSec: 170,
   async run({ page, origin, lang, ready, assert, allow }) {
     const checks = [];
     await chooseLanguage(page, lang);
-    for (const [name, heading] of Object.entries(PAGES)) {
-      if (IN_THE_APP.includes(name)) {
-        await page.goto(origin + "/auth/register");
-        await page.settle(20000, 700, ready);
-        await page.eval("(setTimeout(() => { history.pushState({}, '', '/" + name + "'); dispatchEvent(new PopStateEvent('popstate')); }, 50), true)");
-        await page.waitFor("location.search === '?lang=" + lang + "'", 10000).catch(() => {});
-      } else await page.goto(origin + "/" + name + (page.native ? "/index.html" : "/") + "?lang=" + lang);
+    const address = (name) => "/" + name + (page.native ? "/index.html" : "/");
+    const judge = async (id, name) => {
+      await page.waitFor("location.pathname === '" + address(name) + "' && " + SHOWN + ".headings.length > 0", 10000).catch(() => {});
       await page.settle(15000);
       const seen = await page.eval(SHOWN);
-      const right = seen.lang === lang && seen.dir === (lang === "ar" ? "rtl" : "ltr") && seen.headings.join() === heading[lang] && seen.path.startsWith("/" + name);
-      checks.push({ id: "in-language-" + name, ok: right, detail: right ? "" : "wanted '" + heading[lang] + "' in " + lang + ", saw " + JSON.stringify(seen) });
-      for (const check of Object.values(assert)) { const c = await check(page, allow); checks.push({ ...c, id: c.id + "@" + name }); }
+      const right = seen.lang === lang && seen.dir === (lang === "ar" ? "rtl" : "ltr") && seen.headings.join() === PAGES[name][lang] && seen.path === address(name);
+      checks.push({ id: id + "-" + name, ok: right, detail: right ? "" : "wanted '" + PAGES[name][lang] + "' in " + lang + " at " + address(name) + ", saw " + JSON.stringify(seen) });
+    };
+    for (const name of IN_THE_APP) {
+      await page.goto(origin + "/auth/register");
+      await page.settle(20000, 700, ready);
+      await page.eval("(setTimeout(() => { history.pushState({}, '', '/" + name + "'); dispatchEvent(new PopStateEvent('popstate')); }, 50), true)");
+      await judge("from-the-app", name);
     }
-    await page.goto(origin + "/terms" + (page.native ? "/index.html" : "/") + "?lang=" + lang);
-    await page.settle(15000);
-    await page.click("#other");
-    await page.waitFor("location.pathname.startsWith('/privacy')", 10000).catch(() => {});
-    await page.waitFor("[...document.querySelectorAll('h1')].some((h) => h.getBoundingClientRect().height > 0)", 10000).catch(() => {});
-    await page.settle(15000);
-    const next = await page.eval(SHOWN);
-    checks.push({ id: "language-kept-to-the-next-page", ok: next.headings.join() === PAGES.privacy[lang], detail: "from /terms in " + lang + " her tap on the privacy link opened " + JSON.stringify(next) });
+    for (const [name, next] of Object.entries(NEXT)) {
+      await page.goto(origin + address(name));
+      await judge("opened-directly", name);
+      for (const check of Object.values(assert)) { const c = await check(page, allow); checks.push({ ...c, id: c.id + "@" + name }); }
+      await page.click("#other");
+      await judge("foot-link-of-" + name + "-to", next);
+    }
     return checks;
   },
 };

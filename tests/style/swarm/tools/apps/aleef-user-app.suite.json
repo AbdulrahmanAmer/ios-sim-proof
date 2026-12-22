@@ -52,20 +52,14 @@
       "lane": "w2",
       "headingNote": "title of the generated legal text (legal.generated.ts), not a locale key",
       "heading": {
-        "en": "Terms & Conditions"
+        "en": "Terms & Conditions",
+        "ar": "الشروط والأحكام"
       },
       "tiers": [
         "routes",
         "T0",
         "T1"
-      ],
-      "expectFail": {
-        "G4": {
-          "match": "html lang=en dir=ltr",
-          "lang": "ar",
-          "why": "A bare /terms or /privacy has no ?lang and opens in English; the app always links them with ?lang (flow LEGAL)."
-        }
-      }
+      ]
     },
     {
       "path": "/privacy",
@@ -73,20 +67,14 @@
       "lane": "w2",
       "headingNote": "title of the generated legal text (legal.generated.ts), not a locale key",
       "heading": {
-        "en": "Privacy Policy"
+        "en": "Privacy Policy",
+        "ar": "سياسة الخصوصية"
       },
       "tiers": [
         "routes",
         "T0",
         "T1"
-      ],
-      "expectFail": {
-        "G4": {
-          "match": "html lang=en dir=ltr",
-          "lang": "ar",
-          "why": "A bare /terms or /privacy has no ?lang and opens in English; the app always links them with ?lang (flow LEGAL)."
-        }
-      }
+      ]
     },
     {
       "path": "/auth/login",
