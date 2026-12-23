@@ -4171,7 +4171,7 @@
  "visitCare.not_been_here_hint": "يُفتح ملفه عند تسجيل وصوله. امسح رمزه أو أدخل رقمه.",
  "visitCare.went_home": "غادر هذا الأليف العيادة",
  "visitCare.went_home_hint": "الزيارة الأخيرة مغلقة. امسح رمز الأليف لفتح ملفه لزيارة جديدة.",
- "visitCare.check_in_again": "امسح، الأليف هنا مرة أخرى",
+ "visitCare.check_in_again": "امسح، عاد الأليف",
  "visitCare.visit_unreadable": "لم يتم تحميل الزيارة",
  "visitCare.visit_unreadable_hint": "لا نعرف إن كان الأليف هنا. حاول مرة أخرى قبل المتابعة.",
  "visitCare.wait_for_upload": "جارٍ حفظ مستند. انتظر من فضلك.",

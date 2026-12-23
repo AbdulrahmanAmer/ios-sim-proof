@@ -62,6 +62,13 @@ const nullOwner = async (c) => {
   await c.patch("_pets?id=eq." + PETS.rex.id, { ...empty, been_here: true, checked_out: true });
 };
 const closedFile = { match: "rpc/get_pet_", status: 403, times: 99 };
+const kindOf = (petId, species) => async (c) => {
+  await c.patch("_pets?id=eq." + petId, { species });
+  await c.patch("_appts?pet_id=eq." + petId, { pet_species: species });
+  await c.patch("_appts?patient_id=eq." + petId, { pet_species: species });
+};
+const onlyToday = (appointment) => async (c) => { await c.patch("_appts?id=eq." + (appointment === "ap1" ? "ap2" : "ap1"), { status: "cancelled" }); };
+const inTurn = (...steps) => async (c) => { for (const step of steps) await step(c); };
 const dark = async (c) => { await c.page.init("try { localStorage.setItem('theme', 'dark'); } catch (e) {}"); };
 const narrow = async (c) => { if (c.width < 600) await c.page.viewport(320, 1400); };
 const deskMenu = async (c) => { await c.press(c.t("desk.act.change")); };
@@ -267,6 +274,25 @@ export const SCREENS = [
   ["S-D02", "null-checkin-went-home", { as: "owner", path: "/app/pets/" + PETS.rex.id, before: nullOwner, fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
   ["S-H01", "head-late-before-the-day", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }), fault: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 }, early: true }],
   ["S-H01", "head-late-after-the-day", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
+  ["S-D01", "scan-from-file-dog", { as: "owner", path: "/app/pets/" + PETS.rex.id, fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-dog", { as: "owner", path: "/app/appointments", before: inTurn(onlyToday("ap2")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-dog", { as: "owner", path: "/app/dashboard", before: inTurn(onlyToday("ap2")), then: tap("dashboard.here") }],
+  ["S-D01", "scan-from-file-cat", { as: "owner", path: "/app/pets/" + PETS.mishmish.id, fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-cat", { as: "owner", path: "/app/appointments", before: inTurn(onlyToday("ap1")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-cat", { as: "owner", path: "/app/dashboard", before: inTurn(onlyToday("ap1")), then: tap("dashboard.here") }],
+  ["S-D01", "scan-from-file-bird", { as: "owner", path: "/app/pets/" + PETS.mishmish.id, before: inTurn(kindOf(PETS.mishmish.id, "bird")), fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-bird", { as: "owner", path: "/app/appointments", before: inTurn(kindOf(PETS.mishmish.id, "bird"), onlyToday("ap1")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-bird", { as: "owner", path: "/app/dashboard", before: inTurn(kindOf(PETS.mishmish.id, "bird"), onlyToday("ap1")), then: tap("dashboard.here") }],
+  ["S-D01", "scan-from-file-dog-dark", { as: "owner", path: "/app/pets/" + PETS.rex.id, before: inTurn(dark), fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-dog-dark", { as: "owner", path: "/app/appointments", before: inTurn(dark, onlyToday("ap2")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-dog-dark", { as: "owner", path: "/app/dashboard", before: inTurn(dark, onlyToday("ap2")), then: tap("dashboard.here") }],
+  ["S-D01", "scan-from-file-cat-dark", { as: "owner", path: "/app/pets/" + PETS.mishmish.id, before: inTurn(dark), fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-cat-dark", { as: "owner", path: "/app/appointments", before: inTurn(dark, onlyToday("ap1")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-cat-dark", { as: "owner", path: "/app/dashboard", before: inTurn(dark, onlyToday("ap1")), then: tap("dashboard.here") }],
+  ["S-D01", "scan-from-file-bird-dark", { as: "owner", path: "/app/pets/" + PETS.mishmish.id, before: inTurn(dark, kindOf(PETS.mishmish.id, "bird")), fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-D01", "scan-from-appointments-bird-dark", { as: "owner", path: "/app/appointments", before: inTurn(dark, kindOf(PETS.mishmish.id, "bird"), onlyToday("ap1")), then: tap("desk.act.checkIn") }],
+  ["S-D01", "scan-from-dashboard-bird-dark", { as: "owner", path: "/app/dashboard", before: inTurn(dark, kindOf(PETS.mishmish.id, "bird"), onlyToday("ap1")), then: tap("dashboard.here") }],
+  ["S-E02", "dashboard-inside-late-requests", { as: "owner", path: "/app/dashboard", before: async (c) => { await c.api.rpc("start_clinic_visit", { p_pet_id: PETS.luna.id, p_owner_id: PETS.luna.ownerId, p_clinic_id: DESK }); } }],
   ["S-E02", "dashboard-only-late", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-two-at-once", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "23:30:00" }) }],
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],

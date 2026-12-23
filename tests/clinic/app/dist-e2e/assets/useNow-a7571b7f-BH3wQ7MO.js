@@ -1,0 +1,1 @@
+import{b as n}from"./vendor-maps-a7571b7f-Be4eQ_c_.js";const s=3e4;function c(t=s){const[o,r]=n.useState(Date.now);return n.useEffect(()=>{const e=()=>{document.hidden||r(Date.now())},i=setInterval(e,t);return document.addEventListener("visibilitychange",e),()=>{clearInterval(i),document.removeEventListener("visibilitychange",e)}},[t]),o}export{c as u};

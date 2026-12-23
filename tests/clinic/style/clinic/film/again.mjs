@@ -14,7 +14,7 @@ const SIZES = [[390, 844], [1440, 900]];
 const APPS = {
   clinic: {
     fake: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], person: "owner", home: "/app/dashboard", other: "/app/pets",
-    keys: { language: "i18nextLng", asked: "permissions_asked" }, late: ["get_clinic_appointments"], cards: 2, depth: Infinity, jump: 24,
+    keys: { language: "i18nextLng", asked: "permissions_asked" }, late: ["get_clinic_appointments"], cards: 2, depth: Infinity, jump: 4,
     hero: 'document.querySelector(".dk-headpiece")?.className ?? null',
   },
   user: {
@@ -28,7 +28,7 @@ const RESTRICTED = "/auth/account-restricted", PROFILE = "/rest/v1/profiles";
 const LIMIT = { shown: 60, faded: 300, turnedTo: 400 };
 const HIDDEN_FOR = 6000;
 const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LOCKED = process.argv.includes("--locked"), LANDINGS = LATE || process.argv.includes("--landings");
-const DELAYS = [1500, 5000], ARRIVAL = 900;
+const DELAYS = IS_USER ? [1500, 5000] : [2500, 5000], ARRIVAL = 900;
 const COLOUR_LIMIT = 30, EDGE = 10, BAR = 90;
 const BROKEN = /^(reload|link-same-tab|background-tab)-/;
 const OLD_RULES = 'sessionStorage.removeItem("aleef_start_film"); Object.defineProperty(document, "hidden", { configurable: true, get: () => false })';
