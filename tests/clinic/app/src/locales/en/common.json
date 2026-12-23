@@ -3431,7 +3431,7 @@
  "team.working_other": "{{count}} people work here",
  "team.invited_one": "{{count}} invitation waiting",
  "team.invited_other": "{{count}} invitations waiting",
- "team.invitedNone": "No invitation waiting",
+ "team.invitedNone": "no invitation waiting",
  "team.countUnknown": "The numbers could not be read",
  "team.counting": "Counting your team",
  "team.byBranch": "Accounts by branch",

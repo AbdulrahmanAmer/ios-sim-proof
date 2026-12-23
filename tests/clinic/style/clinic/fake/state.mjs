@@ -43,6 +43,9 @@ export function clinicState(original, userId) {
     _managed: [{ id: 'ms1', clinic_id: CLINIC, username: 'nour.desk', work_email: 'nour.desk@example.invalid', staff_role: 'receptionist', state: 'active', user_id: 'u2', expires_at: inDays(30), invite_current: false }],
     _accounts: [], _passwords: {}, _codes: {}, _links: [], _otps: {}, _mail: [], _views: [], _interest: [], _cleared: {}, _questions: [], _onboarding: [], _contracts: [], _records: [{ id: 'mr1', pet_id: base._pets[0].id, clinic_id: CLINIC, record_type: 'checkup', diagnosis: 'Healthy (dummy)', treatment: null, notes: 'Dummy record.', record_date: dayFromNow(-5), created_at: inDays(-5), visit_session_id: null }],
     _attachments: [], _objects: pictureObjects(), _pictures: pictureState(),
+    pet_species: [['cat', 'Cat', 'قطة'], ['dog', 'Dog', 'كلب']].map(([code, name_en, name_ar], at) => ({ code, name_en, name_ar, icon: code, sort_order: at, active: true })),
+    pet_breeds: [['cat', 'Persian', 'شيرازي'], ['cat', 'Siamese', 'سيامي'], ['dog', 'German Shepherd', 'جيرمان شيبرد']].map(([species_code, name_en, name_ar], at) => ({ id: at + 1, species_code, name_en, name_ar, sort_order: at, active: true })),
+    pet_colors: [['cat', 'Orange', 'برتقالي', '#d2782d'], ['dog', 'Black and tan', 'أسود وبني', '#4a2f1b'], ['cat', 'Cream', 'كريمي', '#eadbb2']].map(([species_code, name_en, name_ar, hex_code], at) => ({ id: at + 1, species_code, name_en, name_ar, hex_code, sort_order: at, active: true })),
     _scanned: base._pets.map((pet) => ({ clinic_id: CLINIC, pet_id: pet.id, archived_at: null })),
     _activity: [
       { id: 'act1', clinic_id: CLINIC, activity_type: 'appointment', title: 'Appointment confirmed', description: "refused", created_at: inDays(-0.1) },

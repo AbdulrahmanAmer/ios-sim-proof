@@ -16,7 +16,7 @@ const record = (pet, status, more) => ({ v: 1, engine: 3, status, url: status ==
 export const pictureState = () => ({
   [CAT]: { photo: BASE + photoOf(CAT), cutout: record(CAT, 'cut', { w: 768, h: 512, box: [0.3203, 0.2539, 0.6224, 1], head: [0.3906, 0.2558, 0.6016, 0.593], color: '#7c7d7d', metrics: edges({ skullAt: 0.337 }) }) },
   [DOG]: { photo: BASE + photoOf(DOG), cutout: record(DOG, 'cut', { image: null, w: 768, h: 512, box: [0.3073, 0.3613, 0.6641, 0.8125], head: [0.3125, 0.3613, 0.4531, 0.593], color: '#8e8475', metrics: edges({ skullAt: 0.383 }) }) },
-  [FACE]: { photo: BASE + photoOf(FACE), cutout: record(FACE, 'framed', { w: 480, h: 480, box: [0.025, 0.0208, 0.9917, 1], head: [0.25, 0.025, 0.925, 0.744], color: '#7c7d7d', metrics: edges() }) },
+  [FACE]: { photo: BASE + photoOf(FACE), cutout: null },
 });
 
 export const pictureBytes = (picture) => readFileSync(new URL('./pictures/' + picture, import.meta.url));
