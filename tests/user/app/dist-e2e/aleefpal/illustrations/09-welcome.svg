@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="we-art" class="il il-on-teal" viewBox="0 0 350 300" role="img" aria-labelledby="we-t we-d">
+<title id="we-t">Luna and a dog, side by side</title>
+<desc id="we-d">A brown tabby cat and a sand-coloured dog sit together on a rust rug under a teal arch, the dog looking at the cat and the cat looking out.</desc>
+<style>.il{--il-ink:var(--ds-ink,#1d1b19);--il-shade:var(--ds-shade,#4a3b2e);--il-teal:var(--ds-bg-accent,#127968);--il-teal-deep:var(--ds-bg-accent-hover,#0e6558);--il-teal-soft:var(--ds-bg-accent-soft,#d7ebe6);--il-rust:var(--ds-status-attention,#b94d1e);--il-peach:var(--ds-bg-highlight,#f8e7d9);--il-paper:var(--ds-bg-surface,#fff);--il-stone:var(--ds-bg-sunken,#ebe8e4);--il-rule:var(--ds-border-default,#d9d3cc);
+--il-peach-deep:#f2d9c8;--il-blush:#e0ac92;--il-nose:#984823;--il-card:#fcf4ee;--il-teal-mid:#5da498;--il-kraft:#c99e86;--il-cane:#ae846d;--il-cane-lit:#f0d4c1;--il-cane-dim:#897261;--il-fur:#927664;--il-fur-lit:#a38876;--il-fur-pale:#dac5b6;--il-fur-dim:#775f4f;--il-coat:#986f59;--il-coat-lit:#a07963;--il-coat-pale:#d0b5a3;--il-coat-dim:#7e5d4a;--il-edge-o:.3;--il-wo:var(--il-shade);--il-wo-o:.55}
+.il.il-on-teal{--il-fur:#dabdaa;--il-fur-lit:#ebd4c4;--il-fur-pale:#f3dfd1;--il-fur-dim:#b59b8a;--il-coat:#e4b69d;--il-coat-lit:#f0d3c1;--il-coat-pale:#f5dfcf;--il-coat-dim:#c29b85;--il-edge-o:.72;--il-wo:var(--il-paper);--il-wo-o:1}
+@supports (color:color-mix(in srgb,red,blue)){.il{--il-peach-deep:color-mix(in srgb,var(--il-rust) 9%,var(--il-peach));--il-blush:color-mix(in srgb,var(--il-rust) 38%,var(--il-peach));--il-nose:color-mix(in srgb,var(--il-shade) 30%,var(--il-rust));--il-card:color-mix(in srgb,var(--il-peach) 45%,var(--il-paper));--il-teal-mid:color-mix(in srgb,var(--il-teal) 62%,var(--il-teal-soft));--il-kraft:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 55%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-cane:color-mix(in srgb,var(--il-shade) 32%,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)));--il-cane-lit:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 30%,var(--il-peach));--il-cane-dim:color-mix(in srgb,var(--il-shade) 38%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 62%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 84%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 30%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 38%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-shade) 45%,color-mix(in srgb,var(--il-rust) 50%,var(--il-peach)));--il-coat-lit:color-mix(in srgb,var(--il-coat) 92%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 42%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 34%,var(--il-coat))}.il.il-on-teal{--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 14%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 45%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 18%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 26%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-rust) 32%,var(--il-peach));--il-coat-lit:color-mix(in srgb,var(--il-coat) 40%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 16%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 22%,var(--il-coat))}}
+.il-ink{fill:var(--il-ink)}.il-shade{fill:var(--il-shade)}.il-teal{fill:var(--il-teal)}.il-teal-deep{fill:var(--il-teal-deep)}.il-teal-soft{fill:var(--il-teal-soft)}.il-rust{fill:var(--il-rust)}.il-peach{fill:var(--il-peach)}.il-paper{fill:var(--il-paper)}.il-stone{fill:var(--il-stone)}.il-peach-deep{fill:var(--il-peach-deep)}.il-blush{fill:var(--il-blush)}.il-nose{fill:var(--il-nose)}.il-card{fill:var(--il-card)}.il-teal-mid{fill:var(--il-teal-mid)}.il-kraft{fill:var(--il-kraft)}.il-cane{fill:var(--il-cane)}.il-cane-lit{fill:var(--il-cane-lit)}.il-cane-dim{fill:var(--il-cane-dim)}.il-fur{fill:var(--il-fur)}.il-fur-lit{fill:var(--il-fur-lit)}.il-fur-pale{fill:var(--il-fur-pale)}.il-fur-dim{fill:var(--il-fur-dim)}.il-coat{fill:var(--il-coat)}.il-coat-lit{fill:var(--il-coat-lit)}.il-coat-pale{fill:var(--il-coat-pale)}.il-coat-dim{fill:var(--il-coat-dim)}
+.il-sh{fill:var(--il-shade);opacity:.3}.il-sh2{fill:var(--il-shade);opacity:.16}.il-cast{fill:var(--il-ink);opacity:.26}.il-lit{fill:var(--il-paper);opacity:.5}
+.il-edge{fill:var(--il-paper);opacity:var(--il-edge-o)}
+.il-wave{fill:none;stroke:var(--il-peach-deep);stroke-width:7;stroke-linecap:round}
+.il-wave-t{stroke:var(--il-teal);opacity:.7}.il-wave-s{stroke:var(--il-rule);opacity:.7}
+.il-floor{fill:none;stroke:var(--il-rule);stroke-width:1}
+.il-mark{fill:none;stroke:var(--il-shade);stroke-linecap:round;stroke-width:3.4;opacity:.6}
+.il-line{fill:none;stroke:var(--il-ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.il-crease{fill:none;stroke:var(--il-shade);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.il-rim{fill:none;stroke:var(--il-paper);stroke-width:1.5;stroke-linecap:round;opacity:var(--il-edge-o)}
+.il-hatch{fill:none;stroke:var(--il-shade);stroke-width:1;stroke-linecap:round;opacity:.36}
+.il-whisk{fill:none;stroke:var(--il-paper);stroke-width:.8;stroke-linecap:round}
+.il-whisk-o{fill:none;stroke:var(--il-wo);stroke-width:.8;stroke-linecap:round;opacity:var(--il-wo-o)}
+.il-dash{fill:none;stroke:var(--il-teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.il-tone{flood-color:var(--il-shade)}</style>
+<defs><filter id="we-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="350" height="300" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.25 -.53" result="n"/><feFlood class="il-tone" flood-opacity=".45"/><feComposite in2="n" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="g"/><feBlend in="g" in2="SourceGraphic" mode="multiply"/></filter><filter id="we-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter><filter id="we-mist" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<path id="we-floor" class="il-floor" d="M8 262.5H348"/>
+<g filter="url(#we-grain)">
+<defs>
+  <path id="we-harch" d="M48 262V140a130 130 0 0 1 260 0v122z"/>
+  <ellipse id="we-rug" cx="178" cy="264" rx="150" ry="11"/>
+  <clipPath id="we-harch-c"><use href="#we-harch"/></clipPath>
+  <clipPath id="we-harch-in"><path d="M54 262V140a124 124 0 0 1 248 0v122z"/></clipPath>
+  <clipPath id="we-rug-c"><use href="#we-rug"/></clipPath>
+</defs>
+<g id="we-backdrop">
+  <use href="#we-harch" class="il-teal-deep"/>
+  <g clip-path="url(#we-harch-c)">
+    <path class="il-wave il-wave-t" d="M39 92c42-20 84 18 132 2s84-28 148-8" style="stroke-width:9"/>
+    <path class="il-wave il-wave-t" d="M39 146c48-18 88 16 136 0s80-22 144-4" style="stroke-width:9"/>
+  </g>
+  <path class="il-lit" clip-path="url(#we-harch-in)" d="M308 40v66L152 262H86zM308 130v24L200 262h-24z" style="opacity:.07"/>
+</g>
+<g id="we-frame">
+  <circle class="il-cast" cx="106" cy="96" r="23" filter="url(#we-mist)"/>
+  <circle class="il-peach" cx="110" cy="92" r="23"/>
+  <circle class="il-paper" cx="110" cy="92" r="18"/>
+  <path class="il-sh2" d="M95.86 80.86A18 18 0 1 1 121.14 106.14A18 18 0 0 0 95.86 80.86z"/>
+  <g class="il-rust">
+    <path d="M110 93c4.5 0 8 3.5 8 7 0 2.5-2 4-4.5 3.5-2.3-.5-4.7-.5-7 0-2.5.5-4.5-1-4.5-3.5 0-3.5 3.5-7 8-7z"/>
+    <ellipse cx="100.5" cy="90.6" rx="2.6" ry="3.3" transform="rotate(-24 100.5 90.6)"/>
+    <ellipse cx="106.4" cy="85.6" rx="2.6" ry="3.3" transform="rotate(-8 106.4 85.6)"/>
+    <ellipse cx="113.6" cy="85.6" rx="2.6" ry="3.3" transform="rotate(8 113.6 85.6)"/>
+    <ellipse cx="119.5" cy="90.6" rx="2.6" ry="3.3" transform="rotate(24 119.5 90.6)"/>
+  </g>
+  <path class="il-rim" d="M117.61 71.09A22.25 22.25 0 0 1 131.49 86.24"/>
+</g>
+<g id="we-rug-g">
+  <ellipse class="il-sh" cx="170" cy="268" rx="150" ry="9" filter="url(#we-mist)"/>
+  <use href="#we-rug" class="il-rust"/>
+  <g clip-path="url(#we-rug-c)">
+    <g style="fill:none;stroke:var(--il-peach);stroke-width:1.6;stroke-dasharray:6 5;opacity:.8">
+      <path pathLength="288.6" stroke-dashoffset="7" d="M52 260.94A138 7.5 0 1 0 315.3 263.25"/>
+      <path stroke-dashoffset="-2.5" d="M160 256.56A138 7.5 0 0 1 220 256.86"/>
+    </g>
+    <path class="il-sh" filter="url(#we-soft)" d="M20 250h60c-10 8-12 18-6 28H20z"/>
+    <path class="il-blush" filter="url(#we-soft)" d="M250 252h80v10c-28-2-54-4-80-10z" style="opacity:.5"/>
+  </g>
+</g>
+<g id="we-dog" transform="translate(-26 58)">
+  <ellipse class="il-sh" cx="124" cy="206.5" rx="68" ry="4" filter="url(#we-mist)"/>
+<defs>
+  <path id="we-dbody" d="M150 84C146 93 141 104 133 113C120.5 127 100 144 90 168C85 180 84.5 194 91 204H193C194.6 204 195.2 200.2 193.2 197.6C190.8 194.6 186.6 193.6 185.6 189.6C185 180 186 170 187 161C188 152 193 141 191 131C188.8 121 184 111 177 102L168 94z"/>
+  <path id="we-dthigh" d="M97 204C91 190 96 172 108 163C120 154 138 155 148 166C155 174 156.5 187 152 197L150 204z"/>
+  <path id="we-dtail" d="M94 186C82 191 68 188 60.5 176C57 170.2 55.2 163.6 54.6 157C54.3 153.2 49.2 153 49 157C49 166 52.5 176.5 58.5 184.5C66.5 195 80 199.5 96 197z"/>
+  <path id="we-dcollar" d="M139.4 104.5C149.5 113.5 170 119.5 183.5 111.7C185.3 110.9 188.3 117.1 186.5 117.9C172.5 127.5 147 121.5 135.3 110.2C133.8 108.7 137.9 103 139.4 104.5z"/>
+  <clipPath id="we-dbody-c"><use href="#we-dbody"/></clipPath>
+  <clipPath id="we-dthigh-c"><use href="#we-dthigh"/></clipPath>
+  <clipPath id="we-dcav-c"><path d="M120 150H168V158C168 170 170 182 171.5 194C171.5 198 170.5 201 170.5 204H120z"/></clipPath>
+  <clipPath id="we-dcollar-c"><use href="#we-dcollar"/></clipPath>
+</defs>
+<g id="we-dog-tail">
+  <use href="#we-dtail" class="il-coat"/>
+  <path class="il-sh2" d="M96 197C80 199.5 66.5 195 58.5 184.5C55 180 52 173 50.5 166C53.5 176 58 184.5 64 189.5C72.5 196 84 197.5 96 194z"/>
+  <path class="il-lit" d="M60.5 176C57 170.2 55.2 163.6 54.6 157C53.4 163.8 55.4 170.8 60.5 176z"/>
+
+</g>
+<g id="we-dog-far-foreleg">
+  <path class="il-coat-dim" d="M190.8 138C192 154 192.3 172 193 190C195.5 192.5 199.6 194.5 200.7 198.4C201.7 201 201.1 204 199.1 204H184V138z"/>
+  <path class="il-coat" d="M184 187.6C187 189.4 190 189.4 192.95 187.5L193 190C195.5 192.5 199.6 194.5 200.7 198.4C201.7 201 201.1 204 199.1 204H184z"/>
+  <path class="il-crease" d="M196.5 197.8c.8 1.6 1 3.6.8 5.6"/>
+</g>
+<g id="we-dog-body">
+  <use href="#we-dbody" class="il-coat"/>
+  <g clip-path="url(#we-dbody-c)">
+    <g clip-path="url(#we-dcav-c)">
+      <path class="il-sh" filter="url(#we-mist)" d="M146 207C150 190 157 175 167 163L176 160V207z" style="opacity:.38"/>
+    </g>
+    <use href="#we-dthigh" class="il-coat"/>
+    <ellipse class="il-coat-lit" filter="url(#we-soft)" clip-path="url(#we-dthigh-c)" cx="137" cy="170" rx="15" ry="11" style="opacity:.55"/>
+    <path class="il-coat-lit" filter="url(#we-soft)" d="M158 100C172 114 180 138 180 168H200V96z" style="opacity:.6"/>
+    <path class="il-coat-pale" filter="url(#we-mist)" d="M172 100C173 116 178 132 180 148C181 156 182.5 162 184 168H198V98z"/>
+    <path class="il-sh" filter="url(#we-soft)" d="M92 214V176C102 180 114 196 122 214z" style="opacity:.2"/>
+    <g class="il-sh" filter="url(#we-mist)" transform="translate(165 87) rotate(-8) scale(1.1)"><use href="#we-dhead"/></g>
+    <use href="#we-dcollar" class="il-sh" filter="url(#we-mist)" transform="translate(-1.5 3)"/>
+    <circle class="il-sh" filter="url(#we-mist)" cx="175.9" cy="130.6" r="4.4"/>
+    <path class="il-rim" d="M177 102C184 111 188.8 121 191 131C191.9 135.5 192.6 140 193.6 146" style="stroke-width:3"/>
+    <path class="il-crease" d="M169.19 176C168.5 170 168 164 168 158C168 153.5 170 149.5 174 147" style="opacity:.4"/>
+    <path class="il-hatch" d="M95 172l-3.5 4.5M94 179.5l-3.5 4.5M94.6 187l-3.3 4.2"/>
+  </g>
+</g>
+<g id="we-dog-hind-foot">
+  <path class="il-coat-pale" d="M125 204C125 198.5 130 195 138 195C144 194.2 151 194.4 157 195.4C162.5 195.6 166 199 166 204z"/>
+  <path class="il-sh2" d="M125 204C125 202.5 125.6 201 126.6 199.8C138 201.8 153 202 166 201V204z"/>
+  <path class="il-crease" d="M160.2 197.6c.9 1.8 1.1 3.8.8 5.8M154.6 196.4c.8 2.2 1 4.6.7 7"/>
+</g>
+<g id="we-dog-fore-paw">
+  <path class="il-coat-pale" d="M170.56 186.8C170.88 189.2 171.2 191.6 171.5 194C171.5 198 170.5 201 170.5 204H193.2C195 204 195.6 200.2 193.5 197.4C191 194.4 186.6 193.6 185.6 189.6C185.54 188.64 185.5 187.68 185.47 186.7C181 189.6 175 189.6 170.56 186.8z"/>
+  <path class="il-crease" d="M188.6 198.2c.9 1.7 1.2 3.6 1 5.6M183.2 196.6c.8 2.2 1 4.6.8 7.2"/>
+</g>
+<g id="we-dog-collar">
+  <g clip-path="url(#we-dcollar-c)">
+    <use href="#we-dcollar" class="il-teal"/>
+    <path class="il-teal-deep" d="M130 100h24c-3 8-2.5 17 1.5 26H130z"/>
+    <path d="M137.9 103.2L139.4 104.5C149.5 113.5 170 119.5 183.5 111.7L185.4 110.6" style="fill:none;stroke:var(--il-teal-mid);stroke-width:3.4"/>
+  </g>
+  <circle cx="177.1" cy="122.8" r="1.7" style="fill:none;stroke:var(--il-teal-deep);stroke-width:1"/>
+  <circle class="il-rust" cx="177.4" cy="128.6" r="4.4"/>
+  <circle class="il-paper" cx="178.7" cy="127.3" r="1.2" style="opacity:.6"/>
+</g>
+<g transform="translate(168 82) rotate(-8) scale(1.1)">
+<defs>
+  <path id="we-dhead" d="M-15 15C-22 8-24-4-18-13C-13-21 0-24 10-19C14.5-16.7 16-12 20.5-10.3C27-8.3 33-7 38.5-5.8C42-5 44.5-2.3 44.2 1.8C44 4.8 42.5 7.5 40.5 8.6C41.5 10.5 40.5 13.6 37.6 14.5C30 17 22 19 14 20.8C7 22.3-2 22.5-8 20C-11 18.8-13.3 16.7-15 15z"/>
+  <path id="we-dear" d="M-14-13C-9-18.5 1-17 4-10.5C5-3 0 6.5-5.5 12.5C-8 14.6-11.2 14.2-12.4 11.4C-15.8 3-17.3-7-14-13z"/>
+  <clipPath id="we-dhead-c"><use href="#we-dhead"/></clipPath>
+</defs>
+<g id="we-dog-head">
+  <use href="#we-dhead" class="il-coat"/>
+  <g clip-path="url(#we-dhead-c)">
+    <path class="il-coat-pale" d="M48-1V18L15 23C18.5 15.5 17.5 9 21 4.5C25-.5 33-2.2 40-1.5z"/>
+    <path class="il-sh2" filter="url(#we-mist)" d="M15 13.5C23 16 32 15 41 11L44 19 11 25z"/>
+    <path class="il-coat-lit" filter="url(#we-mist)" d="M-8-25C4-27 13-20 20.5-11L40-6C33-2.5 27-3.5 20.5-6C11-9 0-14.5-8-21z" style="opacity:.85"/>
+    <path class="il-sh" filter="url(#we-soft)" d="M-30 6C-20 16-8 22 8 24V32H-30z"/>
+
+    <use href="#we-dear" class="il-sh" filter="url(#we-mist)" transform="translate(-2.5 3)"/>
+
+    <path class="il-rim" d="M-13-23.5C-8-22.8 3-22.6 10-19C14.5-16.7 16-12 20.5-10.3C27-8.3 33-7 38.5-5.8" style="stroke-width:3"/>
+  </g>
+
+  <use href="#we-dear" class="il-coat-dim"/>
+  <path class="il-sh" d="M-14-13C-17.3-7-15.8 3-12.4 11.4C-11.2 14.2-8 14.6-5.5 12.5C-9 8-12 0-14-13z"/>
+  <path class="il-lit" d="M-14-13C-9-18.5 1-17 4-10.5C4.4-8.5 4.4-6.5 4.1-4.5C3.9-12-3-17.6-14-13z" style="opacity:.3"/>
+
+  <path class="il-ink" d="M9.5-7C11.4-10 15.4-10 17.3-7C15.6-4 11.2-4 9.5-7z"/>
+  <circle class="il-paper" cx="14.7" cy="-8" r=".9"/>
+  <path class="il-crease" d="M6.5-11.2C8.6-13 11.2-13.4 13.4-12.4"/>
+  <ellipse class="il-ink" cx="42.2" cy="-2.2" rx="4.4" ry="3.9" transform="rotate(12 42.2 -2.2)"/>
+  <path class="il-rim" d="M40.6-4.3c1.2-.9 2.8-.7 3.9.3" style="stroke-width:1;opacity:.5"/>
+  <g class="il-shade" style="opacity:.5"><circle cx="29" cy="3.2" r=".8"/><circle cx="33" cy="5" r=".8"/><circle cx="29.4" cy="6.8" r=".8"/></g>
+  <path class="il-line" d="M40.5 8.6C33 12 25 13 18 11C16.5 10.5 15.3 9.5 14.8 8.1"/>
+</g>
+</g>
+</g>
+<g id="we-luna" transform="translate(92 58)">
+  <ellipse class="il-sh" cx="172" cy="206" rx="70" ry="4.5" filter="url(#we-mist)"/>
+<defs>
+  <path id="we-sbody" d="M122 204C119 204 117.2 202.6 116.9 200C116.6 197.6 118.1 195 118.2 192C118.3 184 118.3 176 118 168C117.6 158 114.6 150 114.6 139C114.6 128 120 117 131 108L154 106C176 113 196 136 205.5 163C209.72 175 210 191 207 204z"/>
+  <path id="we-stail" d="M200 191C212 189.6 228 190.6 240.5 195C246.5 197.1 250.8 199.6 250.6 201.6C250.4 203.4 248.4 204 245.5 204H200z"/>
+  <path id="we-sthigh" d="M172.5 204C168.5 198 166.3 191 166 184C165.2 170 174 160 187.5 157.5C198 155.6 206.5 163 209.5 176L216 176V206H172.5z"/>
+  <path id="we-slegl" d="M108 144H138.6L138.4 150C137.6 164 136.4 179 136 191.5C135.9 195 137.5 197.4 137.2 200C136.9 202.6 135.2 204 132.2 204H108z"/>
+  <path id="we-slegr" d="M138.2 146L138.4 150C139.1 155 139.7 161 139.9 168C140 176 140 184 140 192C140 195 138.5 197.4 138.8 200C139.1 202.6 140.8 204 143.8 204H154.2C157.2 204 158.9 202.6 159.2 200C159.5 197.4 158 195 158 192C158 178 158 162 158 146z"/>
+  <clipPath id="we-sbody-c"><use href="#we-sbody"/></clipPath>
+  <clipPath id="we-stail-c"><use href="#we-stail"/></clipPath>
+  <clipPath id="we-sthigh-c"><use href="#we-sthigh"/></clipPath>
+  <clipPath id="we-slegl-c"><use href="#we-slegl"/></clipPath>
+  <clipPath id="we-slegr-c"><use href="#we-slegr"/></clipPath>
+</defs>
+<g id="we-luna-tail">
+  <use href="#we-stail" class="il-fur"/>
+  <g clip-path="url(#we-stail-c)">
+    <path class="il-fur-lit" filter="url(#we-mist)" d="M204 187.5C218 187 232 189 246 194.5L245 197C232 192.2 218 190.6 204 191z" style="opacity:.7"/>
+    <path class="il-sh2" d="M196 200h60v8h-60z" filter="url(#we-mist)"/>
+    <path class="il-sh" d="M196 186h13.5c-1.5 6-1.5 13 0 20h-13.5z" filter="url(#we-mist)"/>
+    <g class="il-mark" style="stroke-width:3.6;stroke-linecap:butt"><path d="M213 185Q217.5 196 213 207M225.5 186Q230 196.5 225.5 207"/></g>
+    <path class="il-shade" d="M237.5 186Q242 196.5 237.5 207H256V186z" style="opacity:.8"/>
+  </g>
+</g>
+<g id="we-luna-body">
+  <use href="#we-sbody" class="il-fur"/>
+  <g clip-path="url(#we-sbody-c)">
+    <path class="il-fur-lit" filter="url(#we-soft)" d="M160 106c24 10 42 32 50 60-14-18-34-38-56-52z" style="opacity:.9"/>
+    <path class="il-sh2" filter="url(#we-soft)" d="M100 212v-84c6-10 12-16 20-20-6 32-4 68 8 104z"/>
+    <path class="il-sh2" filter="url(#we-soft)" d="M112 212c30-6 70-6 100 0z"/>
+    <g class="il-mark">
+
+      <path d="M179 114C174 125 171 136 170.5 148"/>
+
+      <path d="M191 126C185.5 136 181.5 148 181 164" style="stroke-width:3.8"/>
+      <path d="M201 140.5C196.5 148 193.5 156 193 166" style="stroke-width:3"/>
+    </g>
+    <path class="il-sh" filter="url(#we-soft)" d="M154 206V178C158 170 165 170 169 178V206z" style="opacity:.2"/>
+    <g id="we-luna-hind-paw">
+      <path class="il-fur-pale" d="M152 204V199.5C156 196.6 160.5 195 165.5 195L184 196V204z"/>
+      <path class="il-sh2" filter="url(#we-mist)" d="M165 193H186V205H171C170 200.5 168 196.5 165 193zM155 194h6.5c-1.5 3-1.5 7 0 10H155z"/>
+      <path class="il-crease" d="M163 198.8v4.2M167 198.6v4.4"/>
+    </g>
+    <g id="we-luna-thigh" clip-path="url(#we-sthigh-c)">
+      <use href="#we-sthigh" class="il-fur"/>
+      <ellipse class="il-fur-lit" filter="url(#we-soft)" cx="193" cy="171" rx="11" ry="9" style="opacity:.5"/>
+      <path class="il-sh2" filter="url(#we-soft)" d="M160 208C176 199 200 199 216 208z"/>
+      <g class="il-mark">
+        <path d="M180.5 171.5c8-6 19-4.5 30 3" style="stroke-width:3"/>
+        <path d="M176.5 182.5c9.5-5.6 22-4.6 35 3"/>
+        <path d="M177.5 194c9-4.6 21-3.8 34 2.5" style="stroke-width:3"/>
+      </g>
+      <path class="il-crease" d="M172.5 204C168.5 198 166.3 191 166 184C165.2 170 174 160 187.5 157.5C198 155.6 206.5 163 209.5 176" style="stroke-width:3"/>
+    </g>
+    <g id="we-luna-forelegs">
+      <path class="il-sh" d="M138.4 150C137.6 164 136.4 179 136 191.5L132 193.5V204H146V150z"/>
+      <use href="#we-slegr" class="il-fur"/>
+      <g clip-path="url(#we-slegl-c)">
+        <g class="il-mark" style="stroke-width:2.8;stroke-linecap:butt"><path d="M116 160.8Q127 166.6 138.5 160.8M116 172.8Q127 178.6 138.5 172.8"/></g>
+        <path class="il-fur-pale" d="M112 189.5Q127 195 140 190V206H112z"/>
+        <path class="il-sh2" filter="url(#we-mist)" d="M112 188h8.5c-1.2 6-1.2 12 .5 18h-9z"/>
+      </g>
+      <g clip-path="url(#we-slegr-c)">
+        <g class="il-mark" style="stroke-width:2.8;stroke-linecap:butt"><path d="M137.5 160.8Q149 166.6 160 160.8M137.5 172.8Q149 178.6 160 172.8"/></g>
+        <path class="il-fur-pale" d="M136 190Q149 195 162 190V206H136z"/>
+      </g>
+      <path class="il-crease" d="M124 198.5v4.5M130 198.5v4.5M146 198.5v4.5M152 198.5v4.5"/>
+    </g>
+    <g id="we-luna-bib">
+      <path class="il-fur-pale" filter="url(#we-mist)" d="M128 121c8 5 22 5 30 0 3 13-1 28-15 38-10-10-17-25-15-38z"/>
+      <path id="we-luna-collar" d="M124 108C130 119 154 119.5 164 106" style="fill:none;stroke:var(--il-rust);stroke-width:2.2"/>
+      <ellipse class="il-sh" cx="139.5" cy="119.5" rx="22" ry="6.5" filter="url(#we-mist)"/>
+    </g>
+    <path class="il-edge" d="M180 122.4C189.1 133.9 197.6 147.7 204.6 160.6L212 158L186 112z"/>
+  </g>
+</g>
+<g id="we-luna-tag">
+  <circle cx="142.3" cy="118.9" r="1.6" style="fill:none;stroke:var(--il-teal-deep);stroke-width:1"/>
+  <circle class="il-teal" cx="142" cy="124" r="4.5"/>
+  <circle class="il-paper" cx="143.2" cy="122.8" r="1.2" style="opacity:.6"/>
+</g>
+
+<g id="we-luna-head" transform="translate(-78 -74) rotate(3 220 162)">
+<defs>
+  <path id="we-head" d="M192 152c4-11 14-17 28-17s25 6 29 17c2 5 3 9 3 13c.2 1.7 1.2 2.9 2.5 3.5q.9 .45 0 1c-1.2 .7 -3.1 .6 -3.5 1.5c-4 11-16 16-31 16s-26-5-30-15c-.4-.9 -2.3-.8 -3.5-1.5q-.9-.55 0-1c1.3-.6 2.3-1.8 2.5-3.5c0-5 1-9 3-14z"/>
+  <path id="we-ear-l" d="M193 153C190 141 190.8 129.5 194.4 120.5Q195 119 196.46 119.65C204 123 212 130 217 138z"/>
+  <path id="we-ear-r" d="M227 138C232 129 241 123 249.47 120.46Q251 120 251.31 121.57C253 130.1 252 142 249 153z"/>
+  <path id="we-whisk" d="M210 175c-8-.5-16 1.5-24 5.5M210 177.5c-7 1.5-13 4.5-19 9.5M230 175c8-.5 16 1.5 25 5.5M230 177.5c7 1.5 13 4.5 20 9.5"/>
+  <clipPath id="we-head-c"><use href="#we-head"/></clipPath>
+</defs>
+<g id="we-luna-ears">
+  <use href="#we-ear-l" class="il-fur"/>
+  <path class="il-blush" d="M198 147c-2-8-1-15 1-21 5 3 10 7 13 12z"/>
+  <path class="il-sh" d="M198 147c-2-8-1-15 1-21 1 9 5 15 13 12z"/>
+  <use href="#we-ear-r" class="il-fur"/>
+  <path class="il-blush" d="M233 139c4-6 9-10 15-12 1 7 0 14-2 21z"/>
+  <path class="il-edge" d="M251.31 121.57C253 130.1 252 142 249 153C250.3 142 251.2 130 251.31 121.57z"/>
+</g>
+<use href="#we-whisk" class="il-whisk-o"/>
+<use href="#we-head" class="il-fur"/>
+<g clip-path="url(#we-head-c)">
+  <path class="il-fur-lit" filter="url(#we-mist)" d="M222 134c16 0 27 8 30 20 1 5 1 10-1 15-8-16-18-28-33-34z" style="opacity:.9"/>
+  <path class="il-sh" filter="url(#we-soft)" d="M180 150c4 22 18 40 44 43l-4 8h-46z"/>
+  <ellipse class="il-fur-pale" cx="220" cy="175" rx="14" ry="10"/>
+  <ellipse class="il-paper" cx="221" cy="180" rx="8" ry="5.5" style="opacity:.75"/>
+  <g class="il-mark" style="stroke-width:2.2;opacity:.7">
+    <path d="M214 137.5l-1.5 9M220 136v10M226 137.5l1.5 9M207.5 141l-3 6.5M232.5 141l3 6.5"/>
+    <path d="M198 161.5c-3 2-5.5 5-6.5 8.5M201 167c-3 2-4.5 4.5-5.5 7.5M242 161.5c3 2 5.5 5 6.5 8.5M239 167c3 2 4.5 4.5 5.5 7.5" style="stroke-width:1.7"/>
+  </g>
+  <path class="il-edge" d="M228.04 135.52C236.39 137.07 243.21 141.25 247.09 147.57C248 149 248.6 150.5 249 152c2 5 3 9 3 13C250.3 160.5 249.6 156.5 247.6 152.4C243.4 146.2 236.6 140.4 228.04 135.52z"/>
+</g>
+<path class="il-teal-mid" d="M199.5 158.5c2.5-4.5 10.5-5 13.5 0-3 3.8-10.5 4.2-13.5 0zM227 158.5c3-5 11-4.5 13.5 0-3 4.2-10.5 3.8-13.5 0z"/>
+<ellipse class="il-ink" cx="206.3" cy="158.2" rx="2" ry="3.3"/>
+<ellipse class="il-ink" cx="233.7" cy="158.2" rx="2" ry="3.3"/>
+<path class="il-line" d="M198.8 159c2.5-5.3 11.5-5.8 14.7-.3M226.5 158.7c3.2-5.5 12.2-5 14.7.3" style="stroke-width:1.4"/>
+<circle class="il-paper" cx="207.5" cy="156.6" r=".9"/>
+<circle class="il-paper" cx="234.9" cy="156.6" r=".9"/>
+<path class="il-nose" d="M216.5 168c2-1.4 5-1.4 7 0-.5 2.6-2 4-3.5 4s-3-1.4-3.5-4z"/>
+<path class="il-line" d="M220 172v2.5c-1 2.5-4 3-6 1.5M220 174.5c1 2.5 4 3 6 1.5" style="stroke-width:1"/>
+<use href="#we-whisk" class="il-whisk" clip-path="url(#we-head-c)"/>
+</g>
+</g>
+</g>
+</svg>

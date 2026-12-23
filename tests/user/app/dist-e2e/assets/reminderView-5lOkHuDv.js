@@ -1,0 +1,6 @@
+import{c as u,bg as i,cv as l}from"./web-DTXb2C2U.js";import{g as _}from"./queries-9p8WC7yX.js";/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const f=u("Plus",[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]),h={late:"red",soon:"orange",ok:"teal",quiet:"teal",done:"teal"},p=a=>a==="late"||a==="soon"||a==="ok"?a:null;function y({kind:a,daysUntil:t},e){switch(a){case"overdue":return e("vaccination_status_overdue",{days:Math.abs(t)});case"today":return e("vaccination_status_due_today");case"snoozed":return e("vaccination_status_snoozed");case"disabled":return e("vaccination_status_disabled");default:return e("vaccination_status_due_in_days",{days:t})}}const v={overdue:"late",today:"soon",soon:"soon",ok:"ok"};function b(a,t,e,c){const{kind:o,daysUntil:n}=_(a),s=o==="overdue",d=o==="today"||o==="soon",r=i(l(a.next_due_at),"PPP",{locale:c});return{tone:v[o]??"quiet",stampDays:s||d||o==="ok"?n:void 0,actionable:o==="today"||s,showWord:!s&&!d,label:`${t}, ${e("next_due")}: ${r}, ${y({kind:o,daysUntil:n},e)}`}}export{h as L,f as P,b as r,p as s,y as u};

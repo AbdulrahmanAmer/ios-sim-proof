@@ -3,6 +3,10 @@ name: clinic-journeys
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: "empty runs the clinic jobs; user runs the user app films"
+        required: false
+        type: string
       sha:
         description: "Short sha of the app commit this bundle was built from (checked against tests/clinic/BUILD-SHA)"
         required: true
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
   journeys:
+    if: ${{ inputs.what != 'user' }}
     name: ${{ matrix.lang }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -73,6 +78,7 @@ jobs:
           retention-days: 7
 
   film:
+    if: ${{ inputs.what != 'user' }}
     name: film again
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -131,6 +137,7 @@ jobs:
           retention-days: 7
 
   versus:
+    if: ${{ inputs.what != 'user' }}
     name: film versus
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -161,5 +168,55 @@ jobs:
         with:
           name: clinic-versus-${{ inputs.sha }}
           path: tests/clinic/out/
+          if-no-files-found: warn
+          retention-days: 7
+
+  user-film:
+    name: user app films
+    if: ${{ inputs.what == 'user' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Starts again
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plain --user
+      - name: Landings
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/landings --user --landings
+      - name: Late data
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/late --user --late
+      - name: Locked account
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/locked --user --locked
+      - name: Planted fault
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plant --user --plant
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: user-film-${{ inputs.sha }}
+          path: tests/out/
           if-no-files-found: warn
           retention-days: 7

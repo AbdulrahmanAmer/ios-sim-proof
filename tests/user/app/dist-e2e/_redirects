@@ -1,0 +1,7 @@
+# Cloudflare Pages SPA fallback.
+# The app is a client-side react-router BrowserRouter with deep routes
+# (/owner/pets/:id, /auth/*, /payments/paymob/return, ...). A hard refresh or a
+# deep-link open on any sub-route must serve the SPA shell (index.html) so the
+# router can take over, instead of returning a 404. The 200 rewrite preserves the
+# URL in the address bar while serving index.html.
+/*    /index.html   200
