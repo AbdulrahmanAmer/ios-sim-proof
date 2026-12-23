@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="nc-art" class="il" viewBox="0 0 320 240" role="img" aria-labelledby="nc-t nc-d">
+<title id="nc-t">A dog following a trail to a clinic that is not there</title>
+<desc id="nc-d">A sand-coloured dog, nose to the floor and tail up, follows a dotted trail that ends at a map pin drawn only in dashes.</desc>
+<style>.il{--il-ink:var(--ds-ink,#1d1b19);--il-shade:var(--ds-shade,#4a3b2e);--il-teal:var(--ds-bg-accent,#127968);--il-teal-deep:var(--ds-bg-accent-hover,#0e6558);--il-teal-soft:var(--ds-bg-accent-soft,#d7ebe6);--il-rust:var(--ds-status-attention,#b94d1e);--il-peach:var(--ds-bg-highlight,#f8e7d9);--il-paper:var(--ds-bg-surface,#fff);--il-stone:var(--ds-bg-sunken,#ebe8e4);--il-rule:var(--ds-border-default,#d9d3cc);
+--il-peach-deep:#f2d9c8;--il-blush:#e0ac92;--il-nose:#984823;--il-card:#fcf4ee;--il-teal-mid:#5da498;--il-kraft:#c99e86;--il-cane:#ae846d;--il-cane-lit:#f0d4c1;--il-cane-dim:#897261;--il-fur:#927664;--il-fur-lit:#a38876;--il-fur-pale:#dac5b6;--il-fur-dim:#775f4f;--il-coat:#986f59;--il-coat-lit:#a07963;--il-coat-pale:#d0b5a3;--il-coat-dim:#7e5d4a;--il-edge-o:.3;--il-wo:var(--il-shade);--il-wo-o:.55}
+.il.il-on-teal{--il-fur:#dabdaa;--il-fur-lit:#ebd4c4;--il-fur-pale:#f3dfd1;--il-fur-dim:#b59b8a;--il-coat:#e4b69d;--il-coat-lit:#f0d3c1;--il-coat-pale:#f5dfcf;--il-coat-dim:#c29b85;--il-edge-o:.72;--il-wo:var(--il-paper);--il-wo-o:1}
+@supports (color:color-mix(in srgb,red,blue)){.il{--il-peach-deep:color-mix(in srgb,var(--il-rust) 9%,var(--il-peach));--il-blush:color-mix(in srgb,var(--il-rust) 38%,var(--il-peach));--il-nose:color-mix(in srgb,var(--il-shade) 30%,var(--il-rust));--il-card:color-mix(in srgb,var(--il-peach) 45%,var(--il-paper));--il-teal-mid:color-mix(in srgb,var(--il-teal) 62%,var(--il-teal-soft));--il-kraft:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 55%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-cane:color-mix(in srgb,var(--il-shade) 32%,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)));--il-cane-lit:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 30%,var(--il-peach));--il-cane-dim:color-mix(in srgb,var(--il-shade) 38%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 62%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 84%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 30%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 38%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-shade) 45%,color-mix(in srgb,var(--il-rust) 50%,var(--il-peach)));--il-coat-lit:color-mix(in srgb,var(--il-coat) 92%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 42%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 34%,var(--il-coat))}.il.il-on-teal{--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 14%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 45%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 18%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 26%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-rust) 32%,var(--il-peach));--il-coat-lit:color-mix(in srgb,var(--il-coat) 40%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 16%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 22%,var(--il-coat))}}
+.il-ink{fill:var(--il-ink)}.il-shade{fill:var(--il-shade)}.il-teal{fill:var(--il-teal)}.il-teal-deep{fill:var(--il-teal-deep)}.il-teal-soft{fill:var(--il-teal-soft)}.il-rust{fill:var(--il-rust)}.il-peach{fill:var(--il-peach)}.il-paper{fill:var(--il-paper)}.il-stone{fill:var(--il-stone)}.il-peach-deep{fill:var(--il-peach-deep)}.il-blush{fill:var(--il-blush)}.il-nose{fill:var(--il-nose)}.il-card{fill:var(--il-card)}.il-teal-mid{fill:var(--il-teal-mid)}.il-kraft{fill:var(--il-kraft)}.il-cane{fill:var(--il-cane)}.il-cane-lit{fill:var(--il-cane-lit)}.il-cane-dim{fill:var(--il-cane-dim)}.il-fur{fill:var(--il-fur)}.il-fur-lit{fill:var(--il-fur-lit)}.il-fur-pale{fill:var(--il-fur-pale)}.il-fur-dim{fill:var(--il-fur-dim)}.il-coat{fill:var(--il-coat)}.il-coat-lit{fill:var(--il-coat-lit)}.il-coat-pale{fill:var(--il-coat-pale)}.il-coat-dim{fill:var(--il-coat-dim)}
+.il-sh{fill:var(--il-shade);opacity:.3}.il-sh2{fill:var(--il-shade);opacity:.16}.il-cast{fill:var(--il-ink);opacity:.26}.il-lit{fill:var(--il-paper);opacity:.5}
+.il-edge{fill:var(--il-paper);opacity:var(--il-edge-o)}
+.il-wave{fill:none;stroke:var(--il-peach-deep);stroke-width:7;stroke-linecap:round}
+.il-wave-t{stroke:var(--il-teal);opacity:.7}.il-wave-s{stroke:var(--il-rule);opacity:.7}
+.il-floor{fill:none;stroke:var(--il-rule);stroke-width:1}
+.il-mark{fill:none;stroke:var(--il-shade);stroke-linecap:round;stroke-width:3.4;opacity:.6}
+.il-line{fill:none;stroke:var(--il-ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.il-crease{fill:none;stroke:var(--il-shade);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.il-rim{fill:none;stroke:var(--il-paper);stroke-width:1.5;stroke-linecap:round;opacity:var(--il-edge-o)}
+.il-hatch{fill:none;stroke:var(--il-shade);stroke-width:1;stroke-linecap:round;opacity:.36}
+.il-whisk{fill:none;stroke:var(--il-paper);stroke-width:.8;stroke-linecap:round}
+.il-whisk-o{fill:none;stroke:var(--il-wo);stroke-width:.8;stroke-linecap:round;opacity:var(--il-wo-o)}
+.il-dash{fill:none;stroke:var(--il-teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.il-tone{flood-color:var(--il-shade)}</style>
+<defs><filter id="nc-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="240" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.25 -.53" result="n"/><feFlood class="il-tone" flood-opacity=".45"/><feComposite in2="n" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="g"/><feBlend in="g" in2="SourceGraphic" mode="multiply"/></filter><filter id="nc-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter><filter id="nc-mist" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<path id="nc-floor" class="il-floor" d="M24 204.5h272"/>
+<g filter="url(#nc-grain)">
+<defs>
+  <path id="nc-sil" d="M101 122C113 117 131 118 147 120C158 121.4 168 119 177 118C186 117 195.5 130 204 147C207.5 153.5 214 158 213 165C211.6 172 205 176 198 175C196 174.7 195 176.5 195 179C195 185 195.3 189 196 192.5C196.4 194.5 197.5 195 199 195.2C202.5 195.6 205.5 198.4 205.5 202V204H185.5C185 199 185.4 195 185 191C184.4 185 182 176 178 170.5C177 169 174 167 170 166.5C156 164.8 142 161 131 156C128.5 154.9 126.5 157 126 160C125 168 117 174 110 179C106 181.9 103 186 102.5 190C102.3 192 102.8 194.4 104.5 195C108.5 196.2 112.5 198 112.5 202V204H91.5C91 198 91.5 191 90.5 186C90 182 92.5 178 92.5 173C92.5 165 86 156 86 146C86 136 92 126 101 122Z"/>
+  <path id="nc-far-hind" d="M109.5 150H135.5C140 159 138.5 170 133.5 178C131.1 182 131 187.5 131.8 191C132.3 193.4 133.5 195 135.3 195.3C140 196 144 198.3 144 202V204H123C122.7 198.5 123 192.5 121 187C119 181.5 115.5 176 111.5 170Z"/>
+  <path id="nc-far-fore" d="M162 158H180C180.5 171 175 184 169.6 192.6C168.6 194.2 169.3 195.3 171 195.4C173.6 195.7 175.5 198.3 175.5 202V204H154.5C154.5 199 156 195 158 191C161.5 184 165 176 165 168Z"/>
+  <path id="nc-tail" d="M104 123C97 114 91.4 103 91.4 91C91.4 88.5 89.7 86.6 87.5 86.6C85.3 86.6 83.7 88.4 83.6 90.6C83 104 84 122 90 138Z"/>
+  <path id="nc-ear" d="M197 150C198 145 200 140.5 204.5 138.6C208.5 137 213.5 140 216 145.5C219 152 218.5 164 213.5 172.5C211 177 205.5 179 202.5 175.5C198.2 170.5 195.5 158 197 150Z"/>
+  <clipPath id="nc-sil-c"><use href="#nc-sil"/></clipPath>
+  <clipPath id="nc-far-c"><use href="#nc-far-hind"/><use href="#nc-far-fore"/></clipPath>
+  <clipPath id="nc-tail-c"><use href="#nc-tail"/></clipPath>
+  <clipPath id="nc-head-w"><use href="#nc-dhead" transform="translate(224 160) rotate(38) scale(1.15)"/></clipPath>
+  <clipPath id="nc-ear-c"><use href="#nc-ear"/></clipPath>
+</defs>
+<defs><path id="nc-arch" d="M58 204V112a102 102 0 0 1 204 0v92z"/><clipPath id="nc-arch-c"><use href="#nc-arch"/></clipPath><clipPath id="nc-arch-in"><path d="M63 204V112a97 97 0 0 1 194 0v92z"/></clipPath></defs>
+<g id="nc-backdrop">
+  <use href="#nc-arch" class="il-peach"/>
+  <g clip-path="url(#nc-arch-c)">
+
+    <path class="il-wave" d="M50 84c34-16 66 14 104 2s66-22 116-6"/>
+    <path class="il-wave" d="M50 124c38-14 68 12 106 0s62-18 114-4"/>
+
+  </g>
+  <path class="il-lit" clip-path="url(#nc-arch-in)" d="M262 34v52L144 204H92zM262 104v18l-82 82h-18z"/>
+</g>
+<g id="nc-pin">
+  <path class="il-paper" d="M212 94C201 81 195 71 195 62C195 52.61 202.61 45 212 45C221.39 45 229 52.61 229 62C229 71 223 81 212 94Z" style="opacity:.55"/>
+  <path class="il-dash" stroke-dashoffset="2.6" d="M212 94C201 81 195 71 195 62C195 52.61 202.61 45 212 45C221.39 45 229 52.61 229 62C229 71 223 81 212 94Z" style="stroke-width:2;stroke-dasharray:5.2 4.589"/>
+  <circle class="il-dash" cx="212" cy="62" r="5.5" style="stroke-dasharray:3.4 3.511"/>
+</g>
+<path id="nc-trail" class="il-dash" d="M281 198C297 185 292 158 272 144C254 131 226 122 214 102" style="stroke-width:2.4;stroke-dasharray:.01 6.76"/>
+<g id="nc-dog" transform="translate(10 0)">
+  <g id="nc-dog-ground">
+    <ellipse class="il-sh" cx="137" cy="206.5" rx="66" ry="2.8" filter="url(#nc-mist)"/>
+    <ellipse class="il-sh2" cx="228" cy="206.5" rx="32" ry="2.4" filter="url(#nc-mist)"/>
+  </g>
+  <g id="nc-dog-tail">
+    <use href="#nc-tail" class="il-coat"/>
+    <g clip-path="url(#nc-tail-c)">
+      <path class="il-sh" d="M83.6 90.6C83 104 84 122 90 138L95 135.5C89.5 121 87 104 87.5 86.6C85.3 86.6 83.7 88.4 83.6 90.6Z"/>
+      <ellipse class="il-sh" cx="99" cy="129" rx="10" ry="8" filter="url(#nc-mist)"/>
+      <path class="il-edge" d="M91.4 91C91.4 103 97 114 104 123L102.2 124.3C95.6 115 90.2 103.5 91.4 91Z"/>
+    </g>
+  </g>
+  <g id="nc-dog-far-legs">
+    <use href="#nc-far-hind" class="il-coat-dim"/>
+    <use href="#nc-far-fore" class="il-coat-dim"/>
+    <g clip-path="url(#nc-far-c)">
+      <path class="il-coat-pale" d="M119 189.5C123.5 192.8 129 192.8 134 189H147V206H119ZM155 188.5C160 192 167 192 173 188H178V206H155Z" style="opacity:.5"/>
+      <path class="il-sh" filter="url(#nc-mist)" d="M106 146H184V174C160 170 134 166 106 172Z"/>
+      <path class="il-crease" d="M138.7 198.6v4.9M170.2 198.6v4.9"/>
+    </g>
+  </g>
+  <g id="nc-dog-body">
+    <use href="#nc-sil" class="il-coat"/>
+    <g clip-path="url(#nc-sil-c)">
+      <path class="il-coat-pale" d="M88 190.5C93 194 99 194 105 190H116V206H88ZM182 189C187 192.6 193 192.6 198 188.6H208V206H182Z" style="opacity:.8"/>
+      <path class="il-coat-lit" filter="url(#nc-soft)" d="M96 106H218V150C204 136 176 128 142 127C122 126.5 106 128 96 133Z" style="opacity:.55"/>
+      <path class="il-sh" filter="url(#nc-soft)" d="M78 128C90 134 96 150 97.5 166C98.5 178 99 192 98 208H78Z"/>
+      <path class="il-sh" filter="url(#nc-soft)" d="M124 148C140 150 160 156 182 160V176H124Z"/>
+      <path class="il-sh" filter="url(#nc-mist)" d="M176 164C182 172 185.5 184 187 208H176Z"/>
+      <ellipse class="il-coat-lit" filter="url(#nc-soft)" cx="111" cy="147" rx="12" ry="11" style="opacity:.32"/>
+      <ellipse class="il-coat-lit" filter="url(#nc-soft)" cx="183" cy="143" rx="9" ry="10" style="opacity:.28"/>
+      <path class="il-crease" d="M126 160C127.2 150.4 123 140 114 134M178 170.5C174.8 166 173 152 181 143"/>
+      <path class="il-crease" d="M107.2 198.6v4.9M102.4 197.6v5.9M200.2 198.6v4.9M195.4 197.6v5.9"/>
+      <path class="il-hatch" d="M97 150l-4 6M102 156l-4 6M106 163l-3.5 5.5"/>
+      <path class="il-rim" d="M101 122C113 117 131 118 147 120C158 121.4 168 119 177 118C180.6 117.6 184.3 119.4 187.9 122.9" style="stroke-width:3"/>
+      <g id="nc-dog-collar">
+        <path class="il-dash" d="M189 113C183.5 128 186 146 200 158" style="stroke-width:7.6"/>
+        <path class="il-dash" d="M187.19 136.6C188.875 144.5 193 152 200 158" style="stroke:var(--il-teal-deep);stroke-width:7.6;stroke-linecap:butt"/>
+      </g>
+      <use href="#nc-dhead" class="il-sh" filter="url(#nc-mist)" transform="translate(-6 5) translate(224 160) rotate(38) scale(1.15)"/>
+    </g>
+    <circle class="il-rust" cx="189.5" cy="153.5" r="4.2"/>
+    <circle class="il-paper" cx="190.7" cy="152.3" r="1.1" style="opacity:.6"/>
+  </g>
+  <g id="nc-dog-head-down">
+    <g transform="translate(224 160) rotate(38) scale(1.15)">
+<defs>
+  <path id="nc-dhead" d="M-15 15C-22 8-24-4-18-13C-13-21 0-24 10-19C14.5-16.7 16-12 20.5-10.3C27-8.3 33-7 38.5-5.8C42-5 44.5-2.3 44.2 1.8C44 4.8 42.5 7.5 40.5 8.6C41.5 10.5 40.5 13.6 37.6 14.5C30 17 22 19 14 20.8C7 22.3-2 22.5-8 20C-11 18.8-13.3 16.7-15 15z"/>
+  <path id="nc-dear" d="M-14-13C-9-18.5 1-17 4-10.5C5-3 0 6.5-5.5 12.5C-8 14.6-11.2 14.2-12.4 11.4C-15.8 3-17.3-7-14-13z"/>
+  <clipPath id="nc-dhead-c"><use href="#nc-dhead"/></clipPath>
+</defs>
+<g id="nc-dog-head">
+  <use href="#nc-dhead" class="il-coat"/>
+  <g clip-path="url(#nc-dhead-c)">
+    <path class="il-coat-pale" d="M48-1V18L15 23C18.5 15.5 17.5 9 21 4.5C25-.5 33-2.2 40-1.5z"/>
+    <path class="il-sh2" filter="url(#nc-mist)" d="M15 13.5C23 16 32 15 41 11L44 19 11 25z"/>
+    <path class="il-coat-lit" filter="url(#nc-mist)" d="M-8-25C4-27 13-20 20.5-11L40-6C33-2.5 27-3.5 20.5-6C11-9 0-14.5-8-21z" style="opacity:.85"/>
+    <path class="il-sh" filter="url(#nc-soft)" d="M-30 6C-20 16-8 22 8 24V32H-30z"/>
+
+    <path class="il-rim" d="M-13-23.5C-8-22.8 3-22.6 10-19C14.5-16.7 16-12 20.5-10.3C27-8.3 33-7 38.5-5.8" style="stroke-width:3"/>
+  </g>
+
+  <path class="il-ink" d="M9.5-7C11.4-10 15.4-10 17.3-7C15.6-4 11.2-4 9.5-7z"/>
+  <circle class="il-paper" cx="14.7" cy="-8" r=".9"/>
+  <path class="il-crease" d="M6.5-11.2C8.6-13 11.2-13.4 13.4-12.4"/>
+  <ellipse class="il-ink" cx="42.2" cy="-2.2" rx="4.4" ry="3.9" transform="rotate(12 42.2 -2.2)"/>
+  <path class="il-rim" d="M40.6-4.3c1.2-.9 2.8-.7 3.9.3" style="stroke-width:1;opacity:.5"/>
+  <g class="il-shade" style="opacity:.5"><circle cx="29" cy="3.2" r=".8"/><circle cx="33" cy="5" r=".8"/><circle cx="29.4" cy="6.8" r=".8"/></g>
+  <path class="il-line" d="M40.5 8.6C33 12 25 13 18 11C16.5 10.5 15.3 9.5 14.8 8.1"/>
+</g>
+    </g>
+    <g clip-path="url(#nc-head-w)">
+      <use href="#nc-ear" class="il-sh" filter="url(#nc-mist)" transform="translate(-1.5 2.5)"/>
+    </g>
+    <use href="#nc-ear" class="il-coat-dim"/>
+    <g clip-path="url(#nc-ear-c)">
+      <path class="il-sh" d="M197 150C195.5 158 198.2 170.5 202.5 175.5C205.5 179 211 177 213.5 172.5C206.5 170 201.5 160 201 136H194Z"/>
+    </g>
+  </g>
+</g>
+</g>
+</svg>

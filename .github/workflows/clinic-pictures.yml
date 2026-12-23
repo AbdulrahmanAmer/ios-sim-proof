@@ -1,0 +1,63 @@
+name: clinic-pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the app commit this bundle was built from (checked against tests/clinic/BUILD-SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clinic-pictures-${{ inputs.sha }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    name: ${{ matrix.lang }} ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ar]
+        part: [app, pets, appointments, team, door]
+    env:
+      TZ: Africa/Cairo
+      HOME_DIR: tests/clinic
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
+      - name: Fonts for Arabic
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - name: Pictures
+        env:
+          SUITE_LANG: ${{ matrix.lang }}
+          PART: ${{ matrix.part }}
+        run: |
+          set -u
+          case "$PART" in
+            app) ids=S-E02,S-E03,S-E10,S-A12,S-A13 ;;
+            pets) ids=S-D01,S-D02,S-D03,S-D04,S-D05,S-D06,S-D07,S-D08 ;;
+            appointments) ids=S-C01,S-C02,S-C03,S-C04 ;;
+            team) ids=S-E04,S-E05,S-E06,S-E07,S-E08,S-E09,S-B10,S-B11,S-B12,S-B13,S-B14,S-B15 ;;
+            door) ids=S-A01,S-A02,S-A03,S-A04,S-A06,S-A07,S-A08,S-A09,S-A10,S-A11,S-A15,S-A16,S-A17,S-B01,S-B02,S-B03,S-B04,S-B05,S-B06,S-B07,S-B08 ;;
+          esac
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          timeout 1200 node "$HOME_DIR/style/clinic/shots/take.mjs" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --out pictures --ids "$ids"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-pictures-${{ inputs.sha }}-${{ matrix.lang }}-${{ matrix.part }}
+          path: pictures/
+          if-no-files-found: ignore
+          retention-days: 7

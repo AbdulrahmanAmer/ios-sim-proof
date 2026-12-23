@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/clinic-boot-guard.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14b8a6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Aleef Pal Clinic" />
+  <meta name="application-name" content="Aleef Pal Clinic" />
+  
+  <title>Aleef Pal Clinic</title>
+  <meta name="description" content="Aleef Pal Clinic - Modern veterinary management system for the digital age">
+  <meta name="author" content="Aleef" />
+
+  <!-- Canonical (self) — prevents duplicate-indexing of query-string variants -->
+  <link rel="canonical" href="https://clinic.aleefpal.com/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://clinic.aleefpal.com/" />
+  <meta property="og:image" content="https://clinic.aleefpal.com/clinic-logo.png">
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@AleefClinic" />
+  <meta name="twitter:image" content="https://clinic.aleefpal.com/clinic-logo.png">
+
+  <!-- Preload fonts for faster rendering -->
+  <link rel="preload" href="/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
+  
+  <!-- Add app icons -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <meta property="og:title" content="Aleef Pal Clinic">
+  <meta name="twitter:title" content="Aleef Pal Clinic">
+  <meta property="og:description" content="Aleef Pal Clinic - Modern veterinary management system for the digital age">
+  <meta name="twitter:description" content="Aleef Pal Clinic - Modern veterinary management system for the digital age">
+  <script>
+    // Apply persisted theme synchronously to prevent FOUC.
+    // Default is LIGHT — only an explicit "dark" value enables dark mode.
+    // System color-scheme is intentionally ignored.
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- AEO / brand knowledge-panel basics for the public login surface -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "Aleef Pal",
+        "url": "https://aleefpal.com/",
+        "logo": "https://clinic.aleefpal.com/clinic-logo.png"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Aleef Pal Clinic",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Android, Web",
+        "url": "https://clinic.aleefpal.com/",
+        "description": "Modern veterinary clinic management system for booking, scanning, vaccinations and patient records.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EGP" }
+      }
+    ]
+  }
+  </script>
+  <script type="module" crossorigin src="/assets/index-Do5Lykwm.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vendor-maps-DEzC3ki3.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-DCei-Xj1.js">
+  <link rel="stylesheet" crossorigin href="/assets/vendor-maps-Dgihpmma.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-S9lDIH3h.css">
+</head>
+<body class="lz-ap">
+  <div id="root"></div>
+  <!-- Capture pre-React bundle errors; show recovery UI only if root stays empty. -->
+</body>
+</html>

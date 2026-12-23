@@ -1,0 +1,13 @@
+{
+ "app": "aleef-clinic",
+ "langKey": "i18nextLng",
+ "supabaseUrl": {
+  "file": "scripts/vite-supabase-build-env.ts",
+  "regex": "MAIN_SUPABASE_URL = \"([^\"]+)\""
+ },
+ "fake": {
+  "health": "/__health"
+ },
+ "allowConsole": [],
+ "allowOrigins": []
+}

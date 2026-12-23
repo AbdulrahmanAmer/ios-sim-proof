@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="vl-art" class="il" viewBox="88 28 120 120" role="img" aria-labelledby="vl-t vl-d">
+<title id="vl-t">Luna with her vaccine done</title>
+<desc id="vl-d">A brown tabby cat sits upright with a small plaster on her shoulder, beside her stamped record card and an empty vial.</desc>
+<style>.il{--il-ink:var(--ds-ink,#1d1b19);--il-shade:var(--ds-shade,#4a3b2e);--il-teal:var(--ds-bg-accent,#127968);--il-teal-deep:var(--ds-bg-accent-hover,#0e6558);--il-teal-soft:var(--ds-bg-accent-soft,#d7ebe6);--il-rust:var(--ds-status-attention,#b94d1e);--il-peach:var(--ds-bg-highlight,#f8e7d9);--il-paper:var(--ds-bg-surface,#fff);--il-stone:var(--ds-bg-sunken,#ebe8e4);--il-rule:var(--ds-border-default,#d9d3cc);
+--il-peach-deep:#f2d9c8;--il-blush:#e0ac92;--il-nose:#984823;--il-card:#fcf4ee;--il-teal-mid:#5da498;--il-kraft:#c99e86;--il-cane:#ae846d;--il-cane-lit:#f0d4c1;--il-cane-dim:#897261;--il-fur:#927664;--il-fur-lit:#a38876;--il-fur-pale:#dac5b6;--il-fur-dim:#775f4f;--il-coat:#986f59;--il-coat-lit:#a07963;--il-coat-pale:#d0b5a3;--il-coat-dim:#7e5d4a;--il-edge-o:.3;--il-wo:var(--il-shade);--il-wo-o:.55}
+.il.il-on-teal{--il-fur:#dabdaa;--il-fur-lit:#ebd4c4;--il-fur-pale:#f3dfd1;--il-fur-dim:#b59b8a;--il-coat:#e4b69d;--il-coat-lit:#f0d3c1;--il-coat-pale:#f5dfcf;--il-coat-dim:#c29b85;--il-edge-o:.72;--il-wo:var(--il-paper);--il-wo-o:1}
+@supports (color:color-mix(in srgb,red,blue)){.il{--il-peach-deep:color-mix(in srgb,var(--il-rust) 9%,var(--il-peach));--il-blush:color-mix(in srgb,var(--il-rust) 38%,var(--il-peach));--il-nose:color-mix(in srgb,var(--il-shade) 30%,var(--il-rust));--il-card:color-mix(in srgb,var(--il-peach) 45%,var(--il-paper));--il-teal-mid:color-mix(in srgb,var(--il-teal) 62%,var(--il-teal-soft));--il-kraft:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 55%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-cane:color-mix(in srgb,var(--il-shade) 32%,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)));--il-cane-lit:color-mix(in srgb,color-mix(in srgb,var(--il-rust) 42%,var(--il-peach)) 30%,var(--il-peach));--il-cane-dim:color-mix(in srgb,var(--il-shade) 38%,color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 42%,var(--il-peach))));--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 62%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 84%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 30%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 38%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-shade) 45%,color-mix(in srgb,var(--il-rust) 50%,var(--il-peach)));--il-coat-lit:color-mix(in srgb,var(--il-coat) 92%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 42%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 34%,var(--il-coat))}.il.il-on-teal{--il-fur:color-mix(in srgb,var(--il-rust) 14%,color-mix(in srgb,var(--il-shade) 14%,var(--il-peach)));--il-fur-lit:color-mix(in srgb,var(--il-fur) 45%,var(--il-peach));--il-fur-pale:color-mix(in srgb,var(--il-fur) 18%,var(--il-peach));--il-fur-dim:color-mix(in srgb,var(--il-shade) 26%,var(--il-fur));--il-coat:color-mix(in srgb,var(--il-rust) 32%,var(--il-peach));--il-coat-lit:color-mix(in srgb,var(--il-coat) 40%,var(--il-peach));--il-coat-pale:color-mix(in srgb,var(--il-coat) 16%,var(--il-peach));--il-coat-dim:color-mix(in srgb,var(--il-shade) 22%,var(--il-coat))}}
+.il-ink{fill:var(--il-ink)}.il-shade{fill:var(--il-shade)}.il-teal{fill:var(--il-teal)}.il-teal-deep{fill:var(--il-teal-deep)}.il-teal-soft{fill:var(--il-teal-soft)}.il-rust{fill:var(--il-rust)}.il-peach{fill:var(--il-peach)}.il-paper{fill:var(--il-paper)}.il-stone{fill:var(--il-stone)}.il-peach-deep{fill:var(--il-peach-deep)}.il-blush{fill:var(--il-blush)}.il-nose{fill:var(--il-nose)}.il-card{fill:var(--il-card)}.il-teal-mid{fill:var(--il-teal-mid)}.il-kraft{fill:var(--il-kraft)}.il-cane{fill:var(--il-cane)}.il-cane-lit{fill:var(--il-cane-lit)}.il-cane-dim{fill:var(--il-cane-dim)}.il-fur{fill:var(--il-fur)}.il-fur-lit{fill:var(--il-fur-lit)}.il-fur-pale{fill:var(--il-fur-pale)}.il-fur-dim{fill:var(--il-fur-dim)}.il-coat{fill:var(--il-coat)}.il-coat-lit{fill:var(--il-coat-lit)}.il-coat-pale{fill:var(--il-coat-pale)}.il-coat-dim{fill:var(--il-coat-dim)}
+.il-sh{fill:var(--il-shade);opacity:.3}.il-sh2{fill:var(--il-shade);opacity:.16}.il-cast{fill:var(--il-ink);opacity:.26}.il-lit{fill:var(--il-paper);opacity:.5}
+.il-edge{fill:var(--il-paper);opacity:var(--il-edge-o)}
+.il-wave{fill:none;stroke:var(--il-peach-deep);stroke-width:7;stroke-linecap:round}
+.il-wave-t{stroke:var(--il-teal);opacity:.7}.il-wave-s{stroke:var(--il-rule);opacity:.7}
+.il-floor{fill:none;stroke:var(--il-rule);stroke-width:1}
+.il-mark{fill:none;stroke:var(--il-shade);stroke-linecap:round;stroke-width:3.4;opacity:.6}
+.il-line{fill:none;stroke:var(--il-ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.il-crease{fill:none;stroke:var(--il-shade);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.il-rim{fill:none;stroke:var(--il-paper);stroke-width:1.5;stroke-linecap:round;opacity:var(--il-edge-o)}
+.il-hatch{fill:none;stroke:var(--il-shade);stroke-width:1;stroke-linecap:round;opacity:.36}
+.il-whisk{fill:none;stroke:var(--il-paper);stroke-width:.8;stroke-linecap:round}
+.il-whisk-o{fill:none;stroke:var(--il-wo);stroke-width:.8;stroke-linecap:round;opacity:var(--il-wo-o)}
+.il-dash{fill:none;stroke:var(--il-teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.il-tone{flood-color:var(--il-shade)}#vl-backdrop,#vl-wall-shadows,#vl-floor-shadows,#vl-record,#vl-vial,#vl-plaster{display:none}</style>
+<defs><filter id="vl-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="240" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.25 -.53" result="n"/><feFlood class="il-tone" flood-opacity=".45"/><feComposite in2="n" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="g"/><feBlend in="g" in2="SourceGraphic" mode="multiply"/></filter><filter id="vl-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter><filter id="vl-mist" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<path id="vl-floor" class="il-floor" d="M24 204.5h272"/>
+<g filter="url(#vl-grain)">
+<defs><path id="vl-arch" d="M58 204V112a102 102 0 0 1 204 0v92z"/><clipPath id="vl-arch-c"><use href="#vl-arch"/></clipPath><clipPath id="vl-arch-in"><path d="M63 204V112a97 97 0 0 1 194 0v92z"/></clipPath></defs>
+<g id="vl-backdrop">
+  <use href="#vl-arch" class="il-teal-deep"/>
+  <g clip-path="url(#vl-arch-c)">
+    <path class="il-wave il-wave-t" d="M50 84c34-16 66 14 104 2s66-22 116-6"/>
+    <path class="il-wave il-wave-t" d="M50 124c38-14 68 12 106 0s62-18 114-4"/>
+  </g>
+  <path class="il-lit" clip-path="url(#vl-arch-in)" d="M262 34v52L144 204H92zM262 104v18l-82 82h-18z" style="opacity:.07"/>
+</g>
+<g id="vl-wall-shadows" clip-path="url(#vl-arch-c)">
+  <path class="il-cast" d="M56 204l5-50 32 3-3 47z" filter="url(#vl-mist)"/>
+</g>
+<g id="vl-floor-shadows">
+  <ellipse class="il-sh" cx="80" cy="206.4" rx="28" ry="2.6" filter="url(#vl-mist)"/>
+  <ellipse class="il-sh" cx="174" cy="206.4" rx="72" ry="3.2" filter="url(#vl-mist)"/>
+</g>
+<g id="vl-record">
+  <path class="il-card" d="M62 204L65.9 153.2Q66 152 67.2 152.1L97.9 154.9Q99.05 155 99 156.2L97 204z"/>
+  <path class="il-sh2" d="M62 204L65.9 153.2Q66 152 67.2 152.1L72 152.55L69 204z"/>
+  <path class="il-paper" d="M67.2 152.1L97.9 154.9Q98.4 154.95 98.7 155.25L98.6 156.3L66 153.5Q66.2 152 67.2 152.1z" style="opacity:.8"/>
+  <circle cx="83" cy="173" r="10" style="fill:none;stroke:var(--il-teal);stroke-width:2"/>
+  <path d="M78 173l4 4 7-8.5" stroke-linejoin="round" style="fill:none;stroke:var(--il-teal);stroke-width:2.6;stroke-linecap:round"/>
+  <path class="il-floor" d="M74 191.5h19M74 196.5h12" style="stroke-width:1.6;stroke-linecap:round"/>
+</g>
+<g id="vl-vial">
+  <path class="il-teal-soft" d="M101 202.5V191.4C101 189.6 102.2 188.6 103.8 188.2C104.3 188.07 104.6 187.8 104.6 187.3V185.5H108.4V187.3C108.4 187.8 108.7 188.07 109.2 188.2C110.8 188.6 112 189.6 112 191.4V202.5A1.5 1.5 0 0 1 110.5 204H102.5A1.5 1.5 0 0 1 101 202.5z"/>
+  <path class="il-teal-mid" d="M101 198.5H112V202.5A1.5 1.5 0 0 1 110.5 204H102.5A1.5 1.5 0 0 1 101 202.5z" style="opacity:.5"/>
+  <path class="il-rust" d="M102 181.4a1.3 1.3 0 0 1 1.3-1.3h6.4a1.3 1.3 0 0 1 1.3 1.3V186h-9z"/>
+  <path class="il-sh2" d="M102 184.5h9V186h-9z"/>
+  <path class="il-paper" d="M109.5 190.5C110.3 194 110.3 198 109.5 201.5C108.9 198 108.9 194 109.5 190.5z" style="opacity:.75"/>
+</g>
+<g id="vl-luna">
+<defs>
+  <path id="vl-sbody" d="M122 204C119 204 117.2 202.6 116.9 200C116.6 197.6 118.1 195 118.2 192C118.3 184 118.3 176 118 168C117.6 158 114.6 150 114.6 139C114.6 128 120 117 131 108L154 106C176 113 196 136 205.5 163C209.72 175 210 191 207 204z"/>
+  <path id="vl-stail" d="M200 191C212 189.6 228 190.6 240.5 195C246.5 197.1 250.8 199.6 250.6 201.6C250.4 203.4 248.4 204 245.5 204H200z"/>
+  <path id="vl-sthigh" d="M172.5 204C168.5 198 166.3 191 166 184C165.2 170 174 160 187.5 157.5C198 155.6 206.5 163 209.5 176L216 176V206H172.5z"/>
+  <path id="vl-slegl" d="M108 144H138.6L138.4 150C137.6 164 136.4 179 136 191.5C135.9 195 137.5 197.4 137.2 200C136.9 202.6 135.2 204 132.2 204H108z"/>
+  <path id="vl-slegr" d="M138.2 146L138.4 150C139.1 155 139.7 161 139.9 168C140 176 140 184 140 192C140 195 138.5 197.4 138.8 200C139.1 202.6 140.8 204 143.8 204H154.2C157.2 204 158.9 202.6 159.2 200C159.5 197.4 158 195 158 192C158 178 158 162 158 146z"/>
+  <clipPath id="vl-sbody-c"><use href="#vl-sbody"/></clipPath>
+  <clipPath id="vl-stail-c"><use href="#vl-stail"/></clipPath>
+  <clipPath id="vl-sthigh-c"><use href="#vl-sthigh"/></clipPath>
+  <clipPath id="vl-slegl-c"><use href="#vl-slegl"/></clipPath>
+  <clipPath id="vl-slegr-c"><use href="#vl-slegr"/></clipPath>
+</defs>
+<g id="vl-luna-tail">
+  <use href="#vl-stail" class="il-fur"/>
+  <g clip-path="url(#vl-stail-c)">
+    <path class="il-fur-lit" filter="url(#vl-mist)" d="M204 187.5C218 187 232 189 246 194.5L245 197C232 192.2 218 190.6 204 191z" style="opacity:.7"/>
+    <path class="il-sh2" d="M196 200h60v8h-60z" filter="url(#vl-mist)"/>
+    <path class="il-sh" d="M196 186h13.5c-1.5 6-1.5 13 0 20h-13.5z" filter="url(#vl-mist)"/>
+    <g class="il-mark" style="stroke-width:3.6;stroke-linecap:butt"><path d="M213 185Q217.5 196 213 207M225.5 186Q230 196.5 225.5 207"/></g>
+    <path class="il-shade" d="M237.5 186Q242 196.5 237.5 207H256V186z" style="opacity:.8"/>
+  </g>
+</g>
+<g id="vl-luna-body">
+  <use href="#vl-sbody" class="il-fur"/>
+  <g clip-path="url(#vl-sbody-c)">
+    <path class="il-fur-lit" filter="url(#vl-soft)" d="M160 106c24 10 42 32 50 60-14-18-34-38-56-52z" style="opacity:.9"/>
+    <path class="il-sh2" filter="url(#vl-soft)" d="M100 212v-84c6-10 12-16 20-20-6 32-4 68 8 104z"/>
+    <path class="il-sh2" filter="url(#vl-soft)" d="M112 212c30-6 70-6 100 0z"/>
+    <g class="il-mark">
+
+      <path d="M191 126C185.5 136 181.5 148 181 164" style="stroke-width:3.8"/>
+      <path d="M201 140.5C196.5 148 193.5 156 193 166" style="stroke-width:3"/>
+    </g>
+    <path class="il-sh" filter="url(#vl-soft)" d="M154 206V178C158 170 165 170 169 178V206z" style="opacity:.2"/>
+    <g id="vl-luna-hind-paw">
+      <path class="il-fur-pale" d="M152 204V199.5C156 196.6 160.5 195 165.5 195L184 196V204z"/>
+      <path class="il-sh2" filter="url(#vl-mist)" d="M165 193H186V205H171C170 200.5 168 196.5 165 193zM155 194h6.5c-1.5 3-1.5 7 0 10H155z"/>
+      <path class="il-crease" d="M163 198.8v4.2M167 198.6v4.4"/>
+    </g>
+    <g id="vl-luna-thigh" clip-path="url(#vl-sthigh-c)">
+      <use href="#vl-sthigh" class="il-fur"/>
+      <ellipse class="il-fur-lit" filter="url(#vl-soft)" cx="193" cy="171" rx="11" ry="9" style="opacity:.5"/>
+      <path class="il-sh2" filter="url(#vl-soft)" d="M160 208C176 199 200 199 216 208z"/>
+      <g class="il-mark">
+        <path d="M180.5 171.5c8-6 19-4.5 30 3" style="stroke-width:3"/>
+        <path d="M176.5 182.5c9.5-5.6 22-4.6 35 3"/>
+        <path d="M177.5 194c9-4.6 21-3.8 34 2.5" style="stroke-width:3"/>
+      </g>
+      <path class="il-crease" d="M172.5 204C168.5 198 166.3 191 166 184C165.2 170 174 160 187.5 157.5C198 155.6 206.5 163 209.5 176" style="stroke-width:3"/>
+    </g>
+    <g id="vl-luna-forelegs">
+      <path class="il-sh" d="M138.4 150C137.6 164 136.4 179 136 191.5L132 193.5V204H146V150z"/>
+      <use href="#vl-slegr" class="il-fur"/>
+      <g clip-path="url(#vl-slegl-c)">
+        <g class="il-mark" style="stroke-width:2.8;stroke-linecap:butt"><path d="M116 160.8Q127 166.6 138.5 160.8M116 172.8Q127 178.6 138.5 172.8"/></g>
+        <path class="il-fur-pale" d="M112 189.5Q127 195 140 190V206H112z"/>
+        <path class="il-sh2" filter="url(#vl-mist)" d="M112 188h8.5c-1.2 6-1.2 12 .5 18h-9z"/>
+      </g>
+      <g clip-path="url(#vl-slegr-c)">
+        <g class="il-mark" style="stroke-width:2.8;stroke-linecap:butt"><path d="M137.5 160.8Q149 166.6 160 160.8M137.5 172.8Q149 178.6 160 172.8"/></g>
+        <path class="il-fur-pale" d="M136 190Q149 195 162 190V206H136z"/>
+      </g>
+      <path class="il-crease" d="M124 198.5v4.5M130 198.5v4.5M146 198.5v4.5M152 198.5v4.5"/>
+    </g>
+    <g id="vl-luna-bib">
+      <path class="il-fur-pale" filter="url(#vl-mist)" d="M128 121c8 5 22 5 30 0 3 13-1 28-15 38-10-10-17-25-15-38z"/>
+      <path id="vl-luna-collar" d="M124 108C130 119 154 119.5 164 106" style="fill:none;stroke:var(--il-rust);stroke-width:2.2"/>
+      <ellipse class="il-sh" cx="139.5" cy="119.5" rx="22" ry="6.5" filter="url(#vl-mist)"/>
+    </g>
+    <path class="il-edge" d="M180 122.4C189.1 133.9 197.6 147.7 204.6 160.6L212 158L186 112z"/>
+  </g>
+</g>
+<g id="vl-luna-tag">
+  <circle cx="142.3" cy="118.9" r="1.6" style="fill:none;stroke:var(--il-teal-deep);stroke-width:1"/>
+  <circle class="il-teal" cx="142" cy="124" r="4.5"/>
+  <circle class="il-paper" cx="143.2" cy="122.8" r="1.2" style="opacity:.6"/>
+</g>
+
+<g id="vl-plaster" transform="rotate(-32 172 134)">
+  <rect class="il-sh" x="162" y="131.5" width="20" height="8" rx="4"/>
+  <rect class="il-peach" x="162.5" y="130" width="20" height="8" rx="4"/>
+  <rect class="il-paper" x="169" y="130" width="7" height="8"/>
+  <g class="il-shade" style="opacity:.4"><circle cx="165.6" cy="132.7" r=".7"/><circle cx="165.6" cy="135.3" r=".7"/><circle cx="179.4" cy="132.7" r=".7"/><circle cx="179.4" cy="135.3" r=".7"/></g>
+</g>
+
+<g id="vl-luna-head" transform="translate(-78 -74) rotate(3 220 162)">
+<defs>
+  <path id="vl-head" d="M192 152c4-11 14-17 28-17s25 6 29 17c2 5 3 9 3 13c.2 1.7 1.2 2.9 2.5 3.5q.9 .45 0 1c-1.2 .7 -3.1 .6 -3.5 1.5c-4 11-16 16-31 16s-26-5-30-15c-.4-.9 -2.3-.8 -3.5-1.5q-.9-.55 0-1c1.3-.6 2.3-1.8 2.5-3.5c0-5 1-9 3-14z"/>
+  <path id="vl-ear-l" d="M193 153C190 141 190.8 129.5 194.4 120.5Q195 119 196.46 119.65C204 123 212 130 217 138z"/>
+  <path id="vl-ear-r" d="M227 138C232 129 241 123 249.47 120.46Q251 120 251.31 121.57C253 130.1 252 142 249 153z"/>
+  <path id="vl-whisk" d="M210 175c-8-.5-16 1.5-24 5.5M210 177.5c-7 1.5-13 4.5-19 9.5M230 175c8-.5 16 1.5 25 5.5M230 177.5c7 1.5 13 4.5 20 9.5"/>
+  <clipPath id="vl-head-c"><use href="#vl-head"/></clipPath>
+</defs>
+<g id="vl-luna-ears">
+  <use href="#vl-ear-l" class="il-fur"/>
+  <path class="il-blush" d="M198 147c-2-8-1-15 1-21 5 3 10 7 13 12z"/>
+  <path class="il-sh" d="M198 147c-2-8-1-15 1-21 1 9 5 15 13 12z"/>
+  <use href="#vl-ear-r" class="il-fur"/>
+  <path class="il-blush" d="M233 139c4-6 9-10 15-12 1 7 0 14-2 21z"/>
+  <path class="il-edge" d="M251.31 121.57C253 130.1 252 142 249 153C250.3 142 251.2 130 251.31 121.57z"/>
+</g>
+<use href="#vl-whisk" class="il-whisk-o"/>
+<use href="#vl-head" class="il-fur"/>
+<g clip-path="url(#vl-head-c)">
+  <path class="il-fur-lit" filter="url(#vl-mist)" d="M222 134c16 0 27 8 30 20 1 5 1 10-1 15-8-16-18-28-33-34z" style="opacity:.9"/>
+  <path class="il-sh" filter="url(#vl-soft)" d="M180 150c4 22 18 40 44 43l-4 8h-46z"/>
+  <ellipse class="il-fur-pale" cx="220" cy="175" rx="14" ry="10"/>
+  <ellipse class="il-paper" cx="221" cy="180" rx="8" ry="5.5" style="opacity:.75"/>
+  <g class="il-mark" style="stroke-width:2.2;opacity:.7">
+    <path d="M214 137.5l-1.5 9M220 136v10M226 137.5l1.5 9M207.5 141l-3 6.5M232.5 141l3 6.5"/>
+    <path d="M198 161.5c-3 2-5.5 5-6.5 8.5M201 167c-3 2-4.5 4.5-5.5 7.5M242 161.5c3 2 5.5 5 6.5 8.5M239 167c3 2 4.5 4.5 5.5 7.5" style="stroke-width:1.7"/>
+  </g>
+  <path class="il-edge" d="M228.04 135.52C236.39 137.07 243.21 141.25 247.09 147.57C248 149 248.6 150.5 249 152c2 5 3 9 3 13C250.3 160.5 249.6 156.5 247.6 152.4C243.4 146.2 236.6 140.4 228.04 135.52z"/>
+</g>
+<path class="il-teal-mid" d="M199.5 158.5c2.5-4.5 10.5-5 13.5 0-3 3.8-10.5 4.2-13.5 0zM227 158.5c3-5 11-4.5 13.5 0-3 4.2-10.5 3.8-13.5 0z"/>
+<ellipse class="il-ink" cx="206.3" cy="158.2" rx="2" ry="3.3"/>
+<ellipse class="il-ink" cx="233.7" cy="158.2" rx="2" ry="3.3"/>
+<path class="il-line" d="M198.8 159c2.5-5.3 11.5-5.8 14.7-.3M226.5 158.7c3.2-5.5 12.2-5 14.7.3" style="stroke-width:1.4"/>
+<circle class="il-paper" cx="207.5" cy="156.6" r=".9"/>
+<circle class="il-paper" cx="234.9" cy="156.6" r=".9"/>
+<path class="il-nose" d="M216.5 168c2-1.4 5-1.4 7 0-.5 2.6-2 4-3.5 4s-3-1.4-3.5-4z"/>
+<path class="il-line" d="M220 172v2.5c-1 2.5-4 3-6 1.5M220 174.5c1 2.5 4 3 6 1.5" style="stroke-width:1"/>
+<use href="#vl-whisk" class="il-whisk" clip-path="url(#vl-head-c)"/>
+</g>
+</g>
+</g>
+</svg>
