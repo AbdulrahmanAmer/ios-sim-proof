@@ -58,7 +58,6 @@ const signingStep = (step) => async (c) => {
   await c.page.eval("(() => { const name = Object.keys(localStorage).find((key) => key.startsWith('aleef:clinic:agreement-registration:')); if (!name) return false; localStorage.setItem(name, JSON.stringify({ ...JSON.parse(localStorage.getItem(name)), reviewStep: " + step + " })); location.reload(); return true; })()");
   await c.sleep(3000);
 };
-const menu = async (c) => { await c.press(c.t("common.moreOptions")); };
 
 const launch = (settings, over = {}) => async (c) => {
   const answer = { required: true, allowed: false, active: true, can_manage: false, settings, ...over };
@@ -79,12 +78,12 @@ const doorSteps = (...steps) => async (c) => {
   }
 };
 const NEXT = ".dk-porch__page form button[type=submit]";
-const toClinic = [["click", ".dk-porch__page .sticky button"]];
+const toClinic = [["click", ".dk-porch__page .dk-keys--stays button"]];
 const toBranches = [...toClinic, ["type", "#draft-clinic", "Nile Paws Clinic"], ["type", "#draft-signer", "Sami Signer"], ["click", NEXT]];
 const toDiscounts = [...toBranches, ["type", "[id^=draft-branch-]", "Maadi"], ["click", NEXT]];
 const toSign = [...toDiscounts, ["type", ".dk-porch__page input[type=number]", "15"], ["click", NEXT]];
 const toFile = [...toSign, ["click", ".dk-porch__page section button"]];
-const toDetails = [...toFile, ["click", "#draft-consent"], ["click", ".dk-porch__page section .grid button.lz-key--p"]];
+const toDetails = [...toFile, ["click", "#draft-consent"], ["click", ".dk-porch__page button:has(svg[class*=file-check])"]];
 
 const KEPT = "aleef:clinic:unsigned-draft:v1:bbbbbbbb-0000-4000-8000-000000000008:answers";
 const HOURS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours: day === "Friday" ? "Closed" : "9:00 AM - 11:00 PM" }));
@@ -106,7 +105,7 @@ export const SCREENS = [
   ["S-A09", "account-suspended", { as: "suspended", path: "/account-suspended" }],
   ["S-A10", "select-clinic", { as: "twoClinics", path: "/select-clinic" }],
   ["S-A11", "not-found", { path: "/no-such-page" }],
-  ["S-A12", "app-shell-menu", { as: "owner", path: "/app/dashboard", then: menu }],
+  ["S-A12", "app-shell-menu", { as: "owner", path: "/app/dashboard" }],
   ["S-A13", "notifications", { as: "owner", path: "/app/notifications" }],
   ["S-A13", "notifications-clear-all-dialog", { as: "owner", path: "/app/notifications", then: tap("notifications.clearAll") }],
   ["S-A15", "checking-availability", { path: "/auth/signin", fault: { match: "aleef_prelaunch_status", delayMs: 30000 }, early: true }],
@@ -228,7 +227,7 @@ export const SCREENS = [
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],
   ["S-E03", "activity", { as: "owner", path: "/app/activity" }],
   ["S-E03", "activity-dark", { as: "owner", path: "/app/activity", before: dark }],
-  ["S-E03", "activity-detail", { as: "owner", path: "/app/activity", then: async (c) => { await c.page.click(".dk-deed"); } }],
+  ["S-E03", "activity-detail", { as: "owner", path: "/app/activity", then: async (c) => { await c.page.click(".dk-diary button"); } }],
   ["S-E03", "activity-clear", { as: "owner", path: "/app/activity", then: tap("activity.clear") }],
   ["S-E04", "staff", { as: "owner", path: "/app/staff" }],
   ["S-E04", "staff-row-menu", { as: "owner", path: "/app/staff", then: staffMenu }],
@@ -242,7 +241,7 @@ export const SCREENS = [
   ["S-B10", "settings-branches", { as: "owner", path: "/app/settings", then: async (c) => { await c.tap(c.t("settingsScreen.branches.title")); } }],
   ["S-E09", "accept-invitation", { as: "invited", path: "/get-started" }],
   ["S-E10", "support", { as: "owner", path: "/app/support" }],
-  ["S-E10", "support-new-ticket", { as: "owner", path: "/app/support", then: tap("support.write") }],
+  ["S-E10", "support-new-ticket", { as: "owner", path: "/app/support", then: async (c) => { if (!(await c.page.eval("!!document.body.innerText.includes(" + JSON.stringify(c.t("support.subject")) + ")"))) await c.tap(c.t("support.write")); } }],
   ["S-E10", "support-talk", { as: "owner", path: "/app/support", then: async (c) => { await c.page.click(".dk-question, .sp-ticket"); await c.sleep(1000); await c.type(c.t("support.reply"), c.lang === "ar" ? "لا يظهر زر الدعوة عند موظف الاستقبال." : "The front desk does not see the invite key."); await c.press(c.t("support.send")); await c.sleep(1500); } }],
 ];
 
