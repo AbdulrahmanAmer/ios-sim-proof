@@ -1,0 +1,25 @@
+{
+  "appId": "com.aleefapp.clinicsapp",
+  "appName": "Aleef Pal Clinic",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "Geolocation": {
+      "enableHighAccuracy": true
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "Camera": {}
+  }
+}

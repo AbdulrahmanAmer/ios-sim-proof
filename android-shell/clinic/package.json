@@ -1,0 +1,22 @@
+{
+  "name": "aleef-clinic-android-proof-shell",
+  "version": "0.9.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.0",
+    "@capacitor/app-launcher": "8.0.1",
+    "@capacitor/browser": "8.0.3",
+    "@capacitor/camera": "8.2.0",
+    "@capacitor/cli": "8.4.1",
+    "@capacitor/core": "8.4.3",
+    "@capacitor/geolocation": "8.2.0",
+    "@capacitor/push-notifications": "8.1.1",
+    "@capacitor/android": "8.4.3"
+  },
+  "overrides": {
+    "tar": "8.0.5"
+  }
+}

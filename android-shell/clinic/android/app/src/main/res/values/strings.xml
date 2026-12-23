@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aleef Pal Clinic</string>
+    <string name="title_activity_main">Aleef Pal Clinic</string>
+    <string name="package_name">com.aleefapp.clinicsapp</string>
+    <string name="custom_url_scheme">com.aleefapp.clinicsapp</string>
+</resources>
