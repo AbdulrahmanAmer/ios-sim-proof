@@ -355,5 +355,6 @@
   if (openedUnseen) tellStarted();
   frames(2, function () { hideSplash(function () { frames(2, begin); }); });
 
+  doc.documentElement.classList.add("boot-film");
   window.aleefBoot = api;
 })();

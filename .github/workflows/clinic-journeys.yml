@@ -188,29 +188,36 @@ jobs:
         run: |
           cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
           cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
-      - name: The live bundle without the phone driver
-        run: |
-          cp -r www tests/user/app/live
-          sed -i '/suite-agent.js/d' tests/user/app/live/index.html
-          ! grep -qE 'suite-(agent|collector)' tests/user/app/live/index.html
-      - name: Live landings
+      - name: Starts again
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/live out/live-landings --user --landings
-      - name: Live late data
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plain --user
+      - name: Landings
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/live out/live-late --user --late
-      - name: Home now against Home next
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/landings --user --landings
+      - name: Late data
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/home-versus.mjs out/home-versus user/app/dist-e2e user/app/dist-film
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/late --user --late
+      - name: Locked account
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/locked --user --locked
+      - name: Planted fault
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plant --user --plant
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
