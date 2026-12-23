@@ -15,6 +15,7 @@ export const k01 = clinicFlow({
       await c.signedOut("if (!sessionStorage.getItem('clean-" + role + "')) { localStorage.clear(); localStorage.setItem('i18nextLng', '" + c.lang + "'); localStorage.setItem('permissions_asked', 'true'); sessionStorage.setItem('clean-" + role + "', '1'); }");
       if (c.lang !== "en") { const session = await c.api.switchTo(role); await c.api.send("/rest/v1/profiles?id=eq." + session.user.id, { method: "PATCH", body: { language: c.lang } }); }
       c.need("s1-" + role, await c.signInForm(EMAILS[role]), "");
+      if (c.lang !== "en") { const session = (await c.api.send("/__dev/session", { method: "GET" })).body; await c.api.send("/rest/v1/profiles?id=eq." + session.user.id, { method: "PATCH", body: { language: c.lang } }); await c.open("/app/dashboard"); }
       c.check("s2-" + role, await c.waitText(PETS.mishmish.name, 10000), "");
       if (role === "recep") await c.plant();
       await c.open("/app/staff");

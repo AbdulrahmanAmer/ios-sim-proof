@@ -30,15 +30,15 @@ export const k04 = clinicFlow({
     await c.act("visitCare.save_record");
     c.need("s2", await c.sleepUntil(async () => (await c.calls("add_pet_medical_record")).length === 1), "");
     await c.sleep(1200);
-    await c.inDialog("visitCare.next");
+    await c.act("visitCare.next");
     await c.act("visitCare.follow_up_yes");
     await chooseTime(c, "1week");
     await c.act("visitCare.follow_up_book");
     c.check("s3", await c.sleepUntil(async () => (await c.calls("create_clinic_appointment")).length === 1, 8000), "");
     await c.sleep(1500);
-    await c.inDialog("visitCare.back");
+    await c.act("visitCare.back");
     await c.sleep(800);
-    await c.inDialog("visitCare.next").catch(() => {});
+    await c.act("visitCare.next").catch(() => {});
     await c.sleep(1500);
     const calls = await c.calls("create_clinic_appointment");
     c.check("s4", calls.length === 1, "");

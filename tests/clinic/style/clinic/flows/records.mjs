@@ -20,7 +20,7 @@ export const k10 = clinicFlow({
   async run(c) {
     await openVisit(c, PETS.mishmish);
     await c.open("/app/pets/" + PETS.mishmish.id + "?tab=medical");
-    await c.act("visitCare.add_record");
+    await c.sleep(2000);
     await c.type(c.t("visitCare.diagnosis"), MARK);
     await c.act("visitCare.save_record");
     c.need("s1", await c.sleepUntil(async () => (await c.calls("add_pet_medical_record")).length === 1), "");
