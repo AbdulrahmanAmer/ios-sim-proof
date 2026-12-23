@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       only:
-        description: "signup = the sign-up lanes alone; empty = all"
+        description: "signup or flows = those lanes alone; empty = all"
         required: false
         default: ""
         type: string
@@ -22,14 +22,14 @@ concurrency:
 
 jobs:
   suite:
-    if: ${{ inputs.only == '' }}
+    if: ${{ inputs.only == '' || inputs.only == 'flows' }}
     name: ${{ matrix.tier }} ${{ matrix.lang }} ${{ matrix.width }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        tier: [routes, flows]
+        tier: ${{ fromJSON(inputs.only == 'flows' && '["flows"]' || '["routes","flows"]') }}
         lang: [en, ar]
         width: [390, 1440]
     env:
@@ -105,6 +105,7 @@ jobs:
           retention-days: 14
 
   signup:
+    if: ${{ inputs.only == '' || inputs.only == 'signup' }}
     name: sign-up to the end ${{ matrix.lang }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

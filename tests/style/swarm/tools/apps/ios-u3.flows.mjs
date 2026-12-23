@@ -221,6 +221,8 @@ const lateHours = {
       const hours = process.env.S2_MUTATE?.includes("N8=closes-early") ? "9:00 AM - 5:00 PM" : opening.hours;
       await c.patch("clinics?id=eq." + CLINIC, { working_hours: everyDay(hours) });
       await c.clearCalls();
+      await c.page.goto("about:blank");
+      await c.page.send("Storage.clearDataForOrigin", { origin: c.site, storageTypes: "indexeddb,service_workers,cache_storage" });
       await c.open("/owner/network/" + CLINIC);
       await c.waitText(c.t("book_appointment"));
       await c.tap(c.t("book_appointment"));

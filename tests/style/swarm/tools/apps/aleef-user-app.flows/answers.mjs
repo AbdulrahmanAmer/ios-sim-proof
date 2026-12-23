@@ -121,7 +121,7 @@ export const bookAppointment = async (call) => {
   const a = call.json;
   const held = await rest(call, "appointments?clinic_id=eq." + encodeURIComponent(a.p_clinic_id) + "&appointment_date=eq." + a.p_appointment_date);
   if (held.some((r) => slotOf(r.appointment_time) === slotOf(a.p_appointment_time) && !["cancelled", "rejected"].includes(r.status))) {
-    return { status: 400, body: { code: "P0001", message: "APPT_CONFLICT", details: null, hint: null } };
+    return { status: 409, body: { code: "23505", message: 'duplicate key value violates unique constraint "idx_unique_active_appointment_slot"', details: null, hint: null } };
   }
   const [pet] = await rest(call, "pets?id=eq." + encodeURIComponent(a.p_pet_id));
   const [clinic] = await rest(call, "clinics?id=eq." + encodeURIComponent(a.p_clinic_id));
