@@ -9,7 +9,7 @@ const imp = (f) => import(pathToFileURL(path.join(TOOLS, "suite", f)).href);
 const { launch } = await imp("drivers/cdp.mjs");
 const { startUpstream, startFaultProxy, startStatic } = await imp("fake.mjs");
 const { sessionFor, setProfileLanguage, seedScript, signedOutScript } = await imp("login.mjs");
-const { makeGate } = await import("../../android/outputs/android-gate.mjs");
+const { makeGate } = await import("./gate.mjs");
 const { journeys } = await import("./journeys.mjs");
 
 const argv = process.argv.slice(2);

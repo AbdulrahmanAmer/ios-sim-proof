@@ -504,8 +504,8 @@ export function journeys(h) {
       await tap(byCss("a[href='/auth/forgot-password']"), "Forgot"); await until("/auth/forgot-password");
       await h.type(byCss("#email"), email, "email"); await tap(submit, "Send Reset Link"); await h.sleep(2000);
       const letter = (await letters()).filter((m) => m.kind === "recovery").at(-1);
-      await check(id, "RESET-LINK-SENT", await says("reset_link_sent_success") && letter?.link.startsWith("https://user.aleefpal.com/auth/update-password?code="), "link goes to " + letter?.link.replace(/code=.*/, "code=..."));
-      await h.page().goto(letter.link.replace("https://user.aleefpal.com", h.origin())); await h.sleep(1500); await settle();
+      await check(id, "RESET-LINK-SENT", await says("reset_link_sent_success") && letter?.link.startsWith("http://127.0.0.1:9100/auth/update-password?code="), "link goes to " + letter?.link.replace(/code=.*/, "code=..."));
+      await h.page().goto(letter.link.replace("http://127.0.0.1:9100", h.origin())); await h.sleep(1500); await settle();
       const open = await h.look(byCss("#newPassword"));
       await h.type(byCss("#newPassword"), second, "new password"); await h.type(byCss("#confirmNewPassword"), second, "new password again");
       await tap(submit, "Reset Password"); await h.sleep(1200);

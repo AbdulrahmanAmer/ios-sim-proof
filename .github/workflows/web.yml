@@ -7,16 +7,22 @@ on:
         description: "Short sha of the app commit this bundle was built from (checked against www/BUILD-SHA)"
         required: true
         type: string
+      only:
+        description: "signup = the sign-up lanes alone; empty = all"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: web-proof
+  group: web-proof${{ inputs.only }}
   cancel-in-progress: false
 
 jobs:
   suite:
+    if: ${{ inputs.only == '' }}
     name: ${{ matrix.tier }} ${{ matrix.lang }} ${{ matrix.width }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -144,6 +150,7 @@ jobs:
           retention-days: 14
 
   message:
+    if: ${{ inputs.only == '' }}
     name: message at 1024 and 1440
     runs-on: ubuntu-latest
     timeout-minutes: 15
