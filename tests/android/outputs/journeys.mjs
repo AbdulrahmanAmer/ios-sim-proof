@@ -581,7 +581,8 @@ export function journeys(h) {
         await onProfile(row.id);
         const v = await look();
         const why = await h.page().eval("(async () => { const imgs = [...document.querySelectorAll('.ds-petcut, .ds-petpocket img')].map((x) => x.className + ':' + (x.naturalWidth ?? '')); return JSON.stringify({ said: window.__why, shown: imgs.slice(0, 6) }); })()");
-        const picture = row.picture_url ? await fetch(h.proxyOrigin() + new URL(row.picture_url).pathname, { headers: { authorization: "Bearer " + session.access_token }, signal: AbortSignal.timeout(8000) }).then(async (r) => r.status + " " + r.headers.get("content-type") + " " + (await r.arrayBuffer()).byteLength).catch((e) => e.message) : "no picture_url";
+        const picture = row.picture_url ? await fetch(h.proxyOrigin() + new URL(row.picture_url, h.proxyOrigin()).pathname, { headers: { authorization: "Bearer " + session.access_token }, signal: AbortSignal.timeout(8000) }).then(async (r) => r.status + " " + r.headers.get("content-type") + " " + (await r.arrayBuffer()).byteLength).catch((e) => e.message) : "no picture_url";
+        console.log("RAW " + String(row.picture_url).replace(/[0-9a-f-]{36}/g, "ID"));
         console.log("WHY " + name + " picture " + (row.picture_url || "none").replace(/[0-9a-f-]{36}/g, "ID") + " -> " + picture + " | " + why);
         await check(id, name + "-PHOTO-KEPT", row && !v.cut && v.framed, "cut " + v.cut + ", framed " + v.framed + "; " + bytes());
         if (name === "SERVICE-SLOW") { await h.sleep(46000); h.gate.mode = { ...h.gate.mode, delay: 0 }; await h.reopen(); await onProfile(row.id); await check(id, "SLOW-CUT-NEXT-VISIT", await cutShown(), "no progress or cancel control exists in the app"); }
