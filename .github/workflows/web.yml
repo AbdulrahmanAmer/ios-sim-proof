@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       only:
-        description: "signup, flows, planted, start or unread = those lanes alone; empty = all but start and unread"
+        description: "signup, flows, planted, message, start or unread = those lanes alone; empty = all but start and unread"
         required: false
         default: ""
         type: string
@@ -283,7 +283,7 @@ jobs:
           retention-days: 14
 
   message:
-    if: ${{ inputs.only == '' }}
+    if: ${{ inputs.only == '' || inputs.only == 'message' }}
     name: message at 1024 and 1440
     runs-on: ubuntu-latest
     timeout-minutes: 15

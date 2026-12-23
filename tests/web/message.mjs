@@ -25,6 +25,9 @@ try {
     await page.init("try { localStorage.setItem(" + JSON.stringify(suite.langKey) + ", " + JSON.stringify(lang) + "); } catch (e) {}");
     await page.goto(site.origin + "/owner/profile/edit");
     await page.settle(20000, 800, null);
+    const under = await page.eval("(() => { const b = document.querySelector('form button[type=submit]'); if (!b) return 'no button'; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) ? 'the button' : e.closest('#boot') ? 'the start film' : e.outerHTML.slice(0, 80); })()");
+    console.log(lang, width, "a click after settle alone would hit: " + under);
+    await page.settle(20000, 800, suite.ready);
     await page.click("form button[type=submit]");
     await page.waitFor("!!document.querySelector('[data-sonner-toast]')", 10000).catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 900));
