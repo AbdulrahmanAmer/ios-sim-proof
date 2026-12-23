@@ -1,1 +1,0 @@
-import{j as s,a2 as c}from"./index-Do5Lykwm.js";const n=({title:r,end:a,ground:e=!0,children:t})=>s.jsxs("section",{className:c("dk-part",e&&"dk-card"),children:[s.jsxs("header",{children:[s.jsx("h2",{children:r}),a]}),t]});export{n as P};

@@ -1,1 +1,0 @@
-import{j as s,aY as e,a2 as r}from"./index-Do5Lykwm.js";const m=({icon:a,tone:n="mint",small:i=!1,className:c})=>s.jsx("span",{className:r("ck-sign",`ck-sign--${n}`,i&&"ck-sign--s",c),"aria-hidden":"true",children:s.jsx(e,{icon:a})});export{m as S};

@@ -1,0 +1,1 @@
+import{j as s}from"./main-BlW7BJEc.js";const c=({title:r,sub:e,children:n})=>s.jsxs("section",{className:"dk-dayof",children:[s.jsxs("header",{children:[s.jsx("h2",{children:r}),e?s.jsx("p",{children:e}):null]}),n]});export{c as D};
