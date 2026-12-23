@@ -568,7 +568,7 @@ export function journeys(h) {
         await h.reopen(); await nav("/owner"); await nav("/owner/pets"); await settle();
         const cut = await cutShown();
         const recorded = h.gate.seen.some((x) => x.what.startsWith("record "));
-        await check(id, "CUT-" + name, cut && recorded, "after a reload: cut on screen " + cut + ", cut recorded in the backend " + recorded + "; " + Math.round((Date.now() - t0) / 1000) + " s; " + bytes());
+        await check(id, "CUT-" + name, cut && recorded, "app says " + await h.page().eval("JSON.stringify((window.__cut || []).slice(-3))") + "; after a reload: cut on screen " + cut + ", cut recorded in the backend " + recorded + "; " + Math.round((Date.now() - t0) / 1000) + " s; " + bytes());
       }
       let n = 0;
       for (const [name, mode] of [["SERVICE-ERROR", { status: 500, delay: 0 }], ["SERVICE-SLOW", { status: 0, delay: 45000 }], ["NO-ANIMAL", { status: 0, delay: 0 }]]) {

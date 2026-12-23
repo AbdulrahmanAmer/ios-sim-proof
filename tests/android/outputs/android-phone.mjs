@@ -510,7 +510,7 @@ async function type(finder, text, what) {
 }
 
 const sizeOf = (file) => spawnSync("python3", ["-I", "-c", "from PIL import Image\nimport sys\nprint('%dx%d' % Image.open(sys.argv[1]).size)", file], { encoding: "utf8", timeout: 30000 }).stdout.trim();
-async function phonePickPhoto(openFinder, file) {
+async function phonePickPhoto(openFinder, file, again = false) {
   const ext = file.split(".").pop(), local = path.join(out, "aleef-test." + ext), name = testDir + "/aleef-test-" + Date.now() + "." + ext;
   fs.copyFileSync(file, local); fs.utimesSync(local, new Date(), new Date());
   sh("rm -rf " + testDir + "; content delete --uri content://media/external/images/media --where \"_data LIKE '%/Pictures/aleef-test/%'\"; mkdir -p " + testDir);
@@ -532,7 +532,8 @@ async function phonePickPhoto(openFinder, file) {
   if (add) tap(add);
   await sleep(4000);
   if (focusKind() === "picker") back();
-  await pageNow.waitFor("[...document.querySelectorAll('[role=dialog] img')].some((i) => i.naturalWidth > 0) || [...document.querySelectorAll('img')].some((i) => i.src.startsWith('blob:'))", 30000).catch(() => null);
+  const arrived = await pageNow.waitFor("[...document.querySelectorAll('[role=dialog] img')].some((i) => i.naturalWidth > 0) || [...document.querySelectorAll('img')].some((i) => i.src.startsWith('blob:'))", 20000).then(() => true, () => false);
+  if (!arrived && !again && focusKind() === "app") return phonePickPhoto(openFinder, file, true);
   const sizes = await pageNow.eval("JSON.stringify([...document.querySelectorAll('[role=dialog] img')].map((i) => i.naturalWidth + 'x' + i.naturalHeight))").then(JSON.parse);
   const blobs = await pageNow.eval("JSON.stringify([...document.querySelectorAll('img')].filter((i) => i.src.startsWith('blob:') && i.closest('form')).map((i) => i.naturalWidth + 'x' + i.naturalHeight))").then(JSON.parse);
   if (!sizes.length && blobs.length && !blobs.includes(sizeOf(local))) throw new Error("a picture of another size is attached; stopped before any screenshot or send");
