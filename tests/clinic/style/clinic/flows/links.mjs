@@ -47,6 +47,11 @@ const watchReferers = (page) => {
   return sent;
 };
 
+const CULPRITS = () => {
+  const out = (node) => { const box = node.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1; };
+  return [...document.querySelectorAll("body *")].filter((node) => node.getBoundingClientRect().width && out(node) && !(node.parentElement && out(node.parentElement))).slice(0, 8)
+    .map((node) => { const box = node.getBoundingClientRect(); return [node.tagName.toLowerCase(), String(node.getAttribute("class") || "").slice(0, 80), Math.round(box.left), Math.round(box.right), node.textContent.trim().slice(0, 40)]; });
+};
 const closing = [], results = [];
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 fs.mkdirSync(OUT, { recursive: true });
@@ -81,7 +86,7 @@ try {
           await page.settle(8000, 900, null);
           const seen = await page.eval("(() => { const buttons = [...document.querySelectorAll('button')].filter((one) => ['English', '\\u0627\\u0644\\u0639\\u0631\\u0628\\u064a\\u0629'].includes(one.textContent.trim()) && one.closest('[role=dialog]')); return { inside: buttons.filter((one) => { const box = one.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && box.height >= 44; }).length, asked: buttons.length, sideways: document.documentElement.scrollWidth - innerWidth, dark: document.documentElement.classList.contains('dark') }; })()");
           Object.assign(result, seen);
-          if (seen.sideways > 1) result.culprits = await page.eval("[...document.querySelectorAll('body *')].filter((one) => { const box = one.getBoundingClientRect(); return box.width && (box.right > innerWidth + 1 || box.left < -1) && !(one.parentElement && (() => { const up = one.parentElement.getBoundingClientRect(); return up.right > innerWidth + 1 || up.left < -1; })()); }).slice(0, 6).map((one) => { const box = one.getBoundingClientRect(); return one.tagName.toLowerCase() + '.' + String(one.className.baseVal ?? one.className).trim().replace(/\\s+/g, '.').slice(0, 60) + ' ' + Math.round(box.left) + '..' + Math.round(box.right) + ' \'' + one.textContent.trim().slice(0, 40) + '\''; })");
+          if (seen.sideways > 1) result.culprits = await page.eval(`(${CULPRITS})()`);
           if (seen.asked !== 2) result.faults.push("the language window has " + seen.asked + " language buttons");
           else if (seen.inside !== 2) result.faults.push("a language button is cut off or under 44 px");
           if (seen.sideways > 1) result.faults.push("the page scrolls sideways by " + seen.sideways + " px");
