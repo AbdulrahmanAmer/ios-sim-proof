@@ -48,6 +48,13 @@ const busyDesk = async (c) => {
   await c.seed("_followUps", [back("bz8", PETS.luna, { status: "cancelled", cancellation_source: "owner_declined", owner_confirmation_status: "declined", owner_decline_reason: "We travel that week", cancelled_at: yesterday + "T10:00:00Z" }), back("bz9", PETS.rex, { status: "cancelled", cancellation_source: "clinic", cancellation_reason: "The vet is away", cancelled_at: yesterday + "T10:00:00Z" })]);
 };
 const todayBecomes = (change) => async (c) => { const [today] = cairo(0); await c.patch(`_appts?appointment_date=eq.${today}`, change); };
+const slowDay = (day) => async (c) => {
+  if (day) await day(c);
+  await c.page.goto(c.origin + "/app/dashboard");
+  await c.page.settle(20000, 800, null);
+  await c.api.send("/__dev/fault", { body: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 } });
+};
+const contactLater = async (c) => { await c.patch("_pets?id=eq." + PETS.mishmish.id, { contact_after_check_in: true }); };
 const dark = async (c) => { await c.page.init("try { localStorage.setItem('theme', 'dark'); } catch (e) {}"); };
 const narrow = async (c) => { if (c.width < 600) await c.page.viewport(320, 1400); };
 const deskMenu = async (c) => { await c.press(c.t("desk.act.change")); };
@@ -231,6 +238,13 @@ export const SCREENS = [
   ["S-E02", "dashboard-vaccines", { as: "owner", path: "/app/dashboard", before: dueVaccines }],
   ["S-E02", "dashboard-day-over", { as: "owner", path: "/app/dashboard", before: todayBecomes({ status: "completed" }) }],
   ["S-E02", "dashboard-day-free", { as: "owner", path: "/app/dashboard", before: todayBecomes({ status: "cancelled" }) }],
+  ["S-E02", "loading-free-day", { as: "owner", path: "/app/dashboard", before: slowDay(todayBecomes({ status: "cancelled" })), early: true }],
+  ["S-E02", "loading-free-day-dark", { as: "owner", path: "/app/dashboard", before: async (c) => { await dark(c); await slowDay(todayBecomes({ status: "cancelled" }))(c); }, early: true }],
+  ["S-E02", "loading-busy-day", { as: "owner", path: "/app/dashboard", before: slowDay(busyDesk), early: true }],
+  ["S-E02", "loading-busy-day-dark", { as: "owner", path: "/app/dashboard", before: async (c) => { await dark(c); await slowDay(busyDesk)(c); }, early: true }],
+  ["S-D02", "pet-pages-closed", { as: "owner", path: "/app/pets/" + PETS.luna.id, fault: { match: "rpc/get_pet_", status: 403, times: 99 }, wait: 4000 }],
+  ["S-D01", "scan-found-contact-after-check-in", { as: "owner", path: "/app/scan", before: contactLater, then: lookUp(PETS.mishmish.code) }],
+  ["S-C01", "appointments-return-visits", { as: "owner", path: "/app/appointments?tab=follow-ups", before: busyDesk }],
   ["S-E02", "dashboard-only-late", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-two-at-once", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "23:30:00" }) }],
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],

@@ -64,6 +64,7 @@ try {
       const official = { page, lang, width, origin: site.origin, proxy: proxy.origin, signOut: async () => {} };
       const c = makeContext({ official, supabaseUrl: proxy.origin, root: "", locale: words, recordCheck: () => {}, generic: async () => {}, applyMutation: async () => {} });
       c.api = api;
+      c.origin = site.origin;
       c.named = async (label) => {
         await page.waitFor("(() => { document.querySelectorAll('[data-shot]').forEach((e) => e.removeAttribute('data-shot')); const hit = [...document.querySelectorAll('input, textarea, button, [role=combobox]')].find((e) => e.getClientRects().length && [e.getAttribute('aria-label'), e.getAttribute('placeholder'), ...[...(e.labels || [])].map((l) => l.innerText)].some((n) => (n || '').trim().startsWith(" + JSON.stringify(label) + "))); hit?.setAttribute('data-shot', '1'); return !!hit; })()", 8000);
         return "[data-shot]";

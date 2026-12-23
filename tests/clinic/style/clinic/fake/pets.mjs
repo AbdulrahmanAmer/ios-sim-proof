@@ -38,7 +38,7 @@ const petCard = (ctx, clinicId, pet) => {
   return {
     success: true, pet_registered: true, membership_status: member ? 'active' : 'inactive', subscription_active: member,
     pet: { id: pet.id, name: pet.name, species: pet.species, breed: pet.breed, breed_type: pet.breed_type ?? 'unknown', age: pet.age, date_of_birth: pet.date_of_birth, weight: pet.weight, color: pet.color, picture_url: pet.image_url, status: pet.status, gender: pet.gender, owner_name: pet.owner_name ?? 'Unknown', medical_history: null, vaccination_records: null },
-    owner: { id: pet.owner_id, full_name: pet.owner_name ?? 'Unknown', email: pet.owner_email, phone: pet.owner_phone },
+    owner: { id: pet.owner_id, full_name: pet.owner_name ?? 'Unknown', email: pet.owner_email, phone: pet.contact_after_check_in ? null : pet.owner_phone, contact_after_check_in: Boolean(pet.contact_after_check_in) },
     membership: member ? { plan_name: 'Dummy plan', status: 'active', expiry_date: null, auto_renew: false } : null,
     today_appointment: todayAppointment(ctx, clinicId, pet.id),
     message: member ? 'Pet is registered with an active membership.' : 'Pet is registered. Membership is inactive; standard clinic pricing applies.',
