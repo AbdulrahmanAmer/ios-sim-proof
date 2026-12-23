@@ -35,10 +35,14 @@ const SECRETS = [offer, signature, offerCode, signingCode];
 const only = process.argv.includes("--shots"), MAP = process.argv.includes("--map");
 const refererOf = (headers) => headers?.Referer ?? headers?.referer;
 const watchReferers = (page) => {
-  const sent = [];
+  const sent = [], byId = new Map();
+  const of = (id) => {
+    if (!byId.has(id)) { const one = { url: "", referer: undefined }; byId.set(id, one); sent.push(one); }
+    return byId.get(id);
+  };
   page.on(({ method, params }) => {
-    if (method === "Network.requestWillBeSent") sent.push({ url: params.request.url, referer: refererOf(params.request.headers) });
-    if (method === "Network.requestWillBeSentExtraInfo" && refererOf(params.headers)) sent.push({ url: "", referer: refererOf(params.headers) });
+    if (method === "Network.requestWillBeSent") Object.assign(of(params.requestId), { url: params.request.url }, refererOf(params.request.headers) ? { referer: refererOf(params.request.headers) } : {});
+    if (method === "Network.requestWillBeSentExtraInfo" && refererOf(params.headers)) of(params.requestId).referer = refererOf(params.headers);
   });
   return sent;
 };
@@ -132,11 +136,10 @@ try {
         const tiles = sent.filter(({ url }) => url.includes("tile.openstreetmap.org"));
         result.tiles = tiles.length;
         result.loaded = await page.eval("[...document.querySelectorAll('img.leaflet-tile')].filter((tile) => tile.naturalWidth > 0).length");
-        result.tileReferers = [...new Set(sent.filter(({ referer }) => referer).map(({ referer }) => referer.replace(site.origin, "<site>")))];
-        const outsideReferers = tiles.map(({ referer }) => referer).filter(Boolean);
+        result.tileReferers = [...new Set(tiles.map(({ referer }) => (referer ?? "none").replace(site.origin, "<site>")))];
         if (!tiles.length) result.faults.push("no map tile was asked for");
         else if (!result.loaded) result.faults.push("no map tile loaded");
-        if (outsideReferers.some((referer) => referer !== site.origin + "/")) result.faults.push("a tile was asked with more than the site as referer");
+        if (tiles.some(({ referer }) => referer !== site.origin + "/")) result.faults.push("a tile was not asked with the site alone as referer");
         if (SECRETS.some((secret) => sent.some(({ referer, url }) => referer?.includes(secret) || url.split("#")[0].includes(secret)))) result.faults.push("the code left the browser");
         await page.screenshot(path.join(OUT, "map_" + size[0] + ".png"));
       } catch (error) {
