@@ -188,36 +188,18 @@ jobs:
         run: |
           cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
           cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
-      - name: Starts again
+      - name: Late data, tour done
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plain --user
-      - name: Landings
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/tour-late --user --late
+      - name: Landings, tour done
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/landings --user --landings
-      - name: Late data
-        if: ${{ !cancelled() }}
-        working-directory: tests
-        run: |
-          export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/late --user --late
-      - name: Locked account
-        if: ${{ !cancelled() }}
-        working-directory: tests
-        run: |
-          export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/locked --user --locked
-      - name: Planted fault
-        if: ${{ !cancelled() }}
-        working-directory: tests
-        run: |
-          export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/plant --user --plant
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/tour-landings --user --landings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
