@@ -37,6 +37,9 @@ export function holdPressesForFilm(page, { ms = 15000, log = console.log } = {})
       log("       waited for the start film before a press");
       try { await page.waitFor("!document.getElementById('boot')", ms); } catch { throw new FlowAbort("the start film did not end, so nothing under it can be pressed"); }
     }
+    const rest = await page.eval("(async () => { const e = document.querySelector(" + JSON.stringify(css) + "); if (!e) return null; e.scrollIntoView({ block: 'center' }); let last = '', same = 0, moved = 0; for (let n = 0; n < 120 && same < 2; n++) { await new Promise(requestAnimationFrame); const r = e.getBoundingClientRect(); const now = [r.x, r.y, r.width, r.height].join(); if (now === last) same++; else { same = 0; if (last) moved++; } last = now; } return { still: same >= 2, moved }; })()");
+    if (rest && !rest.still) throw new FlowAbort(css + " did not stop moving, so it was not pressed");
+    if (rest?.moved) log("       waited for " + css + " to stop moving");
     await page.eval("(() => { const meant = document.querySelector(" + JSON.stringify(css) + "); window.__press = 'no pointerdown'; addEventListener('pointerdown', (e) => { window.__press = meant?.contains(e.target) ? 'hit' : 'landed on ' + e.target.tagName + '.' + String(e.target.className).slice(0, 40); }, { capture: true, once: true }); })()");
     await press.call(page, css);
     const landed = await page.eval("window.__press");

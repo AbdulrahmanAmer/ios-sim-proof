@@ -1,1 +1,0 @@
-function r(e,o){var n;const t=[e.code,e.message,e.details,e.hint].filter(Boolean).join(" ").toLowerCase();return((n=o.find(([l])=>t.includes(l.toLowerCase())))==null?void 0:n[1])??null}export{r as m};

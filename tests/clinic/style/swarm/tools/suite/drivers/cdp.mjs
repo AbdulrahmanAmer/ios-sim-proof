@@ -83,7 +83,7 @@ export async function launch({ port, profileDir, width = 390, height = 844, exe,
   const bin = exe ?? EDGE.find((p) => fs.existsSync(p)); if (!bin) throw new Error("cdp: Edge not found");
   const taken = listeners(port); if (taken.length) throw new Error("cdp: EADDRINUSE port " + port + " belongs to process " + taken.join(", "));
   fs.mkdirSync(profileDir, { recursive: true });
-  const child = spawn(bin, ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profileDir, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--window-size=" + width + "," + height,
+  const child = spawn(bin, ["--headless=new", "--mute-audio", "--remote-debugging-port=" + port, "--user-data-dir=" + profileDir, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--window-size=" + width + "," + height,
     ...(outside ? [] : ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost"]), "about:blank"], { stdio: "ignore", windowsHide: true });
   const http = "http://127.0.0.1:" + port;
   const until = Date.now() + 20000;

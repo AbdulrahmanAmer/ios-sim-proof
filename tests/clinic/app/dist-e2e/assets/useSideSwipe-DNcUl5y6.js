@@ -1,6 +1,0 @@
-import{c as m,j as u,ak as k,aq as f}from"./main-BlW7BJEc.js";import{b as i}from"./vendor-maps-DEzC3ki3.js";/**
- * @license lucide-react v0.462.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */const L=m("ListChecks",[["path",{d:"m3 17 2 2 4-4",key:"1jhpwq"}],["path",{d:"m3 7 2 2 4-4",key:"1obspn"}],["path",{d:"M13 6h8",key:"15sg57"}],["path",{d:"M13 12h8",key:"h98zly"}],["path",{d:"M13 18h8",key:"oe0vm4"}]]),y=({words:n,close:o,onClose:r,children:t})=>u.jsxs("div",{className:"dk-bulk",role:"toolbar",children:[u.jsx("b",{className:"ck-num","aria-live":"polite",children:n}),t,u.jsx(k,{label:o,icon:f,onClick:r})]}),b=60,v=2;function j(n){const o=i.useRef(null),r=i.useRef(n);return r.current=n,i.useEffect(()=>{const t=o.current;if(!t)return;let e=null;const l=s=>{s.stopPropagation(),e=s.touches.length===1?s.touches[0]:null},h=s=>{const a=s.changedTouches[0];if(!e||!a)return;const c=a.clientX-e.clientX,d=a.clientY-e.clientY;if(e=null,Math.abs(c)<b||Math.abs(c)<v*Math.abs(d))return;const p=c<0!=(getComputedStyle(t).direction==="rtl");r.current(p?1:-1)};return t.addEventListener("touchstart",l,{passive:!0}),t.addEventListener("touchend",h,{passive:!0}),()=>{t.removeEventListener("touchstart",l),t.removeEventListener("touchend",h)}},[]),o}export{y as B,L,j as u};

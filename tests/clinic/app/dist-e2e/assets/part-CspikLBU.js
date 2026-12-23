@@ -1,0 +1,1 @@
+import{j as s,a4 as c}from"./main-BimPIn23.js";const n=({title:r,end:a,ground:e=!0,children:t})=>s.jsxs("section",{className:c("dk-part",e&&"dk-card"),children:[s.jsxs("header",{children:[s.jsx("h2",{children:r}),a]}),t]});export{n as P};

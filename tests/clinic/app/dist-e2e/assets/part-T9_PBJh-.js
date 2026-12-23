@@ -1,1 +1,0 @@
-import{j as s,$ as c}from"./main-BlW7BJEc.js";const n=({title:r,end:e,ground:a=!0,children:t})=>s.jsxs("section",{className:c("dk-part",a&&"dk-card"),children:[s.jsxs("header",{children:[s.jsx("h2",{children:r}),e]}),t]});export{n as P};
