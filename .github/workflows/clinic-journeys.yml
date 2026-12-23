@@ -437,3 +437,66 @@ jobs:
           path: tests/clinic/out/
           if-no-files-found: warn
           retention-days: 7
+
+  film-live:
+    name: film on live 0.9.2
+    if: ${{ inputs.what == 'filmlive' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Fonts for Arabic
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - name: The browser driver for this runner
+        working-directory: tests/clinic
+        run: |
+          cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
+      - name: The 8e3d5505 bundle from this repository's history
+        run: |
+          git fetch -q --depth 1 origin 2e8155d85195ec0c1c30b5b9b9bd8c26c836c59c
+          mkdir -p "$RUNNER_TEMP/live"
+          git archive FETCH_HEAD tests/clinic/app/dist-e2e tests/clinic/BUILD-SHA | tar -x -C "$RUNNER_TEMP/live"
+          test "$(tr -d '[:space:]' < "$RUNNER_TEMP/live/tests/clinic/BUILD-SHA")" = 8e3d5505
+      - name: The film starts again
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/film/again.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/film
+      - name: The landings
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/film/again.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/landings --landings
+      - name: The late day
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/film/again.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/late --late
+      - name: The old rules planted
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/film/again.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/film-planted --plant
+      - name: The landings with the old rules planted
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/film/again.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/landings-planted --landings --plant
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-filmlive-${{ inputs.sha }}
+          path: tests/clinic/out/
+          if-no-files-found: warn
+          retention-days: 7
