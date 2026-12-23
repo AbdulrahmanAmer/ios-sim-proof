@@ -1,0 +1,70 @@
+name: webkit
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the app commit this bundle was built from"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-${{ inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  webkit:
+    name: WebKit (not Safari) ${{ matrix.lang }} ${{ matrix.width }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: en, width: 390 }
+          - { lang: ar, width: 1440 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        run: |
+          set -eu
+          test -f www/index.html
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "${{ inputs.sha }}"
+
+      - name: Playwright 1.65.2, checked, with WebKit
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          core="$(npm pack playwright-core@1.65.2 --silent | tail -n 1)"
+          main="$(npm pack playwright@1.65.2 --silent | tail -n 1)"
+          check() { test "sha512-$(openssl dgst -sha512 -binary "$1" | base64 -w0)" = "$2"; }
+          check "$core" 'sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=='
+          check "$main" 'sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w=='
+          npm install --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund "./$core" "./$main"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps webkit
+
+      - name: All routes and flows in WebKit (not Safari)
+        timeout-minutes: 45
+        env:
+          SUITE_CUTOUT: "on"
+          PLAYWRIGHT_DIR: ${{ runner.temp }}/pw
+        run: node tests/webkit/run.mjs ${{ matrix.lang }} ${{ matrix.width }}
+
+      - name: Upload the proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: webkit-${{ inputs.sha }}-${{ matrix.lang }}-${{ matrix.width }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14

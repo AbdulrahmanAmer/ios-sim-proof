@@ -97,10 +97,6 @@
       "sha256": "3ed94239e925fb315c2c0937e545eb60920ff742062860be0d3a0c9d92595cdc"
     },
     {
-      "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/answers.mjs",
-      "sha256": "ebe09ec6cfa7ccf3ce33728aad999fb08e6bbf5b17c0ac0a03018303b28d5d1a"
-    },
-    {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f1-signup-refused.mjs",
       "sha256": "0c9c02b7f27264b314fab6c920ef9a48dfaf2608a1d6de6eb4666cd45ddcee77"
     },
@@ -115,10 +111,6 @@
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f5-vaccinations.mjs",
       "sha256": "272b23c684fc7c738fc2640916c1d9b667c2975fcd57ba393d7338e3caf73714"
-    },
-    {
-      "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f6-booking.mjs",
-      "sha256": "843b6d513d8cb2d4550d44bc780d44178894c46acae3b9f247d7b2fe65fb2243"
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f7-checkout.mjs",
@@ -321,24 +313,39 @@
       "sha256": "8c6534bfa201356f875e1b607771d5f54a878a31c5368859586ea9b24bb9a2a1"
     },
     {
-      "file": "tests/style/swarm/tools/apps/ios-u3.flows.mjs",
-      "sha256": "47c1849b4c94b8fb0e3e471aff67f9be9a82d59bc6b19dba8fbba7b4b44b5e0c"
-    },
-    {
       "file": "tests/ios-start.mjs",
       "sha256": "36e46376429d22b41c593bcf4c4acdc00fb73d83758acc93f78823d4048845b5"
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f3-add-pet.mjs",
       "sha256": "3642d5c2241667d154e9b0cbe7b3b447f5cd1a9db88f28b4d4573a322d340a62"
+    },
+    {
+      "file": "tests/style/swarm/tools/apps/aleef-user-app.suite.json",
+      "sha256": "5ce0451648c81494a77ec9b30587e65d6e24679c6fc2e6677118030c331b9cb6"
+    },
+    {
+      "file": "tests/style/swarm/tools/apps/ios-u3.flows.mjs",
+      "sha256": "e530ab95f906401e9c77673a9d6faacb39f811376fe11c2b231b559cda0e8268"
+    },
+    {
+      "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/answers.mjs",
+      "sha256": "1d13472571e63d5c6912d6eb94d06ec926302df5d80d96fe8c0cbbb34b75e87a"
+    },
+    {
+      "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f6-booking.mjs",
+      "sha256": "6c641311c5db9dc52b0dc8b27969c7f9fa4743758d6df16dfb917b2000425f9e"
+    },
+    {
+      "file": "tests/webkit/open.mjs",
+      "sha256": "0b412bda77ce080257ebf5cfab0e286326841078fc0a88b78b62b6a2aaf845a8"
+    },
+    {
+      "file": "tests/webkit/run.mjs",
+      "sha256": "eb2ae50ff0773a978e72a6b387bd86bc281a67e59507e1d0948baa99d2556d9b"
     }
   ],
   "generated": [
-    {
-      "file": "tests/style/swarm/tools/apps/aleef-user-app.suite.json",
-      "from": "style/swarm/tools/apps/aleef-user-app.suite.json",
-      "change": "fake.cmd paths made relative to the repo root, its answers with the cut-out service; the flows are ios-web.flows.mjs; the legal pages have Arabic headings"
-    },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.ios-location.suite.json",
       "from": "style/swarm/tools/apps/aleef-user-app.suite.json",

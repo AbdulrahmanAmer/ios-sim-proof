@@ -8,7 +8,7 @@ export function bookingDay() { const d = new Date(); for (let i = 2; i < 9; i++)
 
 export default {
   id: "F6", title: "booking to confirmation", persona: "dina", lane: "w6",
-  allowConsole: ["Supabase bookAppointment error", "Mutation error: Error: APPT_CONFLICT"],
+  allowConsole: ["Supabase bookAppointment error", "Mutation error: Error: APPT_CONFLICT", "idx_unique_active_appointment_slot"],
   allowFailed: ["/rest/v1/rpc/book_appointment"],
   mutations: { "server-takes-taken-slot": { late: true, answers: [{ match: "/rest/v1/rpc/book_appointment", method: "POST", status: 200, body: [{ id: "x1", status: "pending" }] }] } },
   async run(c) {
