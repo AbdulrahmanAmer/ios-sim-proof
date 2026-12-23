@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   journeys:
-    if: ${{ inputs.what != 'user' }}
+    if: ${{ !inputs.what }}
     name: ${{ matrix.lang }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -78,7 +78,7 @@ jobs:
           retention-days: 7
 
   film:
-    if: ${{ inputs.what != 'user' }}
+    if: ${{ !inputs.what }}
     name: film again
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -137,7 +137,7 @@ jobs:
           retention-days: 7
 
   versus:
-    if: ${{ inputs.what != 'user' }}
+    if: ${{ !inputs.what || inputs.what == 'tap' }}
     name: film versus
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -158,11 +158,12 @@ jobs:
         run: |
           cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
           cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
-      - name: Film now against film next
+      - name: The film of this build with a tap in the landing
+        if: ${{ !cancelled() }}
         working-directory: tests/clinic
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/versus.mjs app/dist-e2e out/versus style/clinic/film/boot-now.js style/clinic/film/boot-next.js
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/tap.mjs app/dist-e2e out/tap
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
