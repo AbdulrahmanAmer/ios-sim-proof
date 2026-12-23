@@ -276,6 +276,7 @@
     var plan = ask() || {}, cards = plan.kind === "cards" ? plan.cards.filter(onScreen).slice(0, ARM_KEYS.length) : [];
     var movement = cards.length ? parting(from, cards) : plan.kind === "mark" ? flying(from, plan.rect) : leaving(from);
     var landed = cards.length ? ARM_KEYS.map(function (k) { return "card-" + k; }).filter(function (key) { return nodes[key]; }) : plan.kind === "mark" ? ["mark"] : [];
+    root.style.pointerEvents = "none";
     ACTS.forEach(function (name) { window.addEventListener(name, done, { capture: true, passive: true }); });
     play(movement.length, movement.at, false, function () {
       if (api.state === "done") return;
