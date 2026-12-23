@@ -213,16 +213,17 @@ const CASES = {
     record(id, "PERMISSION-STATE", granted("POST_NOTIFICATIONS") === (kind === "allow"), "POST_NOTIFICATIONS granted=" + granted("POST_NOTIFICATIONS"));
     const up = (await proxyLog()).filter((l) => /upsert_push_token/.test(l)).length;
     if (kind === "allow" && up > 0) record(id, "FCM-TOKEN", true, "FCM token on this phone: " + (up > 0 ? "yes" : "no") + " (upsert_push_token requests: " + up + ")");
-    else { const s = await state(); record(id, "NO-ERROR-ON-DENY", !/something went wrong/i.test(s.text), "home text: " + s.text.slice(0, 100), { shot: await pageShot(id + "-home") }); }
+    else if (kind !== "allow") { const s = await state(); record(id, "NO-ERROR-ON-DENY", !/something went wrong/i.test(s.text), "home text: " + s.text.slice(0, 100), { shot: await pageShot(id + "-home") }); }
     const del = await signOut(id);
     if (kind === "allow") record(id, "TOKEN-DELETE-REQUEST", del > 0, "DELETE push_tokens requests: " + del);
     closeLog(id);
   },
   async N5() {
-    await start({ persona: "omar", route: "/owner/profile/settings", clear: true });
+    await start({ persona: "omar", route: "/owner", clear: true });
     await waitFor("the app's own question", async () => { if (focusKind() !== "app") return false; await click("/^(skip for now|تخطي)/i"); return click("/^(turn on|تشغيل|تفعيل)/i"); }, 30000).catch(() => null);
     const open = await promptShown(30000);
     record("N5", "PROMPT-OPEN", !!open, open ? "left unanswered" : "no prompt", { shot: open ? promptShot("N5-prompt") : null });
+    await spa("/owner/profile/settings"); await sleep(1500);
     const tapped = await click("/^log ?out$/i");
     await sleep(12000);
     const s = await state();
