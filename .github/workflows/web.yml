@@ -238,13 +238,14 @@ jobs:
 
   speed:
     if: ${{ inputs.only == 'speed' }}
-    name: start time ${{ matrix.cpu }}x
+    name: start time ${{ matrix.cpu }}x ${{ matrix.motion }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         cpu: [4, 12]
+        motion: [film, reduced]
     env:
       CPU: ${{ matrix.cpu }}
       TZ: Africa/Cairo
@@ -279,13 +280,13 @@ jobs:
           cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
           grep -q clearDataForOrigin "$SUITE/run.mjs" || cp tests/web/run.mjs "$SUITE/run.mjs"
           export SUITE_BROWSER="$(command -v google-chrome)"
-          node tests/web/release/speed.mjs www before/www "$CPU"
+          node tests/web/release/speed.mjs www before/www "$CPU" ${{ matrix.motion }}
 
       - name: Proof
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: web-${{ inputs.sha }}-speed-${{ matrix.cpu }}
+          name: web-${{ inputs.sha }}-speed-${{ matrix.cpu }}-${{ matrix.motion }}
           path: |
             proof/speed/**
             !proof/speed/**/profile/**

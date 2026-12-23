@@ -30,6 +30,7 @@ try {
     await page.init(seedScript(real, session));
     await page.init("localStorage.setItem('notification_permission_asked','true');localStorage.setItem('app_language','" + run.lang + "');localStorage.setItem('theme','" + run.theme + "')");
     await page.init(run.quiet ? QUIET : OBS);
+    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: run.reduced ? 'reduce' : 'no-preference' }] });
     if (run.cpu) await page.send("Emulation.setCPUThrottlingRate", { rate: run.cpu });
     await fetch(proxy.origin + "/__dev/fault", { method: "DELETE", signal: AbortSignal.timeout(5000) });
     for (const [match, delayMs, status] of run.late ?? []) await fetch(proxy.origin + "/__dev/fault", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ match, delayMs, status, times: 50 }), signal: AbortSignal.timeout(5000) });

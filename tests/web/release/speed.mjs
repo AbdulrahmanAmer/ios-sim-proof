@@ -1,22 +1,22 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 
-const [now, before, cpuText] = process.argv.slice(2), cpu = Number(cpuText), ROUNDS = 5, LIMIT = 5, SLOWER = 1.3;
+const [now, before, cpuText, motion] = process.argv.slice(2), cpu = Number(cpuText), reduced = motion === "reduced", ROUNDS = 5, LIMIT = 5;
 const out = "proof/speed";
 fs.mkdirSync(out, { recursive: true });
 const ORDER = ["before", "now", "again", "planted"];
-const runs = Array.from({ length: ROUNDS }, (_, round) => ORDER.map((_, i) => ORDER[(i + round) % ORDER.length]).map((name) => ({ name, round, site: name === "planted" ? "now" : name, path: "/owner", lang: "en", theme: "light", cpu: name === "planted" ? cpu * SLOWER : cpu, quiet: true, untilUsable: true, wait: 5000 }))).flat();
+const runs = Array.from({ length: ROUNDS }, (_, round) => ORDER.map((_, i) => ORDER[(i + round) % ORDER.length]).map((name) => ({ name, round, site: name === "planted" ? "now" : name, path: "/owner", lang: "en", theme: "light", cpu, reduced, late: name === "planted" ? [["/rest/v1/", 900, 0]] : [], quiet: true, untilUsable: true, wait: 5000 }))).flat();
 const probe = spawnSync(process.execPath, ["tests/web/release/start-probe.mjs", "port=9565", "profile=" + out + "/profile", "dists=" + JSON.stringify({ before, now, again: now }), "runs=" + JSON.stringify(runs)], { encoding: "utf8", timeout: 25 * 60000, maxBuffer: 1 << 28 });
-fs.writeFileSync(out + "/speed-" + cpu + ".json", probe.stdout ?? "");
+fs.writeFileSync(out + "/speed-" + cpu + "-" + motion + ".json", probe.stdout ?? "");
 process.stderr.write((probe.stderr ?? "").slice(-1500));
 const rows = JSON.parse(probe.stdout), broken = rows.filter((r) => r.error);
 if (broken.length) console.log("STOPPED " + JSON.stringify(broken).slice(0, 600));
 const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 const of = (name, mark) => rows.filter((r) => r.name === name).map((r) => r.marks[mark]);
-for (const mark of ["fcp", "ready", "usable"]) console.log(mark + " at " + cpu + "x: " + ORDER.map((name) => name + " " + Math.round(median(of(name, mark))) + " [" + of(name, mark).map(Math.round) + "]").join("  "));
+for (const mark of ["fcp", "ready", "usable"]) console.log(mark + " at " + cpu + "x " + motion + ": " + ORDER.map((name) => name + " " + Math.round(median(of(name, mark))) + " [" + of(name, mark).map(Math.round) + "]").join("  "));
 const change = (a, b) => +((median(of(b, "usable")) / median(of(a, "usable")) - 1) * 100).toFixed(1);
 const whole = !broken.length && ORDER.every((name) => of(name, "usable").length === ROUNDS && of(name, "usable").every(Number.isFinite));
 const slower = change("before", "now"), noise = change("now", "again"), planted = change("now", "planted");
 const verdict = !whole ? "RED  not every start was measured" : Math.abs(noise) > LIMIT ? "UNDECIDED  the same bundle differs from itself by " + noise + " percent" : planted <= LIMIT ? "RED  the planted slowdown was not seen" : slower > LIMIT ? "RED  slower by " + slower + " percent" : "ok   " + slower + " percent against before";
-console.log("VERDICT " + cpu + "x  " + verdict + "; itself " + noise + ", planted " + planted + ", limit " + LIMIT);
+console.log("VERDICT " + cpu + "x " + motion + "  " + verdict + "; itself " + noise + ", planted " + planted + ", limit " + LIMIT);
 process.exit(verdict.startsWith("ok") ? 0 : 1);
