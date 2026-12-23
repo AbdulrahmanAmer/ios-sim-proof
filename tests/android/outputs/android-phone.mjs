@@ -204,7 +204,7 @@ const CASES = {
   async N4() { await CASES.prompt("N4", "deny"); },
   async prompt(id, kind) {
     await start({ persona: "omar", route: "/owner", clear: true });
-    await waitFor("the app's own question", async () => focusKind() === "app" && await click("/^(enable notifications|تفعيل الإشعارات)/i"), 15000).catch(() => null);
+    await waitFor("the app's own question", async () => { if (focusKind() !== "app") return false; await click("/^(skip for now|تخطي)/i"); return click("/^(turn on|تشغيل|تفعيل)/i"); }, 30000).catch(() => null);
     const shown = await promptShown(30000);
     const shot = shown ? promptShot(id + "-prompt") : null;
     const ok = shown && await answer(kind);
@@ -220,6 +220,7 @@ const CASES = {
   },
   async N5() {
     await start({ persona: "omar", route: "/owner/profile/settings", clear: true });
+    await waitFor("the app's own question", async () => { if (focusKind() !== "app") return false; await click("/^(skip for now|تخطي)/i"); return click("/^(turn on|تشغيل|تفعيل)/i"); }, 30000).catch(() => null);
     const open = await promptShown(30000);
     record("N5", "PROMPT-OPEN", !!open, open ? "left unanswered" : "no prompt", { shot: open ? promptShot("N5-prompt") : null });
     const tapped = await click("/^log ?out$/i");
@@ -368,7 +369,7 @@ const CASES = {
         for (const [name, persona, route] of [["coming-soon", null, "/"], ["green", "omar", "/owner"], ["light", "omar", "/owner/profile/settings"]]) {
           await start({ persona, route, notif: true, clear: true }); await sleep(2500);
           const h = Number((sh("dumpsys window | grep -m1 -o 'type=statusBars frame=\\[0,0\\]\\[1224,[0-9]*'").match(/1224,(\d+)/) ?? [])[1] ?? 100);
-          const bar = JSON.parse(spawnSync("python3", ["-I", "-c", BAR, String(h)], { input: screencap(), timeout: 40000, encoding: "utf8" }).stdout);
+          const bar = JSON.parse(spawnSync("python3", ["-I", "-c", BAR.replace("im.crop((0,0,im.width,h))", "im.crop((0,24,im.width,h))"), String(h)], { input: screencap(), timeout: 40000, encoding: "utf8" }).stdout);
           const s = await state();
           const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
           const readable = bar.icons !== "none" && (bar.icons === "light") === rgb(bar.bar) < 140;
