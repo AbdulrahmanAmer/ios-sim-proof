@@ -83,7 +83,7 @@ export async function makeGate(_url, proxyOrigin) {
     return { status: r.status, headers: { ...r.headers, ...cors }, body: r.body };
   }
 
-  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; const b64 = (buf) => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }; window.fetch = async (input, init) => init && init.body instanceof Blob ? (/cutouts/.test(String(input?.url ?? input)) && console.warn('[pet-cutout] lane: blob to upload ' + init.body.size + ' ' + init.body.type), real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); h.set('x-lane-b64', '1'); return h; })(), body: b64(await init.body.arrayBuffer()) })) : init && init.body instanceof FormData ? (async () => { const packed = new Response(init.body); const h = new Headers(init.headers); h.set('content-type', packed.headers.get('content-type')); h.set('x-lane-b64', '1'); return real(input, { ...init, headers: h, body: b64(await packed.arrayBuffer()) }); })() : real(input, init); } 1";
+  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; const b64 = (buf) => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }; window.fetch = async (input, init) => init && init.body instanceof Blob ? (/cutouts/.test(String(input?.url ?? input)) && console.warn('[pet-cutout] lane: blob to upload ' + init.body.size + ' ' + init.body.type), real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); h.set('x-lane-b64', '1'); return h; })(), body: await init.body.arrayBuffer().then((a) => { const t = b64(a); if (/cutouts/.test(String(input?.url ?? input))) console.warn('[pet-cutout] lane: bytes read ' + a.byteLength + ', text ' + t.length); return t; }) })) : init && init.body instanceof FormData ? (async () => { const packed = new Response(init.body); const h = new Headers(init.headers); h.set('content-type', packed.headers.get('content-type')); h.set('x-lane-b64', '1'); return real(input, { ...init, headers: h, body: b64(await packed.arrayBuffer()) }); })() : real(input, init); } 1";
 
   function startFulfiller(wsUrl) {
     return new Promise((resolve, reject) => {
@@ -100,6 +100,7 @@ export async function makeGate(_url, proxyOrigin) {
           const headers = Object.fromEntries(Object.entries(q.headers).map(([k, v]) => [k.toLowerCase(), v]));
           const raw = q.postDataEntries?.length ? Buffer.concat(q.postDataEntries.map((e) => Buffer.from(e.bytes ?? "", "base64"))) : Buffer.from(q.postData ?? "");
           const body = headers["x-lane-b64"] ? Buffer.from(raw.toString("latin1"), "base64") : raw;
+          if (/cutouts/.test(u.pathname) && q.method === "POST") gate.trace.push("POSTDATA hasPostData " + q.hasPostData + " postData " + (q.postData?.length ?? "none") + " entries " + JSON.stringify((q.postDataEntries ?? []).map((e) => e.bytes?.length ?? "none")) + " b64 " + (headers["x-lane-b64"] ?? "none"));
           const r = await answerRequest(q.method, u.pathname + u.search, headers, body);
           send("Fetch.fulfillRequest", { requestId, responseCode: r.status, responseHeaders: Object.entries(r.headers).map(([name, value]) => ({ name, value })), body: r.body.toString("base64") });
         } catch (e) {
@@ -108,7 +109,7 @@ export async function makeGate(_url, proxyOrigin) {
         }
       };
       ws.onerror = () => reject(new Error("DevTools socket error"));
-      ws.onopen = () => { clearTimeout(timer); send("Fetch.enable", { patterns: [{ urlPattern: BACKEND + "/*" }] }); };
+      ws.onopen = () => { clearTimeout(timer); send("Network.enable", { maxPostDataSize: 10485760 }); send("Fetch.enable", { patterns: [{ urlPattern: BACKEND + "/*" }] }); };
     });
   }
   return { gate, demo: null, sbOrigin: BACKEND, startFulfiller, BLOBS };
