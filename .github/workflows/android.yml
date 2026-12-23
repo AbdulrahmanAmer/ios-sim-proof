@@ -11,6 +11,14 @@ on:
         description: "Comma separated cases for a short run; empty runs all and the planted fault"
         required: false
         type: string
+      api:
+        description: "One API level for a short run; empty runs 34 and 36"
+        required: false
+        type: string
+      part:
+        description: "journeys or native for a short run; empty runs both"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -26,9 +34,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        api: ${{ fromJSON(inputs.api && format('[{0}]', inputs.api) || '[34,36]') }}
         lang: [en, ar]
-        part: [journeys, native]
+        part: ${{ fromJSON(inputs.part && format('["{0}"]', inputs.part) || '["journeys","native"]') }}
         exclude:
           - lang: ar
             part: native

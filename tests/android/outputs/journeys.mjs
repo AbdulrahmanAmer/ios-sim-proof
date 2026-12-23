@@ -585,7 +585,7 @@ export function journeys(h) {
         console.log("RAW " + String(row.picture_url).replace(/[0-9a-f-]{36}/g, "ID"));
         console.log("WHY " + name + " picture " + (row.picture_url || "none").replace(/[0-9a-f-]{36}/g, "ID") + " -> " + picture + " | " + why);
         await check(id, name + "-PHOTO-KEPT", row && !v.cut && v.framed, "cut " + v.cut + ", framed " + v.framed + "; " + bytes());
-        if (name === "SERVICE-SLOW") { await h.sleep(46000); h.gate.mode = { ...h.gate.mode, delay: 0 }; await h.reopen(); await onProfile(row.id); await check(id, "SLOW-CUT-NEXT-VISIT", await cutShown(), "no progress or cancel control exists in the app"); }
+        if (name === "SERVICE-SLOW") { await h.sleep(46000); h.gate.mode = { ...h.gate.mode, delay: 0 }; h.gate.seen = []; await h.reopen(); await onProfile(row.id); await h.sleep(30000); const calls = () => h.gate.seen.map((x) => x.what).join(", "); const first = await h.page().eval("!!document.querySelector(" + JSON.stringify(CUT) + ")"); console.log("SLOW after the reload, first visit: cut " + first + "; calls since the reload: " + (calls() || "none")); await nav("/owner"); await onProfile(row.id); const again = await cutShown(); console.log("SLOW second visit: cut " + again + "; calls since the reload: " + (calls() || "none")); await check(id, "SLOW-CUT-NEXT-VISIT", again && calls().includes("mask asked"), "first visit after the reload cut " + first + ", second visit cut " + again + "; calls since the reload: " + (calls() || "none")); }
       }
     },
   };
