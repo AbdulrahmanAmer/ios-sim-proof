@@ -249,3 +249,60 @@ jobs:
           path: tests/out/
           if-no-files-found: warn
           retention-days: 7
+
+  three-film:
+    name: three films side by side
+    if: ${{ inputs.what == 'three' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: The bundle is the one that was named
+        run: test "$(tr -d '[:space:]' < tests/clinic/BUILD-SHA)" = "${{ inputs.sha }}"
+      - name: Fonts and video tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core ffmpeg
+      - name: The browser driver for this runner
+        working-directory: tests/clinic
+        run: |
+          cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
+      - name: Three films, three rounds
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          F=style/clinic/film
+          for round in 1 2 3; do
+            SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node $F/three.mjs app/dist-e2e out/three-$round $F/boot-old-091.js $F/boot-live-092.js $F/boot-trial.js || echo "round $round has red rows or stopped"
+          done
+      - name: One film per width
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          for device in phone computer; do
+            timeout 900 node style/clinic/film/three-video.mjs out/three-1 out/clinic-three-$device.mp4 $device
+            if [ "$(stat -c %s out/clinic-three-$device.mp4)" -gt 24000000 ]; then
+              ffmpeg -y -loglevel error -i out/clinic-three-$device.mp4 -c:v libx264 -crf 27 -movflags +faststart out/small.mp4 && mv out/small.mp4 out/clinic-three-$device.mp4
+            fi
+            stat -c '%n %s' out/clinic-three-$device.mp4
+          done
+      - name: One line under the date
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 300 node style/clinic/film/head-line.mjs app/dist-e2e out/head-line
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-three-${{ inputs.sha }}
+          path: tests/clinic/out/
+          if-no-files-found: warn
+          retention-days: 7
