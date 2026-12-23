@@ -78,13 +78,13 @@ const doorSteps = (...steps) => async (c) => {
     await c.sleep(700);
   }
 };
-const NEXT = ".dr-body form button[type=submit]";
-const toClinic = [["click", ".dr-body .sticky button"]];
+const NEXT = ".dk-porch__page form button[type=submit]";
+const toClinic = [["click", ".dk-porch__page .sticky button"]];
 const toBranches = [...toClinic, ["type", "#draft-clinic", "Nile Paws Clinic"], ["type", "#draft-signer", "Sami Signer"], ["click", NEXT]];
 const toDiscounts = [...toBranches, ["type", "[id^=draft-branch-]", "Maadi"], ["click", NEXT]];
-const toSign = [...toDiscounts, ["type", ".dr-body input[type=number]", "15"], ["click", NEXT]];
-const toFile = [...toSign, ["click", ".dr-body section button"]];
-const toDetails = [...toFile, ["click", "#draft-consent"], ["click", ".dr-body section .grid button.lz-key--p"]];
+const toSign = [...toDiscounts, ["type", ".dk-porch__page input[type=number]", "15"], ["click", NEXT]];
+const toFile = [...toSign, ["click", ".dk-porch__page section button"]];
+const toDetails = [...toFile, ["click", "#draft-consent"], ["click", ".dk-porch__page section .grid button.lz-key--p"]];
 
 const KEPT = "aleef:clinic:unsigned-draft:v1:bbbbbbbb-0000-4000-8000-000000000008:answers";
 const HOURS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours: day === "Friday" ? "Closed" : "9:00 AM - 11:00 PM" }));
@@ -119,11 +119,11 @@ export const SCREENS = [
   ["S-A02", "sign-in-form-dark", { path: "/auth/signin?form", before: doorDark() }],
   ["S-A06", "pending-approval-dark", { as: "pending", path: "/pending-approval", before: doorDark() }],
   ["S-A17", "coming-soon-dark", { path: "/get-started", before: doorDark(launch({ mode: "coming_soon", countdown_target: "2027-02-01T12:00" })) }],
-  ["S-B02", "draft-discounts-dark", { as: "signer", path: "/get-started", before: doorDark(), then: doorSteps(...toDiscounts, ["click", ".dr-body details summary"]) }],
+  ["S-B02", "draft-discounts-dark", { as: "signer", path: "/get-started", before: doorDark(), then: doorSteps(...toDiscounts, ["click", ".dk-porch__page details summary"]) }],
   ["S-B04", "get-started-review-dark", { as: "signer", path: "/get-started", before: doorDark(typedBefore), then: doorSteps(...toReview) }],
   ["S-B02", "draft-clinic", { as: "signer", path: "/get-started", then: doorSteps(...toClinic, ["click", NEXT]) }],
   ["S-B02", "draft-branches", { as: "signer", path: "/get-started", then: doorSteps(...toBranches) }],
-  ["S-B02", "draft-discounts", { as: "signer", path: "/get-started", then: doorSteps(...toDiscounts, ["click", ".dr-body details summary"]) }],
+  ["S-B02", "draft-discounts", { as: "signer", path: "/get-started", then: doorSteps(...toDiscounts, ["click", ".dk-porch__page details summary"]) }],
   ["S-B02", "draft-sign", { as: "signer", path: "/get-started", then: doorSteps(...toSign) }],
   ["S-B02", "draft-file", { as: "signer", path: "/get-started", then: doorSteps(...toFile) }],
   ["S-B01", "get-started-person", { as: "signer", path: "/get-started", then: doorSteps(...toDetails, ["click", NEXT]) }],
