@@ -81,13 +81,14 @@ if (isMain) {
     if (r.status !== 0 && args[0] !== "terminate") console.log("simctl " + args.join(" ") + ": " + r.stderr.trim());
   };
   const fake = await startUpstream({ cmd: JSON.parse(fs.readFileSync(CONFIG, "utf8")).fake.cmd, port: FAKE_PORT });
-  const session = await client("http://127.0.0.1:" + APPIUM_PORT).begin(udid);
+  let session;
   try {
+    session = await client("http://127.0.0.1:" + APPIUM_PORT).begin(udid);
     const starts = await recordStarts({ session, simctl, udid, bundleId, appName, out });
     fs.writeFileSync(path.join(out, "starts.json"), JSON.stringify(starts, null, 2) + "\n");
     for (const s of starts) console.log("start " + s.appearance + ": recorded, icon on home page " + s.homePage + ", tapped at " + s.tappedAtMs + " ms, " + s.bytes + " bytes");
   } finally {
-    await session.end().catch(() => {});
+    await session?.end().catch(() => {});
     await fake.close();
   }
 }
