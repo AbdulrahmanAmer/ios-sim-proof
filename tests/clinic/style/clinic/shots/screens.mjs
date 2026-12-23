@@ -56,6 +56,12 @@ const slowDay = (day) => async (c) => {
 };
 const contactLater = async (c) => { await c.patch("_pets?id=eq." + PETS.mishmish.id, { contact_after_check_in: true }); };
 const cameOrNot = async (c) => { await c.patch("_pets?id=eq." + PETS.luna.id, { been_here: false }); await c.patch("_pets?id=eq." + PETS.mishmish.id, { been_here: true }); };
+const nullOwner = async (c) => {
+  const empty = Object.fromEntries(["breed", "breed_type", "age", "date_of_birth", "weight", "color", "gender", "image_url", "medical_history", "vaccination_records", "notes", "visit_reason", "owner_name", "owner_email", "owner_phone", "file_right"].map((field) => [field, null]));
+  await c.patch("_pets?id=eq." + PETS.luna.id, { ...empty, been_here: false, checked_out: true });
+  await c.patch("_pets?id=eq." + PETS.rex.id, { ...empty, been_here: true, checked_out: true });
+};
+const closedFile = { match: "rpc/get_pet_", status: 403, times: 99 };
 const dark = async (c) => { await c.page.init("try { localStorage.setItem('theme', 'dark'); } catch (e) {}"); };
 const narrow = async (c) => { if (c.width < 600) await c.page.viewport(320, 1400); };
 const deskMenu = async (c) => { await c.press(c.t("desk.act.change")); };
@@ -250,6 +256,11 @@ export const SCREENS = [
   ["S-E02", "loading-first-opening-dark", { as: "owner", path: "/app/dashboard", before: dark, fault: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 }, early: true }],
   ["S-D01", "pets-not-here-yet", { as: "owner", path: "/app/pets", before: cameOrNot, then: tap("patients.tabs.awaited") }],
   ["S-D02", "pet-not-been-here", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: cameOrNot }],
+  ["S-D01", "null-never-came", { as: "owner", path: "/app/pets", before: nullOwner, then: tap("patients.tabs.awaited") }],
+  ["S-D01", "null-went-home", { as: "owner", path: "/app/pets", before: nullOwner, then: tap("patients.tabs.past") }],
+  ["S-D02", "null-file-never-came", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: nullOwner, fault: closedFile, wait: 4000 }],
+  ["S-D02", "null-file-went-home", { as: "owner", path: "/app/pets/" + PETS.rex.id, before: nullOwner, fault: closedFile, wait: 4000 }],
+  ["S-D02", "null-file-never-came-dark", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: async (c) => { await dark(c); await nullOwner(c); }, fault: closedFile, wait: 4000 }],
   ["S-E02", "dashboard-only-late", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-two-at-once", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "23:30:00" }) }],
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],
