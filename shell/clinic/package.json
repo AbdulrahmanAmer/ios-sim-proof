@@ -15,5 +15,8 @@
     "@capacitor/geolocation": "8.2.0",
     "@capacitor/ios": "8.4.3",
     "@capacitor/push-notifications": "8.1.1"
+  },
+  "overrides": {
+    "tar": "8.0.5"
   }
 }
