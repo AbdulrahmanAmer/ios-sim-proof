@@ -3,6 +3,10 @@ import { PETS, fakeCameraScript } from "../flows/kit.mjs";
 const DESK = "c1111111-1111-4111-8111-111111111111";
 const PET = "/app/pets/" + PETS.mishmish.id;
 const PROPOSAL = "/agreement/propose#" + "a".repeat(64);
+const codeOf = (hex) => Buffer.from(hex, "hex").toString("base64url");
+const OFFER_CODE = codeOf("a".repeat(64));
+const SIGNING_CODE = codeOf("d1000000000040008000000000000001" + "b".repeat(64));
+const shortLink = (name, code) => "/agreement/" + name + "#" + code;
 const invitedInLanguage = async (c) => { await c.api.send("/rest/v1/_proposals?token=eq." + "a".repeat(64), { method: "PATCH", body: { language: c.lang } }); };
 const SIGNING = "/agreement/sign#d1000000-0000-4000-8000-000000000001." + "b".repeat(64);
 
@@ -64,8 +68,7 @@ const nullOwner = async (c) => {
 const closedFile = { match: "rpc/get_pet_", status: 403, times: 99 };
 const kindOf = (petId, species) => async (c) => {
   await c.patch("_pets?id=eq." + petId, { species });
-  await c.patch("_appts?pet_id=eq." + petId, { pet_species: species });
-  await c.patch("_appts?patient_id=eq." + petId, { pet_species: species });
+  await c.patch("_appts?id=eq.ap1", { pet_species: species });
 };
 const onlyToday = (appointment) => async (c) => { await c.patch("_appts?id=eq." + (appointment === "ap1" ? "ap2" : "ap1"), { status: "cancelled" }); };
 const inTurn = (...steps) => async (c) => { for (const step of steps) await step(c); };
@@ -158,6 +161,18 @@ export const SCREENS = [
   ["S-B04", "get-started-review", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toReview) }],
   ["S-B05", "get-started-sent", { as: "signer", path: "/get-started", before: approvalByHand, then: doorSteps(...toReview, ["click", NEXT]) }],
   ["S-E08", "get-started-invited", { as: "invited", path: "/get-started" }],
+  ["S-L01", "link-offer-out", { path: shortLink("nile-paws-clinic", OFFER_CODE), before: invitedInLanguage }],
+  ["S-L01", "link-wrong-code-out", { path: shortLink("nile-paws-clinic", OFFER_CODE.slice(0, -2)) }],
+  ["S-L01", "link-old-broken-out", { path: "/agreement/propose#" + "a".repeat(62) }],
+  ["S-L01", "link-offer-in", { as: "owner", path: shortLink("nile-paws-clinic", OFFER_CODE), before: invitedInLanguage }],
+  ["S-L01", "link-wrong-code-in", { as: "owner", path: shortLink("nile-paws-clinic", OFFER_CODE.slice(0, -2)) }],
+  ["S-L01", "link-old-broken-in", { as: "owner", path: "/agreement/propose#" + "a".repeat(62) }],
+  ["S-L01", "link-offer-arabic-name", { path: shortLink("عيادة-النيل", OFFER_CODE), before: invitedInLanguage }],
+  ["S-L01", "link-offer-encoded-name", { path: shortLink("%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D9%86%D9%8A%D9%84", OFFER_CODE), before: invitedInLanguage }],
+  ["S-L01", "link-offer-stand-in-name", { path: shortLink("clinic-partnership", OFFER_CODE), before: invitedInLanguage }],
+  ["S-L01", "link-signing-out", { path: shortLink("nile-paws-clinic", SIGNING_CODE) }],
+  ["S-L01", "link-signing-in", { as: "signer", path: shortLink("nile-paws-clinic", SIGNING_CODE) }],
+  ["S-L01", "link-signing-arabic-in", { as: "signer", path: shortLink("عيادة-النيل", SIGNING_CODE) }],
   ["S-B06", "commercial-proposal", { path: PROPOSAL, before: invitedInLanguage }],
   ["S-B06", "commercial-proposal-form", { path: PROPOSAL, before: invitedInLanguage, then: async (c) => { await c.page.click("[data-flow='terms-go']"); } }],
   ["S-B07", "agreement-verify", { path: SIGNING }],

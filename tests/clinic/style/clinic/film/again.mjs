@@ -10,7 +10,9 @@ const { seedScript, sessionFor, setProfileLanguage, signedOutScript } = await im
 const { attach, launch } = await import(new URL("drivers/cdp.mjs", SUITE));
 
 const SITE = 9300, API = 9100, FAKE = 9101, BROWSER = 9566;
-const SIZES = [[390, 844], [1440, 900]];
+const NARROW = process.argv.includes("--narrow");
+const TEXTS = NARROW ? [100, 130] : [100], LARGER = 1.2;
+const SIZES = NARROW ? [[320, 640], [360, 640], [390, 844]] : [[390, 844], [1440, 900]];
 const APPS = {
   clinic: {
     fake: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], person: "owner", home: "/app/dashboard", other: "/app/pets",
@@ -27,8 +29,8 @@ const APP = process.argv.includes("--user") ? APPS.user : APPS.clinic, IS_USER =
 const RESTRICTED = "/auth/account-restricted", PROFILE = "/rest/v1/profiles";
 const LIMIT = { shown: 60, faded: 300, turnedTo: 400 };
 const HIDDEN_FOR = 6000;
-const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LOCKED = process.argv.includes("--locked"), LANDINGS = LATE || process.argv.includes("--landings");
-const DELAYS = IS_USER ? [1500, 5000] : [2500, 5000], ARRIVAL = 900;
+const PLANT = process.argv.includes("--plant"), LATE = NARROW || process.argv.includes("--late"), LOCKED = process.argv.includes("--locked"), LANDINGS = LATE || process.argv.includes("--landings");
+const DELAYS = NARROW ? [2500] : IS_USER ? [1500, 5000] : [2500, 5000], ARRIVAL = 900;
 const COLOUR_LIMIT = 30, EDGE = 10, BAR = 90;
 const BROKEN = /^(reload|link-same-tab|background-tab)-/;
 const OLD_RULES = 'sessionStorage.removeItem("aleef_start_film"); Object.defineProperty(document, "hidden", { configurable: true, get: () => false })';
@@ -55,6 +57,11 @@ const WATCH = `(() => {
   window.__heroNow = heroNow;
   const placesNow = () => Object.fromEntries([...document.querySelectorAll(".lz-hero-b, .lz-tile, [data-boot-land]")].map((card, i) => { const { top, height } = card.getBoundingClientRect(); return [card.classList[0] + "-" + i, [Math.round(top + scrollY), Math.round(height)]]; }));
   window.__placesNow = placesNow;
+  window.__reach = () => {
+    const bar = Math.round(document.querySelector(".dk-nav--low")?.getBoundingClientRect().top ?? innerHeight), title = document.querySelector(".dk-checkin h2"), line = document.createRange();
+    if (title) line.selectNodeContents(title);
+    return { bar, keys: [...document.querySelectorAll(".dk-headpiece .dk-key")].map((key) => [key.textContent.trim(), Math.round(key.getBoundingClientRect().bottom)]), checkIn: title ? Math.round(line.getClientRects()[0].bottom) : null, letters: title ? line.getClientRects()[0].height : null };
+  };
   film.arrived = null;
   document.addEventListener("aleef:boot-release", () => {
     const look = () => { const hero = heroNow(); if (hero && !hero.includes("is-loading")) film.arrived = performance.now(); else requestAnimationFrame(look); };
@@ -79,7 +86,7 @@ const filmOf = async (page, isDashboard) => {
   await page.waitFor(isOver, 40_000);
   if (isDashboard) await page.waitFor("window.__film.arrived !== null", 15_000);
   await sleep(ARRIVAL);
-  return JSON.parse(await page.eval("JSON.stringify({ ...window.__film, heroAfter: window.__heroNow(), placesAfter: window.__placesNow() })"));
+  return JSON.parse(await page.eval("JSON.stringify({ ...window.__film, heroAfter: window.__heroNow(), placesAfter: window.__placesNow(), reach: window.__reach() })"));
 };
 
 async function cast(page, name, [width, height], act, isDashboard = false) {
@@ -223,8 +230,8 @@ try {
     return seen.some(goesBack) && `the mark comes back while it fades, page seen: ${seen.map((one) => middle(one).toFixed(2)).join(" ")}`;
   };
 
-  const landing = async (table, state, lang, theme, size, delay = 0) => {
-    const name = ["land", state.name, lang, theme, size[0], ...(delay ? [delay] : [])].join("-");
+  const landing = async (table, state, lang, theme, size, delay = 0, text = 100) => {
+    const name = ["land", state.name, lang, theme, size[0], ...(delay ? [delay] : []), ...(text === 100 ? [] : ["text" + text])].join("-");
     await send("POST", "/__dev/reset", {});
     const signedIn = state.as ? await sessionFor(api.origin, state.as) : null;
     if (signedIn) await setProfileLanguage(api.origin, signedIn, lang);
@@ -234,6 +241,10 @@ try {
     const page = await prepare(await browser.open(), size, { signedIn, lang, theme });
     await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
     if (state.init) await page.init(state.init);
+    if (NARROW) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width: size[0], height: size[1], deviceScaleFactor: 2, mobile: true });
+      await page.init(`document.addEventListener("DOMContentLoaded", () => { const style = document.createElement("style"); style.textContent = "html { -webkit-text-size-adjust: ${text}% !important; text-size-adjust: ${text}% !important; }"; document.head.append(style); })`);
+    }
     await page.send("Page.bringToFront");
     const { film, shots } = await cast(page, name, size, async (start) => { await start(); await page.goto(site.origin + state.path); }, !!state.hero);
     await page.close();
@@ -254,11 +265,13 @@ try {
       delay > 0 && !/is-loading/.test(film.hero ?? "") && "the film waits for the day",
       delay > 0 && film.arrived <= done && "NOT TESTED: the day came before the film was over",
       ...moved,
-      state.hero && film.cards.length < APP.cards && `${film.cards.length} cards are landed on, not ${APP.cards}`,
+      text !== 100 && !(film.reach.letters >= LARGER * (results.find((one) => one.name === name.replace("-text" + text, ""))?.reach?.letters ?? Infinity)) && "NOT TESTED: the text is not larger",
+      ...(NARROW && text === 100 ? film.reach.keys.filter(([, bottom]) => bottom > film.reach.bar).map(([word, bottom]) => `the key "${word}" ends at ${bottom}, under the bar at ${film.reach.bar}`) : []),
+      !NARROW && state.hero && film.cards.length < APP.cards && `${film.cards.length} cards are landed on, not ${APP.cards}`,
       !state.hero && film.moves.length < 3 && "the mark does not land in the shield",
-      ...colours.map(({ apart }, i) => apart > COLOUR_LIMIT && `arm ${i + 1} lands ${apart} away from the colour of its card, limit ${COLOUR_LIMIT}`),
+      ...colours.map(({ apart }, i) => !NARROW && apart > COLOUR_LIMIT && `arm ${i + 1} lands ${apart} away from the colour of its card, limit ${COLOUR_LIMIT}`),
     ].filter(Boolean);
-    results.push({ name, faults, hasCards: !!state.hero, heroMeasured: film.heroMeasured, hero: film.hero, heroAfter: film.heroAfter, landedAt: film.landedAt, appReady: Math.round(film.appReady), release: Math.round(release), done: Math.round(done), arrived: film.arrived && Math.round(film.arrived), places: film.places, placesAfter: film.placesAfter, colours });
+    results.push({ name, faults, hasCards: !!state.hero, heroMeasured: film.heroMeasured, hero: film.hero, heroAfter: film.heroAfter, landedAt: film.landedAt, appReady: Math.round(film.appReady), release: Math.round(release), done: Math.round(done), arrived: film.arrived && Math.round(film.arrived), places: film.places, placesAfter: film.placesAfter, reach: film.reach, colours });
     console.log(JSON.stringify(results.at(-1)));
   };
 
@@ -326,8 +339,8 @@ try {
     }
   } else if (LATE) {
     const table = await browser.open();
-    for (const state of STATES.filter(({ hero }) => hero)) for (const [lang, theme] of [["en", "light"], ["ar", "dark"]]) for (const size of SIZES) for (const delay of DELAYS) {
-      try { await landing(table, state, lang, theme, size, delay); } catch (error) { results.push({ name: ["land", state.name, lang, theme, size[0], delay].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)], hasCards: false }); console.log(JSON.stringify(results.at(-1))); }
+    for (const state of STATES.filter(({ hero }) => hero)) for (const [lang, theme] of [["en", "light"], ["ar", "dark"]]) for (const size of SIZES) for (const delay of DELAYS) for (const text of TEXTS) {
+      try { await landing(table, state, lang, theme, size, delay, text); } catch (error) { results.push({ name: ["land", state.name, lang, theme, size[0], delay, "text" + text].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)], hasCards: false }); console.log(JSON.stringify(results.at(-1))); }
     }
   } else if (LANDINGS) {
     const table = await browser.open();
@@ -358,5 +371,5 @@ try {
   fs.writeFileSync(path.join(OUT, "again.json"), JSON.stringify(results, null, 1));
   for (const one of closing.reverse()) await Promise.resolve(one.close()).catch((error) => console.error("close:", error.message));
 }
-const wanted = LATE || LOCKED ? 32 : LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
+const wanted = NARROW ? 48 : LATE || LOCKED ? 32 : LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
 process.exitCode = results.length === wanted && results.every(({ name, faults, hasCards }) => (faults.length > 0) === (PLANT && (LANDINGS ? hasCards : BROKEN.test(name)))) ? 0 : 1;

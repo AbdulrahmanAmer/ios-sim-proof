@@ -82,6 +82,7 @@ try {
       }
       await page.eval("document.fonts.ready.then(() => true)");
       await page.screenshot(path.join(out, file));
+      if (id.startsWith("S-L")) console.log("AT   " + file + "  " + decodeURIComponent(await page.eval("location.pathname + (location.hash ? '#(' + (location.hash.length - 1) + ' letters)' : '')")) + "  title: " + await page.eval("document.title"));
       const extra = await page.eval("Math.max(0, document.documentElement.scrollHeight - window.innerHeight)");
       if (extra > 20 && !screen.then) {
         await page.viewport(width, Math.min(5000, height + Math.ceil(extra)));
