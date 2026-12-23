@@ -3,112 +3,82 @@ name: clinic-probe
 on:
   workflow_dispatch:
     inputs:
-      sha:
-        description: "Short sha of the app commit this bundle was built from (checked against tests/clinic/BUILD-SHA)"
+      target:
+        description: "which live site"
         required: true
+        type: choice
+        options: [user, clinic]
+      word:
+        description: "the clinic is asked only when this is GO"
+        required: false
         type: string
+      names:
+        description: "file names to ask (space separated); empty means everything index.html reaches"
+        required: false
+        type: string
+      bust:
+        description: "add a random question mark to each address"
+        required: false
+        type: boolean
 
 permissions:
   contents: read
 
-concurrency:
-  group: clinic-probe-${{ inputs.sha }}
-  cancel-in-progress: true
-
 jobs:
-  planted:
-    name: planted ${{ matrix.lang }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  fetch:
+    name: fetch ${{ inputs.target }} from ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        lang: [en, ar]
-    env:
-      TZ: Africa/Cairo
-      HOME_DIR: tests/clinic
-      SUITE_LANG: ${{ matrix.lang }}
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - name: The bundle is the one that was named
+      - name: Ask for every script and style file
+        shell: bash
         env:
-          NAMED: ${{ inputs.sha }}
-        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
-      - name: planted
+          TARGET: ${{ inputs.target }}
+          WORD: ${{ inputs.word }}
+          NAMES: ${{ inputs.names }}
+          BUST: ${{ inputs.bust }}
         run: |
-          set +e -u
-          SUITE="$HOME_DIR/style/swarm/tools/suite"
-          cp "$SUITE/drivers/cdp.mjs" "$SUITE/drivers/cdp-edge.mjs"
-          cp "$HOME_DIR/style/clinic/flows/linux-driver.mjs" "$SUITE/drivers/cdp.mjs"
-          export SUITE_BROWSER="$(command -v google-chrome)"
-          width=1440; [ "$SUITE_LANG" = ar ] && width=390
-          red=0
-          for n in 1 4 10; do
-            timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --plant --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
-            code=$?
-            grep -E "^(PASS|FAIL) flow|^       " "K$n.log" | head -10 | cut -c1-400
-            mkdir -p "results/K$n" && cp "K$n.log" "results/K$n/"
-            if [ "$code" != 0 ] && grep -q PLANTED "K$n.log"; then echo "K$n: planted fault seen red"; else echo "K$n: planted fault NOT caught"; red=1; fi
-          done
-          exit $red
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() }}
-        with:
-          name: clinic-probe-planted-${{ inputs.sha }}-${{ strategy.job-index }}
-          path: |
-            results/**
-            !results/**/profile/**
-          if-no-files-found: ignore
-          retention-days: 7
-
-  repeat:
-    name: repeat ${{ matrix.n }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        lang: [en]
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    env:
-      TZ: Africa/Cairo
-      HOME_DIR: tests/clinic
-      SUITE_LANG: ${{ matrix.lang }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
-      - name: The bundle is the one that was named
-        env:
-          NAMED: ${{ inputs.sha }}
-        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
-      - name: repeat
-        run: |
-          set +e -u
-          SUITE="$HOME_DIR/style/swarm/tools/suite"
-          cp "$SUITE/drivers/cdp.mjs" "$SUITE/drivers/cdp-edge.mjs"
-          cp "$HOME_DIR/style/clinic/flows/linux-driver.mjs" "$SUITE/drivers/cdp.mjs"
-          export SUITE_BROWSER="$(command -v google-chrome)"
-          width=1440; [ "$SUITE_LANG" = ar ] && width=390
-          red=0
-          for n in 4 5; do
-            timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
-            code=$?
-            grep -E "^(PASS|FAIL) flow|^       " "K$n.log" | head -10 | cut -c1-400
-            mkdir -p "results/K$n" && cp "K$n.log" "results/K$n/"
-            [ "$code" != 0 ] && red=1
-          done
-          exit $red
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() }}
-        with:
-          name: clinic-probe-repeat-${{ inputs.sha }}-${{ strategy.job-index }}
-          path: |
-            results/**
-            !results/**/profile/**
-          if-no-files-found: ignore
-          retention-days: 7
+          cat > check.mjs <<'SCRIPT'
+          const target = process.env.TARGET, names = (process.env.NAMES ?? "").split(/[\s,]+/).filter(Boolean), bust = process.env.BUST === "true";
+          if (target === "clinic" && process.env.WORD !== "GO") { console.log("not run: the clinic is asked only with the word GO; no request was made"); process.exit(0); }
+          const base = target === "clinic" ? "https://clinic.aleefpal.com" : "https://user.aleefpal.com";
+          const spots = new Map(), cache = new Map(), bad = [], seen = new Set();
+          const ask = async (route) => {
+            const url = base + route + (bust ? "?x=" + Math.random().toString(36).slice(2) : "");
+            const answer = await fetch(url, { headers: { "user-agent": "aleef-asset-check" }, signal: AbortSignal.timeout(30000) });
+            const spot = (answer.headers.get("cf-ray") ?? "-").split("-").pop(), held = answer.headers.get("cf-cache-status") ?? "-";
+            spots.set(spot, (spots.get(spot) ?? 0) + 1);
+            cache.set(held, (cache.get(held) ?? 0) + 1);
+            return { status: answer.status, type: answer.headers.get("content-type") ?? "", text: await answer.text(), spot, held };
+          };
+          const references = (text) => [...text.matchAll(/["'`(](?:\.\/|\/?assets\/)([A-Za-z0-9_.-]+\.(?:js|mjs|css))["'`)]/g)].map((match) => "/assets/" + match[1]);
+          let queue = names.map((name) => "/" + name.replace(/^\/+/, "").replace(/^(?!assets\/)(?=[^/]+$)/, "assets/"));
+          const crawl = queue.length === 0;
+          if (crawl) {
+            const page = await (await fetch(base + "/?x=" + Math.random().toString(36).slice(2), { signal: AbortSignal.timeout(30000) })).text();
+            queue = [...new Set([...page.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:js|mjs|css))"/g)].map((match) => match[1]))];
+            console.log("index names " + queue.length + " files, main " + (page.match(/assets\/index-[\w-]+\.js/) ?? ["-"])[0]);
+          }
+          while (queue.length) {
+            await Promise.all(queue.splice(0, 8).map(async (route) => {
+              if (seen.has(route)) return;
+              seen.add(route);
+              const got = await ask(route);
+              const isPage = got.type.includes("text/html") || /^\s*<(!doctype|html)/i.test(got.text);
+              if (isPage || got.status !== 200) bad.push(route + " " + got.status + " " + got.type + " " + got.spot + " " + got.held + " starts " + JSON.stringify(got.text.slice(0, 40)));
+              else if (crawl) for (const next of references(got.text)) if (!seen.has(next)) queue.push(next);
+            }));
+          }
+          console.log(base + ": files " + seen.size + ", answered as a page or not 200: " + bad.length);
+          console.log("cloudflare location " + JSON.stringify(Object.fromEntries(spots)) + ", cache " + JSON.stringify(Object.fromEntries(cache)));
+          for (const line of bad) console.log("BAD " + line);
+          process.exitCode = bad.length ? 1 : 0;
+          SCRIPT
+          node check.mjs
