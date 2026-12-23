@@ -17,9 +17,10 @@ const wanted = opt("--cases") ? opt("--cases").split(",") : part === "native" ? 
 const alive = () => String(spawnSync(process.env.ADB ?? "adb", ["-s", serial, "get-state"], { encoding: "utf8", timeout: 20000 }).stdout).trim() === "device";
 
 function attempt(name, id, env = {}) {
+  const minutes = name === "N10" ? 30 : 10;
   const dir = path.join(out, id);
   fs.mkdirSync(dir, { recursive: true });
-  const r = spawnSync(process.execPath, [path.join(HERE, "outputs", "android-phone.mjs"), "--serial", serial, "--app", path.join(HERE, "cfg.json"), "--root", ROOT, "--port", "9564", "--cases", name, "--lang", lang, "--out", dir], { cwd: ROOT, encoding: "utf8", timeout: 11 * 60000, maxBuffer: 1 << 26, env: { ...process.env, LIMIT_MIN: "10", ...env } });
+  const r = spawnSync(process.execPath, [path.join(HERE, "outputs", "android-phone.mjs"), "--serial", serial, "--app", path.join(HERE, "cfg.json"), "--root", ROOT, "--port", "9564", "--cases", name, "--lang", lang, "--out", dir], { cwd: ROOT, encoding: "utf8", timeout: (minutes + 2) * 60000, maxBuffer: 1 << 26, env: { ...process.env, LIMIT_MIN: String(minutes), ...env } });
   const log = String(r.stdout ?? "") + String(r.stderr ?? "") + (r.error ? "\n" + r.error.message : "");
   fs.writeFileSync(path.join(dir, "run.log"), log);
   console.log("::group::" + id + " exit " + r.status + "\n" + log.slice(-6000) + "\n::endgroup::");
@@ -41,6 +42,10 @@ for (const name of wanted) {
 if (!opt("--cases") && part === "journeys" && alive()) {
   const planted = attempt("J6", "PLANTED", { PLANT: "/rest/v1/support_requests" });
   rows.push({ name: "PLANTED (J6 with support_requests answering 500)", verdict: planted.red.some((l) => /REQUEST-SENT/.test(l)) ? "RED AS PLANTED" : "PLANT NOT SEEN", red: planted.red });
+}
+if (wanted.includes("J6") && alive()) {
+  const planted = attempt("J6", "PLANTED-PICTURE", { PLANT: "/storage/v1/object/sign/support-attachments" });
+  rows.push({ name: "PLANTED (J6 with the signing of the picture answering 500)", verdict: planted.red.some((l) => /PICTURE/.test(l)) ? "RED AS PLANTED" : "PLANT NOT SEEN", red: planted.red });
 }
 const table = ["| case (" + lang + ") | verdict | first red rows |", "|---|---|---|", ...rows.map((r) => "| " + r.name + " | " + r.verdict + " | " + r.red.slice(0, 3).join("<br>").replace(/\|/g, "/") + " |")].join("\n") + "\n";
 fs.mkdirSync(out, { recursive: true });

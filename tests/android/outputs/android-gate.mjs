@@ -1,10 +1,24 @@
 import fs from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const BACKEND = "http://127.0.0.1:9100";
+const BACKEND = "https://fake.aleef.test";
+const SUPPORT = "/support-attachments/";
 const CATALOGUE = JSON.parse(fs.readFileSync(new URL("../catalogue.json", import.meta.url), "utf8"));
 
+function filePart(body, type) {
+  const boundary = /boundary=([^;]+)/.exec(type ?? "")?.[1];
+  if (!boundary) return { bytes: body, type: type ?? "application/octet-stream" };
+  const text = body.toString("latin1");
+  for (const part of text.split("--" + boundary)) {
+    const at = part.indexOf("\r\n\r\n");
+    if (at < 0 || !/filename=/.test(part.slice(0, at))) continue;
+    return { bytes: Buffer.from(part.slice(at + 4, part.lastIndexOf("\r\n")), "latin1"), type: /content-type: *([^\r\n]+)/i.exec(part.slice(0, at))?.[1] ?? "application/octet-stream" };
+  }
+  return { bytes: Buffer.alloc(0), type: "application/octet-stream" };
+}
+
 export async function makeGate(_url, proxyOrigin) {
+  const attached = new Map();
   const gate = { mode: { delay: 0, status: 0 }, seen: [], log: [], cuts: new Map() };
   const plant = process.env.PLANT || "";
 
@@ -18,6 +32,17 @@ export async function makeGate(_url, proxyOrigin) {
 
   async function route(method, pathAndQuery, headers, body) {
     const path = pathAndQuery.split("?")[0];
+    const at = path.indexOf(SUPPORT);
+    if (at > 0 && method !== "OPTIONS" && !(plant && path.includes(plant))) {
+      const name = decodeURIComponent(path.slice(at + SUPPORT.length));
+      if (path.startsWith("/storage/v1/object/sign/") && method === "POST") return json({ signedURL: "/object/sign/support-attachments/" + name + "?token=ci" });
+      if (method === "GET" || method === "HEAD") {
+        const file = attached.get(name);
+        return file ? { status: 200, headers: { "content-type": file.type }, body: file.bytes } : json({ message: "no such object" }, 404);
+      }
+      attached.set(name, filePart(body, headers["content-type"]));
+      return json({ Key: "support-attachments/" + name, Id: "00000000-0000-4000-8000-000000000000" });
+    }
     if (method === "GET" && (path === "/rest/v1/pet_species" || path === "/rest/v1/pet_breeds")) return json(CATALOGUE[path.slice(9)]);
     if (plant && method !== "OPTIONS" && path.includes(plant)) return json({ message: "planted fault" }, 500);
     if (path === "/functions/v1/delete-my-account" && method !== "OPTIONS" && gate.deletion) return json(gate.deletion.body, gate.deletion.status);
@@ -53,7 +78,7 @@ export async function makeGate(_url, proxyOrigin) {
     return { status: r.status, headers: { ...r.headers, ...cors }, body: r.body };
   }
 
-  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; window.fetch = async (input, init) => init && init.body instanceof Blob ? real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); return h; })(), body: await init.body.arrayBuffer() }) : real(input, init); } 1";
+  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; window.fetch = async (input, init) => init && init.body instanceof Blob ? real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); return h; })(), body: await init.body.arrayBuffer() }) : init && init.body instanceof FormData ? (async () => { const packed = new Response(init.body); const h = new Headers(init.headers); h.set('content-type', packed.headers.get('content-type')); return real(input, { ...init, headers: h, body: await packed.arrayBuffer() }); })() : real(input, init); } 1";
 
   function startFulfiller(wsUrl) {
     return new Promise((resolve, reject) => {

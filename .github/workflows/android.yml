@@ -62,6 +62,10 @@ jobs:
         run: |
           set -eu
           npx cap sync android
+          web=android/app/src/main/assets/public
+          grep -rq "http://127.0.0.1:9100" "$web"
+          grep -rlI "http://127.0.0.1:9100" "$web" | xargs sed -i "s#http://127\.0\.0\.1:9100#https://fake.aleef.test#g"
+          ! grep -rq "http://127.0.0.1:9100" "$web"
           cat > android/app/google-services.json <<JSON
           {"project_info":{"project_number":"123456789012","project_id":"ci-only","storage_bucket":"ci-only"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"com.aleefapp.petcare"}},"api_key":[{"current_key":"$(printf 'AI%s' "za$(printf 'x%.0s' $(seq 35))")"}]}],"configuration_version":"1"}
           JSON

@@ -354,7 +354,7 @@ export function journeys(h) {
       await h.pickPhoto(main("/attach|picture|photo|image|صورة|إرفاق/i"), PHOTOS + "/cat-daffodils.jpg");
       h.videoStart(tag("J6"));
       await tap(main("/^(send|إرسال)/i"), "send the picture"); await h.sleep(4000);
-      const picture = () => h.page().eval("[...document.querySelectorAll('main img')].some((i) => i.naturalWidth > 100)");
+      const picture = () => h.page().eval("[...document.querySelectorAll('main img')].some((i) => i.src.includes('/object/sign/') && i.naturalWidth > 100 && Math.abs(i.naturalWidth / i.naturalHeight - 1.5) < 0.03)");
       await check(id, "PICTURE-IN-THE-LIST", await picture(), "an image in the conversation");
       const ticket = tickets.find((x) => x.subject === "Test request");
       const sent = async () => (await rows(session, "support_messages", "request_id=eq." + ticket.id + "&select=*")).filter((m) => m.attachment_url).length;

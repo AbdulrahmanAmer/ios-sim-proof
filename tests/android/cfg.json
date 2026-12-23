@@ -1,6 +1,6 @@
 {
   "app": "aleef-user-app",
-  "supabaseUrl": "http://127.0.0.1:9100",
+  "supabaseUrl": "https://fake.aleef.test",
   "fake": {
     "cmd": [
       "node",
