@@ -50,9 +50,10 @@ jobs:
           if (target === "clinic" && process.env.WORD !== "GO") { console.log("not run: the clinic is asked only with the word GO; no request was made"); process.exit(0); }
           const base = target === "clinic" ? "https://clinic.aleefpal.com" : "https://user.aleefpal.com";
           const spots = new Map(), cache = new Map(), bad = [], seen = new Set();
+          const BROWSER = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", accept: "*/*" };
           const ask = async (route) => {
             const url = base + route + (bust ? "?x=" + Math.random().toString(36).slice(2) : "");
-            const answer = await fetch(url, { headers: { "user-agent": "aleef-asset-check" }, signal: AbortSignal.timeout(30000) });
+            const answer = await fetch(url, { headers: BROWSER, signal: AbortSignal.timeout(30000) });
             const spot = (answer.headers.get("cf-ray") ?? "-").split("-").pop(), held = answer.headers.get("cf-cache-status") ?? "-";
             spots.set(spot, (spots.get(spot) ?? 0) + 1);
             cache.set(held, (cache.get(held) ?? 0) + 1);
@@ -62,7 +63,9 @@ jobs:
           let queue = names.map((name) => "/" + name.replace(/^\/+/, "").replace(/^(?!assets\/)(?=[^/]+$)/, "assets/"));
           const crawl = queue.length === 0;
           if (crawl) {
-            const page = await (await fetch(base + "/?x=" + Math.random().toString(36).slice(2), { signal: AbortSignal.timeout(30000) })).text();
+            const opened = await fetch(base + "/?x=" + Math.random().toString(36).slice(2), { headers: { ...BROWSER, accept: "text/html" }, signal: AbortSignal.timeout(30000) });
+            const page = await opened.text();
+            console.log("start page " + opened.status + " at " + (opened.headers.get("cf-ray") ?? "-").split("-").pop() + ", " + page.length + " characters, starts " + JSON.stringify(page.slice(0, 60)));
             queue = [...new Set([...page.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:js|mjs|css))"/g)].map((match) => match[1]))];
             console.log("index names " + queue.length + " files, main " + (page.match(/assets\/index-[\w-]+\.js/) ?? ["-"])[0]);
           }
@@ -79,6 +82,7 @@ jobs:
           console.log(base + ": files " + seen.size + ", answered as a page or not 200: " + bad.length);
           console.log("cloudflare location " + JSON.stringify(Object.fromEntries(spots)) + ", cache " + JSON.stringify(Object.fromEntries(cache)));
           for (const line of bad) console.log("BAD " + line);
-          process.exitCode = bad.length ? 1 : 0;
+          if (!seen.size) console.log("BAD no file was asked for, so nothing was checked");
+          process.exitCode = bad.length || !seen.size ? 1 : 0;
           SCRIPT
           node check.mjs
