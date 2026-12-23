@@ -176,7 +176,7 @@ jobs:
     name: user app films
     if: ${{ inputs.what == 'user' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       TZ: Africa/Cairo
     steps:
@@ -189,18 +189,59 @@ jobs:
         run: |
           cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
           cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
-      - name: Late data, tour done
+      - name: The live bundle without the phone driver
+        run: |
+          cp -r www tests/user/app/live
+          sed -i '/suite-agent.js/d' tests/user/app/live/index.html
+          ! grep -qE 'suite-(agent|collector)' tests/user/app/live/index.html
+      - name: new, finished tour, late
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/tour-late --user --late
-      - name: Landings, tour done
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/new-done-late --user --late
+      - name: new, finished tour, landings
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/tour-landings --user --landings
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/dist-e2e out/new-done-landings --user --landings
+      - name: new, new owner, late
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/new-fresh-late --user --late
+      - name: new, new owner, landings
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/dist-e2e out/new-fresh-landings --user --landings
+      - name: live, finished tour, late
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/live out/live-done-late --user --late
+      - name: live, finished tour, landings
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again-tour.mjs user/app/live out/live-done-landings --user --landings
+      - name: live, new owner, late
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/live out/live-fresh-late --user --late
+      - name: live, new owner, landings
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 720 node user/style/ci/film/again.mjs user/app/live out/live-fresh-landings --user --landings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
