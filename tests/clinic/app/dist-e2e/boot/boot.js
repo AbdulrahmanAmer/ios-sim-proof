@@ -10,8 +10,8 @@
   var STARTED_KEY = "aleef_start_film";
   var isStill = reduce || !canAnimate || hasStarted(), openedUnseen = !!doc.hidden;
   var FPS = 60, BIG = D.big, STILL = D.still, APART = 92;
-  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, HEARD_WITHIN = 0.07;
-  var ACTS = ["pointerdown", "keydown", "wheel"];
+  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, ANIMALS_ARE_IN = 1.13, ARMS_HAVE_MET = 0.73;
+  var ACTS = ["pointerdown", "keydown", "wheel"], LIFTS = ["pointerup", "pointercancel"];
   var ARM_AXIS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] };
   var ARM_KEYS = ["top", "right", "bottom", "left"];
   var CARD_DEPTH = ["left", "bottom", "top", "right"];
@@ -200,29 +200,29 @@
   }
 
   function flying(from, r) {
-    var tx = (r[0] + r[2]) / 2 - window.innerWidth / 2, ty = (r[1] + r[3]) / 2 - window.innerHeight / 2, size = r[2] - r[0], start = from();
+    var tx = (r[0] + r[2]) / 2 - window.innerWidth / 2, ty = (r[1] + r[3]) / 2 - window.innerHeight / 2, size = r[2] - r[0], start = from(0);
     return { length: 0.46, at: function (t) {
-      var st = from(), e = FLY(clamp(t / 0.46));
-      parted(st, start.arms.top * (1 - seg(t, 0, 0.26, INOUT)));
-      ["dog", "cat", "bird"].forEach(function (k, i) { st.reveal[k] = lerp(start.reveal[k], 1, seg(t, 0.12 + i * 0.04, 0.24, INOUT)); });
-      st.x = tx * e; st.y = ty * e; st.size = lerp(BIG, size, e);
+      var st = from(t), e = FLY(clamp(t / 0.46));
+      parted(st, st.arms.top * (1 - seg(t, 0, 0.26, INOUT)));
+      ["dog", "cat", "bird"].forEach(function (k, i) { st.reveal[k] = Math.max(st.reveal[k], lerp(start.reveal[k], 1, seg(t, 0.12 + i * 0.04, 0.24, INOUT))); });
+      st.x = tx * e; st.y = ty * e; st.size = lerp(st.size, size, e);
       return look(st);
     } };
   }
   function leaving(from) {
-    var start = from();
+    var isApart = from(0).arms.top > APART / 2;
     return { length: 0.32, at: function (t) {
-      var st = from(), gone = seg(t, 0, 0.32, INOUT);
-      parted(st, start.arms.top * (1 + gone));
-      st.size = BIG * (1 - (start.arms.top ? 0 : 0.4) * gone);
+      var st = from(t), gone = seg(t, 0, 0.32, INOUT);
+      parted(st, st.arms.top * (1 + gone));
+      st.size *= 1 - (isApart ? 0 : 0.4) * gone;
       st.o = 1 - gone;
       return look(st);
     } };
   }
   function armRect(st, k) {
     var s = st.size / 1000, b = D.bounds[k], ax = ARM_AXIS[k], d = st.arms[k];
-    var ox = window.innerWidth / 2 - st.size / 2 + ax[0] * d * s, oy = window.innerHeight / 2 - st.size / 2 + ax[1] * d * s;
-    return [ox + b[0] * s, oy + b[1] * s, ox + b[2] * s, oy + b[3] * s];
+    var x = function (at) { return window.innerWidth / 2 + (ax[0] * d + at - 500) * s * st.sqx; }, y = function (at) { return window.innerHeight / 2 + (ax[1] * d + at - 500) * s * st.sqy; };
+    return [x(b[0]), y(b[1]), x(b[2]), y(b[3])];
   }
   function layPiece(k, target) {
     var node = doc.createElement("div"), tint = doc.createElement("i");
@@ -245,18 +245,18 @@
     return "translate(" + (lerp(a[0], b[0], e) - w * sx / 2).toFixed(2) + "px," + (lerp(a[1], b[1], e) - h * sy / 2).toFixed(2) + "px) scale(" + sx.toFixed(5) + "," + sy.toFixed(5) + ")";
   }
   function parting(from, cards) {
-    var start = from(), pick = assign(ARM_KEYS.map(function (k) { return armRect(start, k); }), cards);
-    var flights = ARM_KEYS.map(function (k, i) { return { key: k, target: cards[pick[i]], from: armRect(start, k), at: i * PIECE_STEP }; }).filter(function (flight) { return flight.target; });
+    var start = from(0), pick = assign(ARM_KEYS.map(function (k) { return armRect(start, k); }), cards);
+    var flights = ARM_KEYS.map(function (k, i) { return { key: k, target: cards[pick[i]], at: i * PIECE_STEP }; }).filter(function (flight) { return flight.target; });
     flights.forEach(function (flight) { layPiece(flight.key, flight.target); });
     CARD_DEPTH.forEach(function (k) { if (nodes["card-" + k]) root.appendChild(nodes["card-" + k]); });
     return { length: 0.46, at: function (t) {
-      var st = from();
+      var st = from(t);
       st.armsOn = 1 - clamp((t - CROSS / 2) / CROSS);
       ["bird", "cat", "dog"].forEach(function (k, i) { st.reveal[k] = start.reveal[k] * (1 - seg(t, i * 0.01, 0.12, INOUT)); });
       var out = look(st);
       flights.forEach(function (flight) {
         var e = FLY(clamp((t - flight.at) / (0.46 - flight.at)));
-        out["card-" + flight.key] = { transform: pieceAt(flight.from, flight.target.rect, e), opacity: clamp(t / CROSS) };
+        out["card-" + flight.key] = { transform: pieceAt(armRect(st, flight.key), flight.target.rect, e), opacity: clamp(t / CROSS) };
         out["tint-" + flight.key] = { opacity: e };
       });
       return out;
@@ -271,7 +271,11 @@
   }
   var onScreen = function (c) { return c && c.rect && c.rect[2] > c.rect[0] && c.rect[3] > c.rect[1] && c.rect[3] > 0 && c.rect[1] < window.innerHeight; };
 
+  var isLanding = false;
   function land(from) {
+    if (isLanding) return;
+    isLanding = true;
+    window.removeEventListener("pointerdown", hurry, { capture: true });
     if (doc.documentElement.scrollHeight <= window.innerHeight) doc.documentElement.classList.add("boot-short");
     var plan = ask() || {}, cards = plan.kind === "cards" ? plan.cards.filter(onScreen).slice(0, ARM_KEYS.length) : [];
     var movement = cards.length ? parting(from, cards) : plan.kind === "mark" ? flying(from, plan.rect) : leaving(from);
@@ -285,36 +289,58 @@
       play(page.length, page.at, true, done);
     });
   }
-  function tracksOf(movement) {
-    var goal = movement.ends();
-    return sample(function (t) { return look(settled(movement.at(t), goal, clamp(1 - (movement.length - t) / 0.08))); }, movement.length);
-  }
+  function poseIn(movement, t) { return settled(movement.at(t), movement.ends(), clamp(1 - (movement.length - t) / 0.08)); }
+  function tracksOf(movement) { return sample(function (t) { return look(poseIn(movement, t)); }, movement.length); }
   function chain() {
-    var known = {}, tracks = {}, joints = [], begins = 0;
+    var known = {}, tracks = {}, parts = [], begins = 0;
     for (var i = 0; begins < GIVE_UP_AFTER; i++) {
       var movement = i === 0 ? OPEN : i === 1 ? GATHER : LIFE[(i - 2) % LIFE.length], part = known[movement.name] = known[movement.name] || tracksOf(movement);
       Object.keys(part).forEach(function (key) {
         tracks[key] = (tracks[key] || []).concat(part[key].map(function (f) { return { transform: f.transform, opacity: f.opacity, at: begins + f.at }; }));
       });
-      joints.push({ at: begins + movement.length, pose: movement.ends });
+      parts.push({ begins: begins, movement: movement });
       begins += movement.length + STILL_BETWEEN;
     }
-    return { tracks: tracks, joints: joints, length: begins - STILL_BETWEEN };
+    return { tracks: tracks, parts: parts, length: begins - STILL_BETWEEN };
+  }
+  function partAt(at) { return film.parts.filter(function (part) { return part.begins <= at; }).pop(); }
+  function goingOnFrom(at) {
+    var part = partAt(at);
+    return function (t) { return poseIn(part.movement, Math.min(part.movement.length, at - part.begins + t)); };
   }
   function wait() {
     film = chain();
     film.shown = run(film.tracks, film.length);
-    film.stop = film.joints[film.joints.length - 1];
+    film.stop = film.length;
     film.shown.onfinish = function () {
       if (!ask) end(function () { return null; });
-      land(film.stop.pose);
+      land(goingOnFrom(film.stop));
     };
-    if (ask) stopAtNextJoint();
+    if (ask) leave();
   }
-  function stopAtNextJoint() {
-    var heard = Number(film.shown.currentTime) / 1000 + HEARD_WITHIN;
-    film.stop = film.joints.filter(function (joint) { return joint.at >= heard; })[0] || film.stop;
-    running.forEach(function (animation) { animation.effect.updateTiming({ iterations: film.stop.at / film.length }); });
+  function leaveFrom(earliest) {
+    if (!film || isLanding || film.shown.playState === "finished") return;
+    var now = Number(film.shown.currentTime) / 1000, at = earliest(now);
+    if (at <= now) { land(goingOnFrom(now)); return; }
+    film.stop = at;
+    running.forEach(function (animation) { animation.effect.updateTiming({ iterations: film.stop / film.length }); });
+    window.addEventListener("pointerdown", hurry, { capture: true, passive: true });
+  }
+  function leave() { leaveFrom(function (now) { return Math.max(now, ANIMALS_ARE_IN); }); }
+  function hurry() {
+    window.removeEventListener("pointerdown", hurry, { capture: true });
+    if (isLanding) return;
+    keepFromPage();
+    leaveFrom(function (now) { return now <= OPEN.length ? OPEN.length : Math.max(now, ARMS_HAVE_MET); });
+  }
+  function keepFromPage() {
+    var swallow = function (event) { event.preventDefault(); event.stopImmediatePropagation(); };
+    var lifted = function () {
+      LIFTS.forEach(function (name) { window.removeEventListener(name, lifted, { capture: true }); });
+      frames(2, function () { window.removeEventListener("click", swallow, { capture: true }); });
+    };
+    window.addEventListener("click", swallow, { capture: true });
+    LIFTS.forEach(function (name) { window.addEventListener(name, lifted, { capture: true, passive: true }); });
   }
 
   function end(measure) {
@@ -324,9 +350,8 @@
     ask = measure;
     if (openedUnseen && !begun) isStill = true;
     if (!isStill) {
-      if (film && film.shown.playState !== "finished") stopAtNextJoint();
       nodes.ground.style.opacity = "0.999";
-      frames(1, uncover);
+      frames(1, function () { uncover(); frames(1, leave); });
       return ending;
     }
     show();
@@ -355,5 +380,6 @@
   if (openedUnseen) tellStarted();
   frames(2, function () { hideSplash(function () { frames(2, begin); }); });
 
+  doc.documentElement.classList.add("boot-film");
   window.aleefBoot = api;
 })();

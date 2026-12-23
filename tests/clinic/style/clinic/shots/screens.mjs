@@ -55,6 +55,7 @@ const slowDay = (day) => async (c) => {
   await c.api.send("/__dev/fault", { body: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 } });
 };
 const contactLater = async (c) => { await c.patch("_pets?id=eq." + PETS.mishmish.id, { contact_after_check_in: true }); };
+const cameOrNot = async (c) => { await c.patch("_pets?id=eq." + PETS.luna.id, { been_here: false }); await c.patch("_pets?id=eq." + PETS.mishmish.id, { been_here: true }); };
 const dark = async (c) => { await c.page.init("try { localStorage.setItem('theme', 'dark'); } catch (e) {}"); };
 const narrow = async (c) => { if (c.width < 600) await c.page.viewport(320, 1400); };
 const deskMenu = async (c) => { await c.press(c.t("desk.act.change")); };
@@ -245,6 +246,10 @@ export const SCREENS = [
   ["S-D02", "pet-pages-closed", { as: "owner", path: "/app/pets/" + PETS.luna.id, fault: { match: "rpc/get_pet_", status: 403, times: 99 }, wait: 4000 }],
   ["S-D01", "scan-found-contact-after-check-in", { as: "owner", path: "/app/scan", before: contactLater, then: lookUp(PETS.mishmish.code) }],
   ["S-C01", "appointments-return-visits", { as: "owner", path: "/app/appointments?tab=follow-ups", before: busyDesk }],
+  ["S-E02", "loading-first-opening", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 }, early: true }],
+  ["S-E02", "loading-first-opening-dark", { as: "owner", path: "/app/dashboard", before: dark, fault: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 }, early: true }],
+  ["S-D01", "pets-not-here-yet", { as: "owner", path: "/app/pets", before: cameOrNot, then: tap("patients.tabs.awaited") }],
+  ["S-D02", "pet-not-been-here", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: cameOrNot }],
   ["S-E02", "dashboard-only-late", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-two-at-once", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "23:30:00" }) }],
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],
