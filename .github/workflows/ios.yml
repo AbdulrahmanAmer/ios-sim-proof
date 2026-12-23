@@ -263,7 +263,7 @@ jobs:
           exit 1
 
       - name: The prompt watcher
-        if: ${{ matrix.prompts && matrix.lane != 'app-start' }}
+        if: ${{ matrix.prompts }}
         continue-on-error: true
         timeout-minutes: 20
         run: |
@@ -283,7 +283,9 @@ jobs:
 
       - name: Lane
         timeout-minutes: ${{ matrix.minutes }}
-        run: node tests/ios-lane.mjs ${{ matrix.lane }} ${{ matrix.lang }} ${{ matrix.tier }}
+        run: |
+          if [ "${{ matrix.lane }}" = app-start ] && [ -n "${PROMPTS_PID:-}" ]; then kill "$PROMPTS_PID" 2>/dev/null || true; sleep 5; fi
+          node tests/ios-lane.mjs ${{ matrix.lane }} ${{ matrix.lang }} ${{ matrix.tier }}
 
       - name: Stop what this job started
         if: always()
