@@ -496,33 +496,29 @@ const STAGES = {
     say("APP-KILLED-BEHIND-CAMERA", /Nour/.test(v), "process killed " + gone + "; after: " + v);
   },
   async colours() {
-    const was = sh("cmd uimode night").replace(/.*: /, "");
-    const film = async (label) => {
-      sh("am start -S -n " + PKG + "/.MainActivity >/dev/null; sleep 0.25; screenrecord --bit-rate 6000000 --time-limit 6 /sdcard/aleef-" + label + ".mp4", 30000);
-      ours();
-      adb(["pull", "/sdcard/aleef-" + label + ".mp4", OUT + "/start-" + label + ".mp4"], 60000);
-      sh("rm -f /sdcard/aleef-" + label + ".mp4");
-      say("START-" + label, true, "recorded " + OUT + "/start-" + label + ".mp4 (crop the status bar before keeping)");
-    };
-    const theme = async (choice) => {
-      signedIn = null;
-      await start("omar");
+    await start("omar");
+    const real = (name) => { ours(); const r = spawnSync(ADB, ["-s", S, "exec-out", "screencap", "-p"], { timeout: 30000, maxBuffer: 1 << 26 }); fs.writeFileSync(OUT + "/" + name + ".png", r.stdout); };
+    const choose = async (choice) => {
       await nav("/owner/profile/settings");
-      await tap(text("/^appearance/i", "document.querySelector('main')"), "appearance row");
+      await tap(text("/^(appearance|المظهر)/i", "document.querySelector('main')"), "appearance row");
       await tap(text(choice, DIALOG), "theme");
-      await sleep(800);
-      if (page) { await page.close().catch(() => {}); page = null; }
-      signedIn = null;
+      await sleep(900);
+      const shut = text("/^(close|إغلاق)$/i", DIALOG);
+      if (await seen(shut)) await tap(shut, "close");
     };
-    try {
-      ours();
-      sh("cmd uimode night yes"); await film("system-dark");
-      sh("cmd uimode night no"); await film("system-light");
-      await theme("/^dark/i"); await film("app-dark-on-light-system");
-      await theme("/^system/i");
-    } finally { sh("cmd uimode night " + was); say("NIGHT-MODE-RESTORED", sh("cmd uimode night").endsWith(was), sh("cmd uimode night")); }
+    for (const [label, choice] of [["dark", "/^(dark|داكن)/i"], ["light", "/^(light|فاتح)/i"]]) {
+      await choose(choice);
+      await sleep(600);
+      real("colour-" + label + "-settings");
+      await nav("/owner");
+      await sleep(1500);
+      real("colour-" + label + "-home");
+      say("COLOUR-" + label, (await page.eval("document.documentElement.classList.contains('dark')")) === (label === "dark"), "screen captured on settings and Home");
+    }
   },
   async start108() {
+    sh("am start -n " + PKG + "/.MainActivity");
+    await sleep(1500);
     ours();
     sh("am start -S -n " + PKG + "/.MainActivity >/dev/null; sleep 0.25; screenrecord --bit-rate 6000000 --time-limit 7 /sdcard/aleef-start.mp4", 30000);
     ours();
@@ -631,6 +627,7 @@ try {
   ({ gate, BLOBS } = G);
   fake = await startUpstream({ cmd: cfg.fake.cmd, port: 21000 + port, health: cfg.fake.health });
   proxy = await startFaultProxy({ port: 22000 + port, upstream: fake.origin });
+  for (const [table, list] of Object.entries(JSON.parse(fs.readFileSync(path.join(HERE, "..", "catalogue.json"), "utf8")))) await fetch(proxy.origin + "/rest/v1/" + table, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(list.map((r) => ({ active: true, id: r.id ?? r.code, ...r }))), signal: AbortSignal.timeout(8000) });
   for (const name of stages) {
     const t = Date.now();
     try { await STAGES[name](); }

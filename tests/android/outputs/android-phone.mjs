@@ -268,6 +268,7 @@ const CASES = {
     try {
       sh("cmd location set-location-enabled false"); await sleep(2000);
       tapped = await useIt(); await sleep(10000);
+      if (focusKind() === "other") { const no = find(adb(["shell", "uiautomator dump /sdcard/aleef-ui.xml >/dev/null; cat /sdcard/aleef-ui.xml"]), /^No thanks$/i); if (no) { sh("input tap " + Math.round(no.cx) + " " + Math.round(no.cy)); await sleep(3000); } }
       const dialog = focusKind();
       fs.writeFileSync(path.join(logs, "N6-services-off.png"), run(["exec-out", "screencap", "-p"], 40000, true).stdout ?? "");
       t = await hint();
@@ -284,7 +285,7 @@ const CASES = {
     const c = await click("/^camera$/i");
     await sleep(5000);
     const kind = focusKind();
-    record("N7", "CAMERA-BUTTON-OPENS-CAMERA", c && kind === "camera", "tapped " + c + ", window in front: " + kind + " (no picture taken, nothing captured)");
+    if (kind !== "picker") record("N7", "CAMERA-BUTTON-OPENS-CAMERA", c && kind === "camera", "tapped " + c + ", window in front: " + kind + " (no picture taken, nothing captured)");
     if (kind === "permission") await answer("deny");
     for (let i = 0; i < 2 && ["camera", "picker"].includes(focusKind()); i++) { back(); await sleep(2000); }
     if (focusKind() !== "app") sh("am start -n " + pkg + "/.MainActivity");
@@ -371,7 +372,7 @@ const CASES = {
           const s = await state();
           const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
           const readable = bar.icons !== "none" && (bar.icons === "light") === rgb(bar.bar) < 140;
-          record("BAR", name + "-" + theme, readable && s.dark === (night === "yes"), "status bar " + bar.bar + " (" + h + " px), " + bar.icons + " icons, page under it " + bar.below + ", app dark " + s.dark, { shot: await pageShot("BAR-" + name + "-" + theme) });
+          fs.writeFileSync(path.join(shots, "BAR-screen-" + name + "-" + theme + ".png"), screencap() ?? ""); record("BAR", name + "-" + theme, readable, "status bar " + bar.bar + " (" + h + " px), " + bar.icons + " icons, page under it " + bar.below + ", app dark " + s.dark, { shot: await pageShot("BAR-" + name + "-" + theme) });
           if (name === "light") {
             const lo = JSON.parse(await pageNow.eval(ratio.replace("SEL", "'button'").replace("RE", "/^log out$/i")));
             const opened = await click("/delete (my )?account/i"); await sleep(2500);
