@@ -98,6 +98,51 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  signup:
+    name: sign-up to the end ${{ matrix.lang }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ar]
+    env:
+      TZ: Africa/Cairo
+      SUITE_LANG: ${{ matrix.lang }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+
+      - name: Sign-up, first pet, Digital ID, new password, account deleted
+        run: |
+          set -eu
+          cp tests/web/edge.mjs tests/style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp tests/web/chromium.mjs tests/style/swarm/tools/suite/drivers/cdp.mjs
+          SUITE_BROWSER="$(command -v google-chrome)" timeout 1000 node tests/web/signup/run.mjs --cases SIGNUP --lang "$SUITE_LANG" --port 9565 --dist www --out proof/signup --answers tests/web/signup/mimic.mjs
+
+      - name: Proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-${{ inputs.sha }}-signup-${{ matrix.lang }}
+          path: |
+            proof/signup/**
+            !proof/signup/profile/**
+          if-no-files-found: warn
+          retention-days: 14
+
   message:
     name: message at 1024 and 1440
     runs-on: ubuntu-latest
