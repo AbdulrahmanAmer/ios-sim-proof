@@ -167,14 +167,18 @@ adb(["logcat", "-c"]);
 
 await step("opens-and-film", async () => {
   sh("rm -f /sdcard/start.mp4");
-  const film = spawn("adb", ["shell", "screenrecord", "--time-limit", "12", "--bit-rate", "4000000", "/sdcard/start.mp4"], { stdio: "ignore" });
+  const filmed = process.env.LANE_FILM !== "off";
+  note("start film recording " + (filmed ? "on" : "off"));
+  const film = !filmed ? null : spawn("adb", ["shell", "screenrecord", "--time-limit", "12", "--bit-rate", "4000000", "/sdcard/start.mp4"], { stdio: "ignore" });
   await sleep(1500);
   await open();
   await connect();
   const hadBoot = await ev("!!document.getElementById('boot')").catch(() => false);
   const ended = await booted();
-  await new Promise((r) => { film.on("exit", r); setTimeout(r, 15000); });
-  adb(["pull", "/sdcard/start.mp4", path.join(out, "start-film.mp4")]);
+  if (film) {
+    await new Promise((r) => { film.on("exit", r); setTimeout(r, 15000); });
+    adb(["pull", "/sdcard/start.mp4", path.join(out, "start-film.mp4")]);
+  }
   shot("start-end");
   check("opens", !!ended && front(), "page " + (await location()) + ": " + (await text()).slice(0, 100));
   check("start-film-ends", !!ended, "film layer present at first contact " + hadBoot + ", gone and page readable " + !!ended);
