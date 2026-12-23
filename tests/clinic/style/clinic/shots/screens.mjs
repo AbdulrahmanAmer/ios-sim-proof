@@ -238,6 +238,8 @@ export const SCREENS = [
   ["S-E06", "invite-staff", { as: "owner", path: "/app/staff/invite" }],
   ["S-E07", "staff-member", { as: "owner", path: "/app/staff/u2" }],
   ["S-E08", "managed-staff", { as: "manager", path: "/app/staff/managed" }],
+  ["S-E08", "managed-staff-open", { as: "manager", path: "/app/staff/managed", then: async (c) => { await staffMenu(c); await c.tap(c.t("team.do_suspend")); } }],
+  ["S-B10", "settings-branches", { as: "owner", path: "/app/settings", then: async (c) => { await c.tap(c.t("settingsScreen.branches.title")); } }],
   ["S-E09", "accept-invitation", { as: "invited", path: "/get-started" }],
   ["S-E10", "support", { as: "owner", path: "/app/support" }],
   ["S-E10", "support-new-ticket", { as: "owner", path: "/app/support", then: tap("support.write") }],

@@ -1,1 +1,0 @@
-import{t as l}from"./main-BimPIn23.js";const n={offline:"clinic_fail_offline",timeout:"clinic_fail_timeout",auth:"clinic_fail_signed_out",forbidden:"clinic_fail_forbidden",conflict:"clinic_fail_conflict",invalid:"clinic_fail_invalid",unconfirmed:"clinic_fail_unconfirmed",rate_limited:"clinic_fail_rate"},_=(i,c)=>n[l(i,c).kind]??"clinic_fail_server";export{_ as f};

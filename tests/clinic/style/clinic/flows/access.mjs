@@ -51,7 +51,7 @@ export const k12 = clinicFlow({
     await menuOf("Tarek Technician");
     await c.act("team.changeRole");
     await c.tap(c.t("staff.roles.veterinarian"), { within: DIALOG, any: true });
-    await c.inDialog("team.confirm");
+    await c.inDialog("team.changeRole");
     c.check("s7", await c.sleepUntil(async () => (await c.calls("update_member_role")).length === 1), "");
 
     await c.plant();
