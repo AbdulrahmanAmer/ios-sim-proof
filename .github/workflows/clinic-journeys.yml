@@ -183,6 +183,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
+      - name: The browser driver for this runner
+        working-directory: tests/clinic
+        run: |
+          cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
       - name: Starts again
         if: ${{ !cancelled() }}
         working-directory: tests
