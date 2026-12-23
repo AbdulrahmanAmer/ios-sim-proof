@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       only:
-        description: "signup, flows, planted, message, start or unread = those lanes alone; empty = all but start and unread"
+        description: "signup, flows, planted, message, save, start or unread = those lanes alone; empty = all but start and unread"
         required: false
         default: ""
         type: string
@@ -233,6 +233,51 @@ jobs:
           path: |
             proof/unread/**
             !proof/unread/**/profile/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  save:
+    if: ${{ inputs.only == 'save' }}
+    name: profile saved from a fresh start
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Africa/Cairo
+      SUITE_CUTOUT: "on"
+      SUITE: tests/style/swarm/tools/suite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+
+      - name: Profile saved from a fresh start
+        run: |
+          set -eu
+          cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
+          cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
+          grep -q clearDataForOrigin "$SUITE/run.mjs" || cp tests/web/run.mjs "$SUITE/run.mjs"
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          node tests/web/release/save.mjs
+
+      - name: Proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-${{ inputs.sha }}-save
+          path: |
+            proof/save/**
+            !proof/save/**/profile/**
           if-no-files-found: warn
           retention-days: 14
 

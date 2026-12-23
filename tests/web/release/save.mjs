@@ -1,0 +1,50 @@
+import fs from "node:fs";
+import path from "node:path";
+import { startFaultProxy, startStatic, startUpstream } from "../../style/swarm/tools/suite/fake.mjs";
+import { seedScript, sessionFor, setProfileLanguage } from "../../style/swarm/tools/suite/login.mjs";
+import { launch } from "../../style/swarm/tools/suite/drivers/cdp.mjs";
+
+const out = path.resolve("proof/save");
+const suite = JSON.parse(fs.readFileSync("tests/style/swarm/tools/apps/aleef-user-app.suite.json", "utf8"));
+fs.mkdirSync(out, { recursive: true });
+const probe = `(() => {
+  const seen = window.__save = { clicks: [], submits: 0, sent: [], filmGone: null };
+  const name = (e) => e.closest?.('#boot') ? 'start film' : e.closest?.('button')?.type === 'submit' ? 'Save' + (e.closest('button').disabled ? ' (disabled)' : '') : (e.outerHTML ?? e.nodeName).slice(0, 90);
+  addEventListener('click', (e) => seen.clicks.push([Math.round(performance.now()), Math.round(e.clientX), Math.round(e.clientY), name(e.target), !!document.getElementById('boot')]), true);
+  addEventListener('submit', () => seen.submits++, true);
+  document.addEventListener('aleef:boot-done', () => { seen.filmGone ??= Math.round(performance.now()); });
+  const real = window.fetch; window.fetch = (input, init) => { const method = init?.method ?? input?.method ?? 'GET'; if (method !== 'GET' && method !== 'HEAD') seen.sent.push(method + ' ' + new URL(input?.url ?? input, location.href).pathname); return real(input, init); };
+})()`;
+const rows = [];
+const upstream = await startUpstream({ cmd: suite.fake.cmd, port: 30561, health: suite.fake.health });
+const proxy = await startFaultProxy({ port: 9100, upstream: upstream.origin });
+const site = await startStatic({ dir: "www", port: 9101 });
+try {
+  for (let round = 1; round <= 12; round++) {
+    const browser = await launch({ port: 9567, profileDir: path.join(out, "profile-" + round), width: 1440, height: 900 });
+    try {
+      const page = await browser.open();
+      await page.viewport(1024, 900);
+      const session = await sessionFor(proxy.origin, "dina");
+      await setProfileLanguage(upstream.origin, session, "en");
+      await page.init(seedScript(proxy.origin, session));
+      await page.init("try { localStorage.setItem('" + suite.langKey + "', 'en'); } catch (e) {}");
+      await page.init(probe);
+      if (round % 2 === 0) await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await page.goto(site.origin + "/owner/profile/edit");
+      await page.settle(20000, 800, null);
+      await page.click("form button[type=submit]");
+      const came = await page.waitFor("!!document.querySelector('[data-sonner-toast]')", 10000).then(() => true, () => false);
+      const seen = await page.eval("({ ...window.__save, at: location.pathname, fields: [...document.querySelectorAll('form input')].map((i) => (i.value ? 'filled' : 'empty') + (i.checkValidity() ? '' : ' invalid')) })");
+      if (!came) await page.screenshot(path.join(out, "no-message-" + round + ".png"));
+      let second = null;
+      if (!came) { await page.click("form button[type=submit]"); second = await page.waitFor("!!document.querySelector('[data-sonner-toast]')", 10000).then(() => true, () => false); }
+      rows.push({ round, slow: round % 2 === 0, came, second, ...seen });
+      console.log((came ? "ok   " : "RED  ") + JSON.stringify(rows.at(-1)));
+      await page.close();
+    } finally { await browser.close(); fs.rmSync(path.join(out, "profile-" + round), { recursive: true, force: true }); }
+  }
+} finally { for (const part of [site, proxy, upstream]) await part.close(); }
+fs.writeFileSync(path.join(out, "save.json"), JSON.stringify(rows, null, 1));
+console.log("save: " + rows.length + " starts, " + rows.filter((r) => !r.came).length + " without a message");
+process.exit(rows.length === 12 && rows.every((r) => r.came) ? 0 : 1);
