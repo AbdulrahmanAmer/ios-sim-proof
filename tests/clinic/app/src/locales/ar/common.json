@@ -1437,7 +1437,7 @@
  "agreement_sign_signed_register_line": "نزّل نسختك الموقّعة، ثم أكمل تسجيل عيادتك.",
  "agreement_sign_yours": "اتفاقيتك",
  "agreement_sign_yours_line": "سجّل الدخول بالبريد المعتمد. اقرأ كل الصفحات قبل التوقيع، واحتفظ بنسخة من المستند الموقّع.",
- "agreement_sign_kept": "نحفظ بياناتك وخطوة المراجعة على هذا المتصفح لمدة تصل إلى 3 أيام.",
+ "agreement_sign_kept": "نحفظ بياناتك وخطوة المراجعة على هذا المتصفح لمدة تصل إلى {{days}} أيام.",
  "agreement_sign_open_pdf": "فتح ملف المراجعة PDF",
  "agreement_sign_open_issued": "فتح الاتفاقية الصادرة",
  "agreement_sign_steps": "خطوات الاتفاقية",

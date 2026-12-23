@@ -10,8 +10,8 @@
   var STARTED_KEY = "aleef_start_film";
   var isStill = reduce || !canAnimate || hasStarted(), openedUnseen = !!doc.hidden;
   var FPS = 60, BIG = D.big, STILL = D.still, APART = 92;
-  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, ANIMALS_ARE_IN = 1.13, ARMS_HAVE_MET = 0.73;
-  var ACTS = ["pointerdown", "keydown", "wheel"], LIFTS = ["pointerup", "pointercancel"];
+  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05;
+  var ACTS = ["pointerdown", "keydown", "wheel"];
   var ARM_AXIS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] };
   var ARM_KEYS = ["top", "right", "bottom", "left"];
   var CARD_DEPTH = ["left", "bottom", "top", "right"];
@@ -62,9 +62,16 @@
   var REST = function () { return pose(); };
   var APART_POSE = function () { return hidden(parted(pose(), APART), 1); };
 
+  var HELLO = { name: "hello", length: 0.4, ends: REST, at: function (t) {
+    var st = pose();
+    st.size = lerp(STILL, BIG, seg(t, 0, 0.34));
+    st.a.dogHead = beat(t, 0, 0.14, 0.04, -7);
+    st.a.catHead = beat(t, 0.03, 0.14, 0.04, 5);
+    st.a.birdBody = beat(t, 0.06, 0.14, 0.04, -5);
+    return st;
+  } };
   var OPEN = { name: "open", length: 0.46, ends: APART_POSE, at: function (t) {
     var st = pose();
-    st.size = lerp(STILL, BIG, seg(t, 0, 0.4));
     ["bird", "cat", "dog"].forEach(function (k, i) { st.reveal[k] = 1 - seg(t, i * 0.025, 0.14, INOUT); });
     return parted(st, t < 0.18 ? -10 * Math.sin(Math.PI * clamp((t - 0.05) / 0.13)) : APART * seg(t, 0.18, 0.28, INOUT));
   } };
@@ -81,6 +88,8 @@
     { name: "cat", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.catHead = beat(t, 0, 0.24, 0.16, 5); st.a.catSquash = 1 - 0.01 * beat(t, 0.02, 0.24, 0.16, 7); return st; } },
     { name: "bird", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.birdWing = beat(t, 0, 0.16, 0.06, 20, 0.5) + beat(t, 0.24, 0.14, 0.04, 9, 0.5); st.a.birdBody = beat(t, 0, 0.24, 0.16, -5); return st; } },
   ];
+
+  var ROUND = LIFE.concat(OPEN, GATHER);
 
   function look(st) {
     var k = st.size / BIG, out = {};
@@ -275,7 +284,6 @@
   function land(from) {
     if (isLanding) return;
     isLanding = true;
-    window.removeEventListener("pointerdown", hurry, { capture: true });
     if (doc.documentElement.scrollHeight <= window.innerHeight) doc.documentElement.classList.add("boot-short");
     var plan = ask() || {}, cards = plan.kind === "cards" ? plan.cards.filter(onScreen).slice(0, ARM_KEYS.length) : [];
     var movement = cards.length ? parting(from, cards) : plan.kind === "mark" ? flying(from, plan.rect) : leaving(from);
@@ -294,7 +302,7 @@
   function chain() {
     var known = {}, tracks = {}, parts = [], begins = 0;
     for (var i = 0; begins < GIVE_UP_AFTER; i++) {
-      var movement = i === 0 ? OPEN : i === 1 ? GATHER : LIFE[(i - 2) % LIFE.length], part = known[movement.name] = known[movement.name] || tracksOf(movement);
+      var movement = i === 0 ? HELLO : ROUND[(i - 1) % ROUND.length], part = known[movement.name] = known[movement.name] || tracksOf(movement);
       Object.keys(part).forEach(function (key) {
         tracks[key] = (tracks[key] || []).concat(part[key].map(function (f) { return { transform: f.transform, opacity: f.opacity, at: begins + f.at }; }));
       });
@@ -318,29 +326,12 @@
     };
     if (ask) leave();
   }
-  function leaveFrom(earliest) {
+  function leave() {
     if (!film || isLanding || film.shown.playState === "finished") return;
-    var now = Number(film.shown.currentTime) / 1000, at = earliest(now);
-    if (at <= now) { land(goingOnFrom(now)); return; }
-    film.stop = at;
+    var now = Number(film.shown.currentTime) / 1000;
+    if (now >= HELLO.length) { land(goingOnFrom(now)); return; }
+    film.stop = HELLO.length;
     running.forEach(function (animation) { animation.effect.updateTiming({ iterations: film.stop / film.length }); });
-    window.addEventListener("pointerdown", hurry, { capture: true, passive: true });
-  }
-  function leave() { leaveFrom(function (now) { return Math.max(now, ANIMALS_ARE_IN); }); }
-  function hurry() {
-    window.removeEventListener("pointerdown", hurry, { capture: true });
-    if (isLanding) return;
-    keepFromPage();
-    leaveFrom(function (now) { return now <= OPEN.length ? OPEN.length : Math.max(now, ARMS_HAVE_MET); });
-  }
-  function keepFromPage() {
-    var swallow = function (event) { event.preventDefault(); event.stopImmediatePropagation(); };
-    var lifted = function () {
-      LIFTS.forEach(function (name) { window.removeEventListener(name, lifted, { capture: true }); });
-      frames(2, function () { window.removeEventListener("click", swallow, { capture: true }); });
-    };
-    window.addEventListener("click", swallow, { capture: true });
-    LIFTS.forEach(function (name) { window.addEventListener(name, lifted, { capture: true, passive: true }); });
   }
 
   function end(measure) {

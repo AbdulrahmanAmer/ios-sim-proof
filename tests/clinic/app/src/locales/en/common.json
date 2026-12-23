@@ -1433,7 +1433,7 @@
  "agreement_sign_signed_register_line": "Download your signed copy, then finish registering your clinic.",
  "agreement_sign_yours": "Your agreement",
  "agreement_sign_yours_line": "Sign in with the approved email. Read every page before you sign, and keep a copy of the signed document.",
- "agreement_sign_kept": "Your details and your place in the review are kept in this browser for up to 3 days.",
+ "agreement_sign_kept": "Your details and your place in the review are kept in this browser for up to {{days}} days.",
  "agreement_sign_open_pdf": "Open review PDF",
  "agreement_sign_open_issued": "Open the issued agreement",
  "agreement_sign_steps": "Steps of the agreement",
