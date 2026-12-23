@@ -1,0 +1,1 @@
+.dk-picks--kinds b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--lz-muted)}.dk-picks--kinds [aria-checked=true] b{color:inherit}.dk-picks--kinds :is([aria-checked=true],:has(:checked)) .dk-ic{color:var(--lz-on-paint);--ic-lit: var(--lz-teal-light);--ic-cut: var(--lz-teal-deep)}

@@ -1,0 +1,10 @@
+(function () {
+  var LANGUAGE = {"key":"i18nextLng","fallback":"ar"};
+  var html = document.documentElement;
+  html.classList.add("boot-on");
+  var read = function (key) { try { return localStorage.getItem(key); } catch (error) { return null; } };
+  var theme = read("theme");
+  var dark = theme === "dark" || (theme === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  if (dark) html.classList.add("dark");
+  if ((read(LANGUAGE.key) || LANGUAGE.fallback) === "ar") { html.lang = "ar"; html.dir = "rtl"; }
+})();

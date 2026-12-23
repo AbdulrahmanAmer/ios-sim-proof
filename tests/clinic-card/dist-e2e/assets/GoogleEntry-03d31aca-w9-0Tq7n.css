@@ -1,0 +1,1 @@
+.dk-google{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.dk-google__frame.is-held{pointer-events:none;opacity:.6}.dk-google__wait{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;border-radius:22px;background:var(--lz-quiet);color:var(--lz-muted);font-weight:600}.dk .dk-google>p[role=alert]{color:var(--lz-muted)}

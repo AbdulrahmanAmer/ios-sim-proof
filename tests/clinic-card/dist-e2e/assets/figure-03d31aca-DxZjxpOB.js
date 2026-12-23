@@ -1,0 +1,2 @@
+function s(n,e){var u;const t=[n.code,n.message,n.details,n.hint].filter(Boolean).join(" ").toLowerCase();return((u=e.find(([l])=>t.includes(l.toLowerCase())))==null?void 0:u[1])??null}const o=140,i=3;function c(n){if(!n)return{value:null,unit:null};const[,e,t]=/^([\p{Nd}.,\u066b\u066c]+)\s*(.*)$/u.exec(n)??[];return e?{value:e,unit:t||null}:{value:n,unit:null}}const r=n=>n.length>o||n.split(`
+`).length>i;export{c as f,r as i,s as m};

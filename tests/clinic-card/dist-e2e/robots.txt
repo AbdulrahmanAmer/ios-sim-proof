@@ -1,0 +1,32 @@
+# Aleef Pal Clinic — staff-facing veterinary management app.
+# The brand login surface (/) is indexable; the authenticated app (/app/*)
+# and the recovery/onboarding flows are not useful in search results and are
+# kept out of the index as defense-in-depth (every /app route is auth-gated).
+
+User-agent: Googlebot
+Allow: /$
+Disallow: /app/
+Disallow: /reset-password
+Disallow: /pending-approval
+Disallow: /select-clinic
+
+User-agent: Bingbot
+Allow: /$
+Disallow: /app/
+Disallow: /reset-password
+Disallow: /pending-approval
+Disallow: /select-clinic
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: *
+Disallow: /app/
+Disallow: /reset-password
+Disallow: /pending-approval
+Disallow: /select-clinic
+
+Sitemap: https://clinic.aleefpal.com/sitemap.xml
