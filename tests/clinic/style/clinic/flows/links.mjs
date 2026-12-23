@@ -64,7 +64,7 @@ try {
   };
 
   if (process.argv.includes("--language")) {
-    for (const [kind, address] of [["offer", "/agreement/nile-paws-clinic#" + offerCode], ["signing", "/agreement/nile-paws-clinic#" + signingCode]]) {
+    for (const [kind, address] of process.argv.includes("--long") ? [["offer", LONG.offer], ["signing", LONG.signing]] : [["offer", "/agreement/nile-paws-clinic#" + offerCode], ["signing", "/agreement/nile-paws-clinic#" + signingCode]]) {
       for (const lang of ["en", "ar"]) for (const theme of ["light", "dark"]) for (const size of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) {
         const page = await browser.open();
         const result = { name: ["language", kind, lang, theme, size[0]].join("_"), kind: "language", faults: [] };
@@ -81,6 +81,7 @@ try {
           await page.settle(8000, 900, null);
           const seen = await page.eval("(() => { const buttons = [...document.querySelectorAll('button')].filter((one) => ['English', '\\u0627\\u0644\\u0639\\u0631\\u0628\\u064a\\u0629'].includes(one.textContent.trim()) && one.closest('[role=dialog]')); return { inside: buttons.filter((one) => { const box = one.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && box.height >= 44; }).length, asked: buttons.length, sideways: document.documentElement.scrollWidth - innerWidth, dark: document.documentElement.classList.contains('dark') }; })()");
           Object.assign(result, seen);
+          if (seen.sideways > 1) result.culprits = await page.eval("[...document.querySelectorAll('body *')].filter((one) => { const box = one.getBoundingClientRect(); return box.width && (box.right > innerWidth + 1 || box.left < -1) && !(one.parentElement && (() => { const up = one.parentElement.getBoundingClientRect(); return up.right > innerWidth + 1 || up.left < -1; })()); }).slice(0, 6).map((one) => { const box = one.getBoundingClientRect(); return one.tagName.toLowerCase() + '.' + String(one.className.baseVal ?? one.className).trim().replace(/\\s+/g, '.').slice(0, 60) + ' ' + Math.round(box.left) + '..' + Math.round(box.right) + ' \'' + one.textContent.trim().slice(0, 40) + '\''; })");
           if (seen.asked !== 2) result.faults.push("the language window has " + seen.asked + " language buttons");
           else if (seen.inside !== 2) result.faults.push("a language button is cut off or under 44 px");
           if (seen.sideways > 1) result.faults.push("the page scrolls sideways by " + seen.sideways + " px");
@@ -92,7 +93,7 @@ try {
           await page.close().catch(() => {});
         }
         results.push(result);
-        console.log((result.faults.length ? "RED  " : "OK   ") + result.name + (result.faults.length ? "  " + result.faults.join("; ") : ""));
+        console.log((result.faults.length ? "RED  " : "OK   ") + result.name + (result.faults.length ? "  " + result.faults.join("; ") : "") + (result.culprits ? "  CULPRITS " + JSON.stringify(result.culprits) : ""));
       }
     }
   } else for (const lang of ["en", "ar"]) {

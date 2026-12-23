@@ -397,6 +397,19 @@ jobs:
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
           SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 1500 node style/clinic/flows/links.mjs app/dist-e2e out/language --language
+      - name: The live 0.9.2 bundle from this repository's history
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch -q --depth 1 origin 2e8155d85195ec0c1c30b5b9b9bd8c26c836c59c
+          mkdir -p "$RUNNER_TEMP/live"
+          git archive FETCH_HEAD tests/clinic/app/dist-e2e tests/clinic/BUILD-SHA | tar -x -C "$RUNNER_TEMP/live"
+          test "$(tr -d '[:space:]' < "$RUNNER_TEMP/live/tests/clinic/BUILD-SHA")" = 8e3d5505
+      - name: The same pages on live 0.9.2, long links
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 900 node style/clinic/flows/links.mjs "$RUNNER_TEMP/live/tests/clinic/app/dist-e2e" out/language-live --language --long
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
