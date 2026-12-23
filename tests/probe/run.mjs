@@ -4,10 +4,11 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 const ROWS = {
-  safari: ["BACK", "F13", "F9", "/owner/pets, the pets read fails", "/owner/network, the clinics read fails", "/owner, the pets read fails"],
+  safari: ["BACK", "F13", "F9", "F7", "F8", "/payments/paymob/return?orderRef=PAID-membership_solo_1797813170690_b1gboo", "/owner/pets, the pets read fails", "/owner/network, the clinics read fails", "/owner, the pets read fails"],
   webkit: ["F7", "F8", "/payments/paymob/return?orderRef=PAID-membership_solo_1797813170690_b1gboo", "/owner/pets, the pets read fails", "/owner/network, the clinics read fails", "/owner, the pets read fails"],
 };
 const VARIANTS = { safari: ["asis", "fixed"], webkit: ["asis"] };
+const PICK = { safari: (row, variant) => (["F7", "F8"].includes(row) || row.startsWith("/payments") ? variant === "fixed" : true), webkit: () => true };
 const DRIVER = "tests/style/swarm/tools/suite/drivers/webdriver.mjs";
 
 const replaceOnce = (text, from, to) => {
@@ -77,6 +78,6 @@ if (isMain) {
   let n = 0;
   for (const row of ROWS[browser]) {
     n++;
-    for (const variant of VARIANTS[browser]) await one(browser, row, variant, n);
+    for (const variant of VARIANTS[browser].filter((v) => PICK[browser](row, v))) await one(browser, row, variant, n);
   }
 }

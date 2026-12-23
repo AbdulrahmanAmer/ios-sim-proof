@@ -322,7 +322,7 @@
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.suite.json",
-      "sha256": "5ce0451648c81494a77ec9b30587e65d6e24679c6fc2e6677118030c331b9cb6"
+      "sha256": "ab2262b5741850b67b23e4f620deb1f44efee8cbd3626e1e7b33405673916e06"
     },
     {
       "file": "tests/style/swarm/tools/apps/ios-u3.flows.mjs",
@@ -355,7 +355,7 @@
       "file": "tests/style/swarm/tools/apps/aleef-user-app.ios-app.suite.json",
       "from": "style/swarm/tools/apps/aleef-user-app.suite.json",
       "change": "the flows are ios-app.flows.mjs; the legal pages have Arabic headings",
-      "sha256": "b4760f3606e55182a9d539e7dfca974e6426517668a7c6fc045391e41ba5052f"
+      "sha256": "f1f2b7622e4b8a6641d80fe99f131cc8811519ae6333243417a831f78da3537f"
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.ios-cutout.suite.json",
