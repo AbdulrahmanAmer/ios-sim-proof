@@ -23,7 +23,7 @@ const pendingInvites = (_args, ctx) => ok(ctx.t._invites.filter((i) => i.status 
 const acceptInvite = ({ p_invite_id }, ctx) => {
   if (!ctx.me.userId) return fail("refused");
   const invite = ctx.t._invites.find((i) => i.id === p_invite_id && i.status === 'pending' && i.email === lower(ctx.me.email));
-  if (!invite) return fail("refused", 'invite_unavailable');
+  if (!invite) return fail("not_found", 'invite_unavailable');
   const role = invite.profile_role || invite.membership_role || 'technician';
   const current = ctx.t._members.find((m) => m.user_id === ctx.me.userId && m.clinic_id === invite.clinic_id);
   if (current) Object.assign(current, { role, status: 'active' });
@@ -55,7 +55,7 @@ const retryInvite = ({ p_invite_id }, ctx) => {
 const adminMembership = (ctx, id) => {
   const member = ctx.t._members.find((m) => m.id === id);
   if (!ctx.me.userId) return { error: fail("refused") };
-  if (!member) return { error: fail("refused") };
+  if (!member) return { error: fail("not_found") };
   if (!isAdminOf(ctx, member.clinic_id)) return { error: fail("refused") };
   return { member };
 };

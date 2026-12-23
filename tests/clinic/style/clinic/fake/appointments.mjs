@@ -22,7 +22,7 @@ const create = (args, ctx) => {
   if (isPast(args.p_appointment_date, args.p_appointment_time)) return fail("refused", 'PAST_TIME');
   if (slotTaken(ctx.t, clinicId, args.p_appointment_date, args.p_appointment_time)) return conflict();
   const pet = ctx.t._pets.find((p) => p.id === args.p_patient_id);
-  if (!pet) return fail("refused", 'PET_NOT_FOUND');
+  if (!pet) return fail("not_found", 'PET_NOT_FOUND');
   const source = args.p_original_appointment_id && findAppointment(ctx.t, args.p_original_appointment_id);
   if (args.p_original_appointment_id && (!source || clinicOfRow(source) !== clinicId || (source.patient_id ?? source.pet_id) !== pet.id)) return fail("refused", 'INVALID_FOLLOW_UP_SOURCE');
   const row = { id: uuid(), clinic_id: clinicId, patient_id: pet.id, pet_id: pet.id, staff_id: null, appointment_date: args.p_appointment_date, appointment_time: clock(args.p_appointment_time), service_type: args.p_service_type, status: 'scheduled', notes: args.p_notes ?? null, is_follow_up: Boolean(args.p_is_follow_up), owner_confirmation_status: args.p_is_follow_up ? 'pending' : null, created_at: now(), updated_at: now(), inferred_clinic_id: clinicId, pet: petSummary(pet) };
@@ -40,7 +40,7 @@ const update = (args, ctx) => {
   const clinicId = callerClinic(ctx);
   if (!clinicId) return fail("refused");
   const row = findAppointment(ctx.t, args.p_appointment_id);
-  if (!row || clinicOfRow(row) !== clinicId) return fail("refused");
+  if (!row || clinicOfRow(row) !== clinicId) return fail("not_found");
   if (row.is_follow_up !== false && ctx.t._followUps.some((f) => f.id === row.id) && (row.archived_at || row.trashed_at || !OPEN_STATUSES.includes(row.status))) return { success: false, error: "refused", code: 'INVALID_STATUS', current_status: row.status };
   const moved = args.p_appointment_date != null || args.p_appointment_time != null;
   const date = args.p_appointment_date ?? dateOf(row);
@@ -50,7 +50,7 @@ const update = (args, ctx) => {
   if (moved && slotTaken(ctx.t, clinicId, date, time, row.id)) return fail("refused", 'APPT_CONFLICT');
   const patch = { appointment_date: date, appointment_time: time, status };
   if (args.p_patient_id) {
-    const pet = ctx.t._pets.find((p) => p.id === args.p_patient_id) ?? refuse(23503, "refused");
+    const pet = ctx.t._pets.find((p) => p.id === args.p_patient_id) ?? refuse(23503, "not_found");
     Object.assign(patch, { patient_id: pet.id, pet_id: pet.id, pet: petSummary(pet) });
   }
   for (const [argument, column] of [['p_service_type', 'service_type'], ['p_notes', 'notes']]) if (args[argument] != null) patch[column] = args[argument];
@@ -76,7 +76,7 @@ const respond = (args, ctx) => {
   const clinicId = callerClinic(ctx);
   if (!clinicId) return fail("refused", 'NO_CLINIC');
   const row = findAppointment(ctx.t, args.p_request_id);
-  if (!row) return fail("refused", 'NOT_FOUND');
+  if (!row) return fail("not_found", 'NOT_FOUND');
   if (clinicOfRow(row) !== clinicId) return fail("refused", 'ACCESS_DENIED');
   if (row.status !== 'pending') return { success: false, error: "refused", code: 'ALREADY_HANDLED', current_status: row.status };
   const done = (outcome) => ({ success: true, action: outcome, request_id: row.id });
@@ -112,7 +112,7 @@ const respond = (args, ctx) => {
 const counterResponse = ({ p_request_id, p_action }, ctx) => {
   if (!ctx.me.userId) return fail("refused", 'NOT_AUTHENTICATED');
   const row = findAppointment(ctx.t, p_request_id);
-  if (!row) return fail("refused", 'NOT_FOUND');
+  if (!row) return fail("not_found", 'NOT_FOUND');
   if (row.status !== 'counter_proposed') return { success: false, error: "refused", code: 'INVALID_STATUS', current_status: row.status };
   if (!memberOf(ctx.t, ctx.me.userId, clinicOfRow(row))) return fail("refused", 'NOT_OWNER');
   if (!row.proposed_by || row.proposed_by !== (row.owner_id ?? row.user_id)) return fail("refused", 'NOT_ALLOWED');
@@ -131,7 +131,7 @@ const counterResponse = ({ p_request_id, p_action }, ctx) => {
 const propose = ({ p_appointment_id, p_proposed_date, p_proposed_time, p_note }, ctx) => {
   if (!ctx.me.userId) return fail("refused", 'NOT_AUTHENTICATED');
   const row = findAppointment(ctx.t, p_appointment_id);
-  if (!row) return fail("refused", 'NOT_FOUND');
+  if (!row) return fail("not_found", 'NOT_FOUND');
   if (!memberOf(ctx.t, ctx.me.userId, clinicOfRow(row))) return fail("refused", 'NOT_CLINIC_STAFF');
   if (!OPEN_STATUSES.includes(row.status)) return { success: false, code: 'INVALID_STATUS', error: "refused", current_status: row.status };
   const time = clock(p_proposed_time);
@@ -148,9 +148,9 @@ const rebook = ({ p_original_appointment_id, p_new_date, p_new_time, p_notes }, 
   if (!/^\d{4}-\d\d-\d\d$/.test(p_new_date ?? '') || !/^\d\d?:\d\d/.test(p_new_time ?? '')) return fail("refused", 'INVALID_DATETIME');
   if (isPast(p_new_date, clock(p_new_time))) return fail("refused", 'PAST_TIME');
   const original = findAppointment(ctx.t, p_original_appointment_id);
-  if (!original || clinicOfRow(original) !== clinicId) return fail("refused");
+  if (!original || clinicOfRow(original) !== clinicId) return fail("not_found");
   const pet = ctx.t._pets.find((p) => p.id === (original.patient_id ?? original.pet_id));
-  if (!pet) return fail("refused");
+  if (!pet) return fail("not_found");
   if (everyList(ctx.t).flat().some((row) => row.staff_id === ctx.me.userId && dateOf(row) === p_new_date && clock(timeOf(row)) === clock(p_new_time) && !CLOSED_STATUSES.includes(row.status))) return fail("refused", 'APPT_CONFLICT');
   const row = { id: uuid(), clinic_id: clinicId, inferred_clinic_id: clinicId, patient_id: pet.id, pet_id: pet.id, staff_id: ctx.me.userId, appointment_date: p_new_date, appointment_time: clock(p_new_time), service_type: original.service_type, notes: p_notes ?? original.notes, status: 'scheduled', is_follow_up: true, owner_confirmation_status: 'pending', created_at: now(), updated_at: now(), pet: petSummary(pet) };
   ctx.t._appts.push(row);
@@ -161,7 +161,7 @@ const rebook = ({ p_original_appointment_id, p_new_date, p_new_time, p_notes }, 
 
 const nudge = ({ p_appointment_id }, ctx) => {
   const row = findAppointment(ctx.t, p_appointment_id);
-  if (!row || clinicOfRow(row) !== callerClinic(ctx)) return fail("refused", 'NOT_FOUND');
+  if (!row || clinicOfRow(row) !== callerClinic(ctx)) return fail("not_found", 'NOT_FOUND');
   if (!OPEN_STATUSES.includes(row.status) || row.owner_confirmation_status !== 'pending') return fail("refused", 'INVALID_STATUS');
   if (row.followup_nudge_last_sent_at && Date.now() - Date.parse(row.followup_nudge_last_sent_at) < 86400000) return fail("refused", 'TOO_SOON');
   change(ctx.t, row.id, { followup_nudge_last_sent_at: now() });
@@ -178,7 +178,7 @@ const resolveUnattended = ({ p_appointment_id }, ctx) => {
   const clinicId = callerClinic(ctx);
   if (!clinicId) return fail("refused");
   const row = findAppointment(ctx.t, p_appointment_id);
-  if (!row || clinicOfRow(row) !== clinicId || row.unattended_resolved_at) return fail("refused");
+  if (!row || clinicOfRow(row) !== clinicId || row.unattended_resolved_at) return fail("not_found");
   change(ctx.t, row.id, { unattended_resolved_at: now() });
   return { success: true };
 };

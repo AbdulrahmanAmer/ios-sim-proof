@@ -47,7 +47,7 @@ jobs:
           width=1440; [ "$SUITE_LANG" = ar ] && width=390
           red=0
           for n in 1 4 10; do
-            CLINIC_PLANT="K$n" timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
+            timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --plant --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
             code=$?
             grep -E "^(PASS|FAIL) flow|^       " "K$n.log" | head -10 | cut -c1-400
             mkdir -p "results/K$n" && cp "K$n.log" "results/K$n/"

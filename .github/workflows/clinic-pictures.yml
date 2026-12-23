@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   pictures:
-    name: ${{ matrix.lang }} ${{ matrix.part }}
+    name: ${{ matrix.lang }} ${{ matrix.width }} ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -25,6 +25,7 @@ jobs:
       matrix:
         lang: [en, ar]
         part: [app, pets, appointments, team, door]
+        width: [390, 1440]
     env:
       TZ: Africa/Cairo
       HOME_DIR: tests/clinic
@@ -53,11 +54,11 @@ jobs:
             door) ids=S-A01,S-A02,S-A03,S-A04,S-A06,S-A07,S-A08,S-A09,S-A10,S-A11,S-A15,S-A16,S-A17,S-B01,S-B02,S-B03,S-B04,S-B05,S-B06,S-B07,S-B08 ;;
           esac
           export SUITE_BROWSER="$(command -v google-chrome)"
-          timeout 1200 node "$HOME_DIR/style/clinic/shots/take.mjs" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --out pictures --ids "$ids"
+          timeout 1200 node "$HOME_DIR/style/clinic/shots/take.mjs" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "${{ matrix.width }}" --out pictures --ids "$ids"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
-          name: clinic-pictures-${{ inputs.sha }}-${{ matrix.lang }}-${{ matrix.part }}
+          name: clinic-pictures-${{ inputs.sha }}-${{ matrix.lang }}-${{ matrix.part }}-${{ matrix.width }}
           path: pictures/
           if-no-files-found: ignore
           retention-days: 7

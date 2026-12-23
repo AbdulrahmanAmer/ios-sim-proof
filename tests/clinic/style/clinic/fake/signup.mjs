@@ -332,7 +332,7 @@ const updateLogo = ({ p_logo_path }, ctx) => {
   const clinicId = logoWriter(ctx, "refused");
   if (p_logo_path != null) {
     if (!new RegExp(`^${clinicId}/[a-z0-9][a-z0-9._-]{0,99}\\.(jpg|jpeg|png|webp)$`, 'i').test(p_logo_path) || p_logo_path.includes('..')) refuse('22023', "refused");
-    if (!ctx.t._objects.some((o) => o.bucket === 'clinic-logos' && o.name === p_logo_path)) refuse('22023', "refused");
+    if (!ctx.t._objects.some((o) => o.bucket === 'clinic-logos' && o.name === p_logo_path)) refuse('22023', "not_found");
   }
   clinicOf(ctx.t, clinicId).logo_path = p_logo_path ?? null;
   logActivity(ctx, clinicId, 'profile_update', 'Clinic Logo Updated', 'Clinic logo was updated');

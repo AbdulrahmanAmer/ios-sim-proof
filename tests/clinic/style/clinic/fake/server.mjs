@@ -91,7 +91,7 @@ export function install({ personas, rpc, personaRpc, profileOf, buckets, edgeFun
       const ctx = await context();
       if (name === 'get_my_profile') {
         const { clinic_id: clinicId, membership_status: status } = ctx.me.profile;
-        return clinicId || status || ctx.t._removed[ctx.me.userId] ? ctx.me.profile : { success: false, error: "refused" };
+        return clinicId || status || ctx.t._removed[ctx.me.userId] ? ctx.me.profile : { success: false, error: "not_found" };
       }
       const special = personaRpc(ctx.persona, name);
       if (special) return special(args, ctx.t, ctx.user);
@@ -105,8 +105,8 @@ export function install({ personas, rpc, personaRpc, profileOf, buckets, edgeFun
       const mode = ['public', 'sign', 'authenticated', 'info', 'list'].includes(parts[0]) ? parts.shift() : 'object';
       const bucket = parts.shift();
       const name = parts.join('/');
-      const notFound = { status: 400, json: { statusCode: '404', error: 'not_found', message: "refused" } };
-      if (!buckets.includes(bucket)) return { status: 400, json: { statusCode: '404', error: "refused", message: "refused" } };
+      const notFound = { status: 400, json: { statusCode: '404', error: 'not_found', message: "not_found" } };
+      if (!buckets.includes(bucket)) return { status: 400, json: { statusCode: '404', error: "not_found", message: "not_found" } };
       if (!storageAllowed(ctx, { method: request.method, mode, bucket, name, token: url.searchParams.get('token'), authorization: request.headers.authorization })) return { status: 400, json: { statusCode: '403', error: 'Unauthorized', message: "refused" } };
       const found = ctx.t._objects.find((o) => o.bucket === bucket && o.name === name);
       if (mode === 'sign' && request.method === 'POST') return found ? { status: 200, json: { signedURL: `/object/sign/${bucket}/${name}?token=fake` } } : notFound;
@@ -276,7 +276,7 @@ export function install({ personas, rpc, personaRpc, profileOf, buckets, edgeFun
       }
       if (path.startsWith('/functions/v1/')) {
         const name = path.slice('/functions/v1/'.length);
-        if (!Object.hasOwn(edge, name)) return send(response, 404, { code: 'NOT_FOUND', message: "refused" });
+        if (!Object.hasOwn(edge, name)) return send(response, 404, { code: 'NOT_FOUND', message: "not_found" });
         return answer(response, await edge[name](parse(body), await context()));
       }
       if (path.startsWith('/storage/v1/object/')) return answer(response, await storage(request, url, body, await context()));

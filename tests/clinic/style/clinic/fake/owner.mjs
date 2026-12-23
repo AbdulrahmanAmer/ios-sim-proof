@@ -75,13 +75,13 @@ export const ownerSide = {
   },
   cancel_appointment({ p_appointment_id }, { t, userId }) {
     const row = mine(t, userId).find(({ id, status }) => id === p_appointment_id && CANCELLABLE.includes(status));
-    if (!row) return raised("refused");
+    if (!row) return raised("not_found");
     set(t, row, { status: 'cancelled', cancellation_source: 'owner', cancelled_at: now(), cancelled_by: userId });
     return good([enriched(t, row)]);
   },
   owner_propose_reschedule({ p_appointment_id, p_proposed_date, p_proposed_time, p_note }, { t, userId }) {
     const row = findAppointment(t, p_appointment_id);
-    if (!row) return said('NOT_FOUND', "refused");
+    if (!row) return said('NOT_FOUND', "not_found");
     if (row.user_id !== userId) return said('NOT_OWNER', "refused");
     if (!MOVABLE.includes(row.status)) return said('INVALID_STATUS', "refused", { current_status: row.status });
     if (isPast(p_proposed_date, p_proposed_time)) return said('PAST_SLOT', "refused");
@@ -92,7 +92,7 @@ export const ownerSide = {
   },
   owner_cancel_reschedule_request({ p_appointment_id }, { t, userId }) {
     const row = findAppointment(t, p_appointment_id);
-    if (!row || row.user_id !== userId) return said('NOT_FOUND', "refused");
+    if (!row || row.user_id !== userId) return said('NOT_FOUND', "not_found");
     if (row.status !== 'counter_proposed' || row.proposed_by !== userId) return said('INVALID_STATUS', "refused", { current_status: row.status });
     const back = row.pre_proposal_status ?? 'pending';
     set(t, row, { ...NO_OFFER, status: back, ...(back === 'pending' ? { awaiting_clinic_since: now() } : {}) });
@@ -100,7 +100,7 @@ export const ownerSide = {
   },
   respond_to_counter_proposal({ p_request_id, p_action }, { t, userId }) {
     const row = findAppointment(t, p_request_id);
-    if (!row) return said('NOT_FOUND', "refused");
+    if (!row) return said('NOT_FOUND', "not_found");
     if (row.status !== 'counter_proposed') return said('INVALID_STATUS', "refused", { current_status: row.status });
     if (row.user_id !== userId) return said('NOT_OWNER', "refused");
     if (row.proposed_by === userId) return said('NOT_ALLOWED', "refused");

@@ -20,7 +20,7 @@ const grantedClinic = (ctx, clinicId) => Boolean(ctx.me.exportGrant) && clinicId
 const mayExport = (ctx, clinicId) => Boolean(ctx.me.userId) && (isAdminOf(ctx, clinicId) || grantedClinic(ctx, clinicId));
 const exportClinic = (ctx, clinicId) => {
   if (!mayExport(ctx, clinicId)) refuse(42501, "refused");
-  return clinicOf(ctx.t, clinicId) ?? refuse('P0001', "refused");
+  return clinicOf(ctx.t, clinicId) ?? refuse('P0001', "not_found");
 };
 const scannedRows = (ctx, clinicId) => clinicPets(ctx, clinicId, true);
 const manifest = (ctx, clinic, petIds, action, title, description) => {

@@ -31,7 +31,7 @@ const clinicRefusal = (ctx, clinicId) => {
   if (!ctx.me.userId || !clinicId || !isStaffOf(ctx, clinicId)) return forbidden("refused");
   return clinicOf(ctx.t, clinicId)?.status === 'active' ? null : forbidden("refused");
 };
-const notFound = { success: false, error: 'pet_not_found', message: "refused" };
+const notFound = { success: false, error: 'pet_not_found', message: "not_found" };
 
 const petCard = (ctx, clinicId, pet) => {
   const member = Boolean(pet.subscription_active);
@@ -112,7 +112,7 @@ const completeVisit = ({ p_pet_id, p_appointment_id }, ctx) => {
   if (!ctx.me.userId) return checkoutRefusal("refused");
   const clinicId = ctx.me.clinicId;
   if (!clinicId || !isStaffOf(ctx, clinicId)) return checkoutRefusal("refused");
-  if (!scannedBy(ctx.t, clinicId, p_pet_id)) return checkoutRefusal("refused");
+  if (!scannedBy(ctx.t, clinicId, p_pet_id)) return checkoutRefusal("not_found");
   const session = ctx.t.pet_clinic_sessions.filter((s) => s.pet_id === p_pet_id && s.clinic_id === clinicId).at(-1);
   if (!session) return checkoutRefusal("refused");
   if (p_appointment_id && p_appointment_id !== session.appointment_id) refuse('P0001', "refused");
@@ -133,7 +133,7 @@ const addRecord = (args, ctx) => {
   const clinicId = activeClinic(ctx);
   if (!clinicId) return fail("refused");
   const link = scannedBy(ctx.t, clinicId, args.p_pet_id);
-  if (!link || link.archived_at) return fail("refused");
+  if (!link || link.archived_at) return fail("not_found");
   const session = openVisit(ctx.t, clinicId, args.p_pet_id);
   if (!session) return fail("refused");
   const record = { id: uuid(), pet_id: args.p_pet_id, clinic_id: clinicId, record_type: args.p_record_type, diagnosis: args.p_diagnosis, treatment: args.p_treatment ?? null, notes: args.p_notes ?? null, record_date: args.p_record_date ?? now().slice(0, 10), created_at: now(), visit_session_id: session.id };
@@ -144,7 +144,7 @@ const addRecord = (args, ctx) => {
 
 const registerAttachment = (args, ctx) => {
   if (!ctx.me.userId) refuse(42501, "refused");
-  const pet = petOf(ctx.t, args.p_pet_id) ?? refuse('P0001', "refused");
+  const pet = petOf(ctx.t, args.p_pet_id) ?? refuse('P0001', "not_found");
   const clinicId = args.p_source_clinic_id;
   if (!clinicId) refuse(42501, "refused");
   const link = scannedBy(ctx.t, clinicId, pet.id);
@@ -153,7 +153,7 @@ const registerAttachment = (args, ctx) => {
   if (!ctx.t._records.some((r) => r.id === args.p_medical_record_id && r.pet_id === pet.id && r.clinic_id === clinicId && r.visit_session_id === session.id)) refuse(42501, "refused");
   if (!String(args.p_storage_path ?? '').startsWith(`${ctx.me.userId}/${pet.id}/`)) refuse('P0001', "refused");
   if (!CATEGORIES.includes(args.p_category) || !ATTACHMENT_TYPES.includes(args.p_mime_type) || !(args.p_size_bytes > 0 && args.p_size_bytes <= MAX_ATTACHMENT_BYTES)) refuse('P0001', "refused");
-  if (!ctx.t._objects.some((o) => o.bucket === 'pet-medical-documents' && o.name === args.p_storage_path)) refuse(42501, "refused");
+  if (!ctx.t._objects.some((o) => o.bucket === 'pet-medical-documents' && o.name === args.p_storage_path)) refuse(42501, "not_found");
   const row = { id: uuid(), pet_id: pet.id, medical_record_id: args.p_medical_record_id, visit_session_id: session.id, clinic_id: clinicId, category: args.p_category, original_filename: args.p_original_filename, storage_path: args.p_storage_path, mime_type: args.p_mime_type, size_bytes: args.p_size_bytes, owner_visible: args.p_owner_visible ?? true, uploaded_at: now() };
   ctx.t._attachments.push(row);
   return { success: true, id: row.id };
@@ -172,7 +172,7 @@ const updatePet = (args, ctx) => {
   const clinicId = callerClinic(ctx);
   if (!clinicId || !scannedBy(ctx.t, clinicId, args.p_pet_id)) return fail("refused");
   const pet = petOf(ctx.t, args.p_pet_id);
-  if (!pet) return fail("refused");
+  if (!pet) return fail("not_found");
   if (args.p_name != null && !(args.p_name.trim().length >= 1 && args.p_name.trim().length <= 70)) return fail("refused");
   for (const key of ['name', 'species', 'breed', 'age', 'color', 'weight', 'medical_history', 'image_url', 'status', 'owner_name']) if (args['p_' + key] != null) pet[key] = args['p_' + key];
   pet.updated_at = now();
@@ -182,7 +182,7 @@ const updatePet = (args, ctx) => {
 const updateContact = (args, ctx) => {
   const clinicId = callerClinic(ctx);
   if (!clinicId) return fail("refused");
-  if (!scannedBy(ctx.t, clinicId, args.p_pet_id)) return fail("refused");
+  if (!scannedBy(ctx.t, clinicId, args.p_pet_id)) return fail("not_found");
   const pet = petOf(ctx.t, args.p_pet_id);
   for (const key of ['owner_phone', 'owner_email', 'owner_name']) if (args['p_' + key] != null) pet[key] = args['p_' + key];
   return { success: true, message: "refused" };
@@ -232,7 +232,7 @@ const correctDate = ({ p_vaccination_id, p_administered_at }, ctx) => {
 export const vaccinationHistory = ({ p_pet_id }, ctx) => {
   const clinicId = activeClinic(ctx);
   if (!clinicId) refuse(42501, "refused");
-  if (!scannedBy(ctx.t, clinicId, p_pet_id)) refuse(42501, "refused");
+  if (!scannedBy(ctx.t, clinicId, p_pet_id)) refuse(42501, "not_found");
   const checkedOut = (row) => ctx.t.pet_clinic_sessions.some((s) => s.id === row.qr_session_id && s.end_reason === 'checked_out');
   return ctx.t.pet_vaccinations
     .filter((v) => v.pet_id === p_pet_id && (v.administered_by_type === 'owner' || v.administered_by_clinic_id === clinicId || checkedOut(v)))

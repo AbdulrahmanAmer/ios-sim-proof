@@ -241,7 +241,7 @@ export const SCREENS = [
   ["S-E09", "accept-invitation", { as: "invited", path: "/get-started" }],
   ["S-E10", "support", { as: "owner", path: "/app/support" }],
   ["S-E10", "support-new-ticket", { as: "owner", path: "/app/support", then: tap("support.write") }],
-  ["S-E10", "support-talk", { as: "owner", path: "/app/support", then: async (c) => { await c.page.click(".sp-ticket"); await c.sleep(1500); } }],
+  ["S-E10", "support-talk", { as: "owner", path: "/app/support", then: async (c) => { await c.page.click(".sp-ticket"); await c.sleep(1000); await c.type(c.t("support.reply"), c.lang === "ar" ? "لا يظهر زر الدعوة عند موظف الاستقبال." : "The front desk does not see the invite key."); await c.press(c.t("support.send")); await c.sleep(1500); } }],
 ];
 
 export const NOT_REACHED = {

@@ -128,6 +128,7 @@ async function walk(official, definition) {
     await c.type(c.t("scanDesk.id_label"), pet.code);
     await page.eval("(() => { window.__probe = []; for (const kind of ['click', 'submit']) addEventListener(kind, (e) => window.__probe.push(kind + ':' + e.target.tagName + '.' + String(e.target.className).slice(0, 30)), true); })()");
     await c.tap(c.t("scanDesk.id_find"));
+    if (!(await c.sleepUntil(async () => page.eval("window.__probe.length > 0"), 1500))) { console.log("       click lost before the page, tapped again"); await c.tap(c.t("scanDesk.id_find")); }
     const found = await c.waitText(pet.name);
     if (!found) console.log("       probe " + await page.eval("JSON.stringify({ seen: window.__probe, value: document.querySelector('#scan-pet-id')?.value, wrong: !!document.querySelector('[aria-invalid=true]'), loading: !!document.querySelector('[aria-busy=true]') })"));
     c.need("s1-" + pet.name, found, "");
