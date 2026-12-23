@@ -57,7 +57,7 @@ async function start(persona, lang = "en", route = "/owner", clear = false) {
   if (page) { await page.close().catch(() => {}); page = null; }
   if (clear) sh("pm clear " + PKG);
   sh("pm grant " + PKG + " android.permission.POST_NOTIFICATIONS");
-  const session = persona ? await sessionFor(proxy.origin, persona) : null;
+  const session = persona ? await sessionFor(proxy.origin, persona).catch(() => sessionFor(proxy.origin, persona)) : null;
   if (session) await setProfileLanguage(proxy.origin, session, lang);
   sh("am start -n " + PKG + "/.MainActivity");
   const origin = await connect();
