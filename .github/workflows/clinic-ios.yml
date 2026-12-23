@@ -1,0 +1,171 @@
+name: clinic-ios
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the clinic commit in tests/clinic (checked against tests/clinic/BUILD-SHA)"
+        required: true
+        type: string
+      mac:
+        description: "macOS label"
+        default: macos-15
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clinic-ios-${{ inputs.mac }}
+  cancel-in-progress: false
+
+env:
+  APPIUM_PORT: "4723"
+  BUNDLE_ID: com.aleefapp.clinicsapp
+
+jobs:
+  build:
+    name: cap add ios and simulator build of the clinic app
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)" && xcodebuild -version
+      - name: The bundle is the one that was named
+        run: test "$(tr -d '[:space:]' < tests/clinic/BUILD-SHA)" = "${{ inputs.sha }}"
+      - name: Shell dependencies (pinned, from the lockfile)
+        working-directory: shell/clinic
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The built bundle, with the in-page driver
+        run: node tests/clinic-ios/prepare.mjs tests/clinic/app/dist-e2e shell/clinic/www
+      - name: cap add ios, cap sync
+        working-directory: shell/clinic
+        run: |
+          set -eu
+          npx cap add ios
+          test -d ios/App/App.xcodeproj
+          npx cap sync ios
+      - name: Plist, the purpose strings the release workflow writes
+        working-directory: shell/clinic
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          path = Path("ios/App/App/Info.plist")
+          info = plistlib.loads(path.read_bytes())
+          info.setdefault("CFBundleURLTypes", []).append({"CFBundleURLName": "com.aleefpal.aleefclinic.oauth", "CFBundleURLSchemes": ["aleefclinic"]})
+          info.setdefault("NSCameraUsageDescription", "Use the camera to attach a pet photo or a medical document.")
+          info.setdefault("NSPhotoLibraryUsageDescription", "Choose photos to attach to pet profiles and medical records.")
+          info["NSLocationWhenInUseUsageDescription"] = "Use your location to find nearby clinics or set a clinic location."
+          info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True, "NSExceptionDomains": {"127.0.0.1": {"NSExceptionAllowsInsecureHTTPLoads": True}}}
+          path.write_bytes(plistlib.dumps(info, sort_keys=False))
+          PY
+      - name: Build the unsigned simulator app
+        working-directory: shell/clinic
+        run: |
+          set -eu
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-derived CODE_SIGNING_ALLOWED=NO build
+          mkdir -p "$RUNNER_TEMP/app"
+          ditto -c -k --sequesterRsrc --keepParent ios-derived/Build/Products/Debug-iphonesimulator/App.app "$RUNNER_TEMP/app/App-ios-simulator.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: clinic-app-${{ inputs.sha }}
+          path: ${{ runner.temp }}/app/
+          if-no-files-found: error
+          retention-days: 7
+
+  lanes:
+    needs: build
+    name: ${{ matrix.lane }} ${{ matrix.lang }} ${{ matrix.what }}
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: start, lang: en, what: film }
+          - { lane: app, lang: en, what: probe }
+          - { lane: app, lang: ar, what: probe }
+          - { lane: app, lang: en, what: journeys }
+          - { lane: app, lang: ar, what: journeys }
+          - { lane: mobile-safari, lang: en, what: journeys }
+          - { lane: mobile-safari, lang: ar, what: journeys }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: clinic-app-${{ inputs.sha }}
+          path: ${{ runner.temp }}/app
+      - name: The bundle for the web server of the driver
+        run: node tests/clinic-ios/prepare.mjs tests/clinic/app/dist-e2e shell/clinic/www
+      - name: Boot a simulator and install the app
+        id: ready
+        timeout-minutes: 20
+        run: |
+          set -eu
+          mkdir -p proof
+          ditto -x -k "$RUNNER_TEMP/app/App-ios-simulator.zip" "$RUNNER_TEMP/app/unpacked"
+          TYPE="$(xcrun simctl list devicetypes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).devicetypes;for(const n of ["iPhone 16e","iPhone 14","iPhone 13"]){const x=t.find(d=>d.name===n);if(x){console.log(x.identifier);return}}process.exit(1)})')"
+          RUNTIME="$(xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&/^iOS/.test(x.name)).sort((a,b)=>a.version.localeCompare(b.version,undefined,{numeric:true}));if(!r.length)process.exit(1);console.log(r[r.length-1].identifier)})')"
+          UDID="$(xcrun simctl create clinic-390 "$TYPE" "$RUNTIME")"
+          echo "device type $TYPE, runtime $RUNTIME" | tee proof/device.txt
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl location "$UDID" set "30.0444,31.2357"
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/app/unpacked/App.app"
+      - name: Appium and the prompt watcher
+        if: ${{ matrix.lane == 'app' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          set -eu
+          mkdir -p proof/prompts
+          npm install --prefix "$RUNNER_TEMP/appium" --no-audit --no-fund --ignore-scripts appium@4.1.0
+          export APPIUM_HOME="$RUNNER_TEMP/appium-home"
+          "$RUNNER_TEMP/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
+          "$RUNNER_TEMP/appium/node_modules/.bin/appium" --port "$APPIUM_PORT" --base-path / > proof/prompts/appium.log 2>&1 &
+          echo "APPIUM_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$APPIUM_PORT/status" > /dev/null 2>&1 && break; sleep 1; done
+          for TRY in 1 2 3; do
+            node tests/prompts.mjs --url "http://127.0.0.1:$APPIUM_PORT" --udid "$SIM_UDID" --out proof/prompts > "proof/prompts/watcher-$TRY.log" 2>&1 &
+            WATCHER=$!
+            for i in $(seq 1 480); do
+              if grep -q "prompts: ready" "proof/prompts/watcher-$TRY.log"; then echo "PROMPTS_PID=$WATCHER" >> "$GITHUB_ENV"; exit 0; fi
+              if ! kill -0 "$WATCHER" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            kill "$WATCHER" 2>/dev/null || true
+          done
+          exit 1
+      - name: Lane
+        timeout-minutes: 50
+        run: node tests/clinic-ios/run.mjs ${{ matrix.lane }} ${{ matrix.lang }} ${{ matrix.what }}
+      - name: The device's own log of the app
+        if: always()
+        run: xcrun simctl spawn "$SIM_UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "UsageDescription" OR eventMessage CONTAINS "crash" OR process == "App"' 2>/dev/null | grep -iE "usagedescription|crash|terminat|TCC|fatal" | tail -100 > proof/device-log.txt || true
+      - name: Stop what this job started
+        if: always()
+        run: |
+          if [ -n "${PROMPTS_PID:-}" ]; then kill "$PROMPTS_PID" 2>/dev/null || true; sleep 3; fi
+          if [ -n "${APPIUM_PID:-}" ]; then kill "$APPIUM_PID" 2>/dev/null || true; fi
+          pkill -f preview/fake-supabase 2>/dev/null || true
+          if [ -n "${SIM_UDID:-}" ]; then xcrun simctl shutdown "$SIM_UDID" 2>/dev/null || true; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: clinic-ios-${{ inputs.sha }}-${{ matrix.lane }}-${{ matrix.lang }}-${{ matrix.what }}
+          path: |
+            proof/
+            !proof/**/profile/**
+          if-no-files-found: error
+          retention-days: 7
