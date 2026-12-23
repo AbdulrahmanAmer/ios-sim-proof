@@ -115,6 +115,7 @@ jobs:
         include:
           - { fault: "F6=server-takes-taken-slot", flow: F6, check: taken-refused }
           - { fault: "N8=closes-early", flow: N8, check: till-midnight-slot }
+          - { fault: "N8=all-day-closes-early", flow: N8, check: all-day-slot }
     env:
       TZ: Africa/Cairo
       SUITE_CUTOUT: "on"

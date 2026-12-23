@@ -196,7 +196,7 @@ const CLINIC = "c1111111-1111-4111-8111-111111111111";
 const OPENINGS = [
   { id: "till-midnight", hours: "9:00 AM - 12:00 AM", slot: "23:00" },
   { id: "past-midnight", hours: "6:00 PM - 2:00 AM", slot: "01:00" },
-  { id: "all-day", hours: "12:00 AM - 12:00 AM", slot: "23:00" },
+  { id: "all-day", hours: "12:00 AM - 12:00 AM", slot: "03:00" },
 ];
 
 const everyDay = (hours) => JSON.stringify(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours })));
@@ -214,14 +214,15 @@ const slotButton = (slot) => "[...document.querySelectorAll('[role=dialog] butto
 const lateHours = {
   id: "N8", title: "a clinic open till midnight, past it, or all day can be booked at its late hours", persona: "dina", lane: "w6", limitSec: 240,
   allowFailed: ["/rest/v1/rpc/book_appointment"],
-  mutations: { "closes-early": { hours: "9:00 AM - 5:00 PM" } },
+  mutations: { "closes-early": {}, "all-day-closes-early": {} },
   async run(c) {
     const day = bookableDay();
     for (const opening of OPENINGS) {
-      const hours = process.env.S2_MUTATE?.includes("N8=closes-early") ? "9:00 AM - 5:00 PM" : opening.hours;
+      const early = process.env.S2_MUTATE?.includes("N8=closes-early") || (opening.id === "all-day" && process.env.S2_MUTATE?.includes("N8=all-day-closes-early"));
+      const hours = early ? "9:00 AM - 5:00 PM" : opening.hours;
       await c.patch("clinics?id=eq." + CLINIC, { working_hours: everyDay(hours) });
       await c.clearCalls();
-      await c.page.goto("about:blank");
+      await c.page.goto(c.site + "/robots.txt");
       await c.page.send("Storage.clearDataForOrigin", { origin: c.site, storageTypes: "indexeddb,service_workers,cache_storage" });
       await c.open("/owner/network/" + CLINIC);
       await c.waitText(c.t("book_appointment"));
