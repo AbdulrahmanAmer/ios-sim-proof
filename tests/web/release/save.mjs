@@ -8,9 +8,14 @@ const out = path.resolve("proof/save");
 const suite = JSON.parse(fs.readFileSync("tests/style/swarm/tools/apps/aleef-user-app.suite.json", "utf8"));
 fs.mkdirSync(out, { recursive: true });
 const probe = `(() => {
-  const seen = window.__save = { clicks: [], submits: 0, sent: [], filmGone: null };
+  const seen = window.__save = { clicks: [], submits: 0, sent: [], filmGone: null, press: [], buttons: [], long: [] };
   const name = (e) => e.closest?.('#boot') ? 'start film' : e.closest?.('button')?.type === 'submit' ? 'Save' + (e.closest('button').disabled ? ' (disabled)' : '') : (e.outerHTML ?? e.nodeName).slice(0, 90);
   addEventListener('click', (e) => seen.clicks.push([Math.round(performance.now()), Math.round(e.clientX), Math.round(e.clientY), name(e.target), !!document.getElementById('boot')]), true);
+  for (const kind of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'pointercancel']) addEventListener(kind, (e) => { const b = e.target.closest?.('button'); if (kind === 'mousedown') seen.held = b; seen.press.push([kind, Math.round(performance.now()), Math.round(e.timeStamp), Math.round(e.clientX), Math.round(e.clientY), name(e.target), seen.held ? seen.held.isConnected : null]); }, true);
+  let last = null; const track = () => { const b = document.querySelector('form button[type=submit]'); if (b !== last) { last = b; const r = b?.getBoundingClientRect(); seen.buttons.push([Math.round(performance.now()), b ? 'new Save at ' + Math.round(r.y) : 'no Save']); } };
+  new MutationObserver(track).observe(document, { subtree: true, childList: true });
+  const place = () => { const b = document.querySelector('form button[type=submit]'); if (b) { const y = Math.round(b.getBoundingClientRect().y); if (seen.y !== y) { seen.y = y; (seen.moves ??= []).push([Math.round(performance.now()), y]); } } requestAnimationFrame(place); }; requestAnimationFrame(place);
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) seen.long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });
   addEventListener('submit', () => seen.submits++, true);
   document.addEventListener('aleef:boot-done', () => { seen.filmGone ??= Math.round(performance.now()); });
   const real = window.fetch; window.fetch = (input, init) => { const method = init?.method ?? input?.method ?? 'GET'; if (method !== 'GET' && method !== 'HEAD') seen.sent.push(method + ' ' + new URL(input?.url ?? input, location.href).pathname); return real(input, init); };
@@ -33,13 +38,14 @@ try {
       if (round % 2 === 0) await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       await page.goto(site.origin + "/owner/profile/edit");
       await page.settle(20000, 800, null);
+      const asked = Math.round(await page.eval("performance.now()"));
       await page.click("form button[type=submit]");
       const came = await page.waitFor("!!document.querySelector('[data-sonner-toast]')", 10000).then(() => true, () => false);
-      const seen = await page.eval("({ ...window.__save, at: location.pathname, fields: [...document.querySelectorAll('form input')].map((i) => (i.value ? 'filled' : 'empty') + (i.checkValidity() ? '' : ' invalid')) })");
+      const seen = await page.eval("({ ...window.__save, held: undefined, long: window.__save.long.slice(-8), at: location.pathname, fields: [...document.querySelectorAll('form input')].map((i) => (i.value ? 'filled' : 'empty') + (i.checkValidity() ? '' : ' invalid')) })");
       if (!came) await page.screenshot(path.join(out, "no-message-" + round + ".png"));
       let second = null;
       if (!came) { await page.click("form button[type=submit]"); second = await page.waitFor("!!document.querySelector('[data-sonner-toast]')", 10000).then(() => true, () => false); }
-      rows.push({ round, slow: round % 2 === 0, came, second, ...seen });
+      rows.push({ asked, round, slow: round % 2 === 0, came, second, ...seen });
       console.log((came ? "ok   " : "RED  ") + JSON.stringify(rows.at(-1)));
       await page.close();
     } finally { await browser.close(); fs.rmSync(path.join(out, "profile-" + round), { recursive: true, force: true }); }
