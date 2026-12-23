@@ -193,6 +193,8 @@ await step("language", async () => {
 });
 
 await step("sign-in", async () => {
+  const patched = await api("/rest/v1/profiles", { method: "PATCH", headers: { "content-type": "application/json", prefer: "return=representation" }, body: JSON.stringify({ language: lang }) });
+  note("account language set to " + lang + " on " + (patched?.length ?? 0) + " profiles of the stand-in");
   await go("/auth/signin?form");
   const user = await named(t("signIn.identifier"));
   await page.type(user, "dummy.vet@example.invalid");
