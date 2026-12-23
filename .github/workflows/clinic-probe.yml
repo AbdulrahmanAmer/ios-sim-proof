@@ -1,0 +1,114 @@
+name: clinic-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Short sha of the app commit this bundle was built from (checked against tests/clinic/BUILD-SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clinic-probe-${{ inputs.sha }}
+  cancel-in-progress: true
+
+jobs:
+  planted:
+    name: planted ${{ matrix.lang }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ar]
+    env:
+      TZ: Africa/Cairo
+      HOME_DIR: tests/clinic
+      SUITE_LANG: ${{ matrix.lang }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
+      - name: planted
+        run: |
+          set +e -u
+          SUITE="$HOME_DIR/style/swarm/tools/suite"
+          cp "$SUITE/drivers/cdp.mjs" "$SUITE/drivers/cdp-edge.mjs"
+          cp "$HOME_DIR/style/clinic/flows/linux-driver.mjs" "$SUITE/drivers/cdp.mjs"
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          width=1440; [ "$SUITE_LANG" = ar ] && width=390
+          red=0
+          for n in 1 4 10; do
+            CLINIC_PLANT="K$n" timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
+            code=$?
+            grep -E "^(PASS|FAIL) flow|^       " "K$n.log" | head -10 | cut -c1-400
+            mkdir -p "results/K$n" && cp "K$n.log" "results/K$n/"
+            if [ "$code" != 0 ] && grep -q PLANTED "K$n.log"; then echo "K$n: planted fault seen red"; else echo "K$n: planted fault NOT caught"; red=1; fi
+          done
+          exit $red
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-probe-planted-${{ inputs.sha }}-${{ strategy.job-index }}
+          path: |
+            results/**
+            !results/**/profile/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+  repeat:
+    name: repeat ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      TZ: Africa/Cairo
+      HOME_DIR: tests/clinic
+      SUITE_LANG: ${{ matrix.lang }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
+      - name: repeat
+        run: |
+          set +e -u
+          SUITE="$HOME_DIR/style/swarm/tools/suite"
+          cp "$SUITE/drivers/cdp.mjs" "$SUITE/drivers/cdp-edge.mjs"
+          cp "$HOME_DIR/style/clinic/flows/linux-driver.mjs" "$SUITE/drivers/cdp.mjs"
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          width=1440; [ "$SUITE_LANG" = ar ] && width=390
+          red=0
+          for n in 4 5; do
+            timeout 600 node "$HOME_DIR/style/clinic/flows/run.mjs" --only "K$n" --app-dir "$HOME_DIR/app" --lang "$SUITE_LANG" --width "$width" --out "$PWD/results/K$n" > "K$n.log" 2>&1
+            code=$?
+            grep -E "^(PASS|FAIL) flow|^       " "K$n.log" | head -10 | cut -c1-400
+            mkdir -p "results/K$n" && cp "K$n.log" "results/K$n/"
+            [ "$code" != 0 ] && red=1
+          done
+          exit $red
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-probe-repeat-${{ inputs.sha }}-${{ strategy.job-index }}
+          path: |
+            results/**
+            !results/**/profile/**
+          if-no-files-found: ignore
+          retention-days: 7
