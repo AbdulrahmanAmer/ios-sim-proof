@@ -93,6 +93,7 @@ const typedBefore = async (c) => { await c.page.init("sessionStorage.getItem('" 
 const toClinicStep = [...toDetails, ["type", "#phone", "01012345678"], ["click", NEXT]];
 const toReview = [...toClinicStep, ["click", NEXT]];
 
+const approvalByHand = async (c) => { await c.api.send("/rest/v1/maintenance_settings?key=eq.clinic_auto_approval", { method: "DELETE" }); await c.api.send("/rest/v1/maintenance_settings", { method: "POST", body: [{ key: "clinic_auto_approval", active: true, value: { enabled: false } }] }); await typedBefore(c); };
 const doorDark = (more) => async (c) => { await c.page.init("localStorage.setItem('theme', 'dark')"); if (more) await more(c); };
 
 export const SCREENS = [
@@ -130,7 +131,7 @@ export const SCREENS = [
   ["S-B03", "get-started-clinic", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toClinicStep) }],
   ["S-B03", "get-started-clinic-empty", { as: "signer", path: "/get-started", then: doorSteps(...toClinicStep, ["click", NEXT]) }],
   ["S-B04", "get-started-review", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toReview) }],
-  ["S-B05", "get-started-sent", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toReview, ["click", NEXT]) }],
+  ["S-B05", "get-started-sent", { as: "signer", path: "/get-started", before: approvalByHand, then: doorSteps(...toReview, ["click", NEXT]) }],
   ["S-E08", "get-started-invited", { as: "invited", path: "/get-started" }],
   ["S-B06", "commercial-proposal", { path: PROPOSAL, before: invitedInLanguage }],
   ["S-B06", "commercial-proposal-form", { path: PROPOSAL, before: invitedInLanguage, then: async (c) => { await c.page.click("[data-flow='terms-go']"); } }],
@@ -206,7 +207,7 @@ export const SCREENS = [
   ["S-D06", "scan-visit-open", { as: "owner", path: "/app/scan", before: visit, then: lookUp(PETS.mishmish.code) }],
   ["S-D06", "scan-checked-in", { as: "owner", path: "/app/scan", then: checkIn }],
   ["S-D07", "vaccinations-due", { as: "owner", path: "/app/vaccinations" }],
-  ["S-D08", "branch-patients", { as: "manager", path: "/app/branch-appointments", wait: 4000, then: press("desk.branch.patients") }],
+  ["S-D08", "branch-patients", { as: "manager", path: "/app/branch-appointments", wait: 4000, then: async (c) => { await c.tap(c.t("desk.branch.patients"), { within: "main" }); await c.sleep(700); } }],
   ["S-D07", "vaccinations-due-busy", { as: "owner", path: "/app/vaccinations", before: dueVaccines }],
   ["S-D01", "pets-dark", { as: "owner", path: "/app/pets", before: async (c) => { await visit(c); await dark(c); } }],
   ["S-D01", "pets-select", { as: "owner", path: "/app/pets?tab=past", then: press("patients.select", "patients.chooseAll") }],
