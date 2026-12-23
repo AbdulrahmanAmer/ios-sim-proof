@@ -10,7 +10,7 @@ const { seedScript, sessionFor, setProfileLanguage } = await import(new URL("log
 const { launch } = await import(new URL("drivers/cdp.mjs", SUITE));
 
 const SITE = 9300, API = 9100, FAKE = 9101, BROWSER = 9566;
-const SIZE = [390, 844], HOME = "/app/dashboard", READY = [600, 1500, 2000], READY_WITHIN = 40, AFTER = 900;
+const SIZE = [390, 844], HOME = "/app/dashboard", READY = [300, 600, 1500, 2000], ANIMALS_ARE_IN = 1130, AT_ONCE = 80, READY_WITHIN = 40, AFTER = 900;
 const ENGINES = { now: fs.readFileSync(NOW), next: fs.readFileSync(NEXT) };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -92,7 +92,8 @@ try {
         engine, ready, appReady: since(film.appReady), told: since(film.told), lands: since(film.moves[1]), shown: since(film.events.release), done: since(film.events.done),
         waits: since(film.moves[1]) - since(film.told), frames: inFilm.length, longestGap: Math.max(...inFilm.slice(1).map((shot, i) => shot.at - inFilm[i].at)),
       };
-      result.faults = [result.appReady > ready + READY_WITHIN && "NOT TESTED: the app itself was ready only at " + result.appReady + " ms", engine === "next" && result.waits > 340 && "the landing waits " + result.waits + " ms"].filter(Boolean);
+      result.faults = [result.appReady > ready + READY_WITHIN && "NOT TESTED: the app itself was ready only at " + result.appReady + " ms", engine === "next" && result.waits > Math.max(0, ANIMALS_ARE_IN - ready) + AT_ONCE && "the landing waits " + result.waits + " ms",
+        engine === "next" && result.lands < ANIMALS_ARE_IN - 5 && "the logo leaves at " + result.lands + " ms, before the animals are in"].filter(Boolean);
       results.push(result);
       console.log(JSON.stringify(result));
     }

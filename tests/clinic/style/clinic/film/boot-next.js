@@ -10,7 +10,7 @@
   var STARTED_KEY = "aleef_start_film";
   var isStill = reduce || !canAnimate || hasStarted(), openedUnseen = !!doc.hidden;
   var FPS = 60, BIG = D.big, STILL = D.still, APART = 92;
-  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, ARMS_MET = 0.22;
+  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, ANIMALS_ARE_IN = 1.13;
   var ACTS = ["pointerdown", "keydown", "wheel"];
   var ARM_AXIS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] };
   var ARM_KEYS = ["top", "right", "bottom", "left"];
@@ -62,14 +62,13 @@
   var REST = function () { return pose(); };
   var APART_POSE = function () { return hidden(parted(pose(), APART), 1); };
 
-  var AT_ANY_MOMENT = function (t) { return t; };
-  var OPEN = { name: "open", length: 0.46, ends: APART_POSE, leaves: function () { return 0.46; }, at: function (t) {
+  var OPEN = { name: "open", length: 0.46, ends: APART_POSE, at: function (t) {
     var st = pose();
     st.size = lerp(STILL, BIG, seg(t, 0, 0.4));
     ["bird", "cat", "dog"].forEach(function (k, i) { st.reveal[k] = 1 - seg(t, i * 0.025, 0.14, INOUT); });
     return parted(st, t < 0.18 ? -10 * Math.sin(Math.PI * clamp((t - 0.05) / 0.13)) : APART * seg(t, 0.18, 0.28, INOUT));
   } };
-  var GATHER = { name: "gather", length: 0.72, ends: REST, leaves: function (t) { return Math.max(t, ARMS_MET); }, at: function (t) {
+  var GATHER = { name: "gather", length: 0.72, ends: REST, at: function (t) {
     var lock = clamp((t - 0.22) / 0.22), sq = Math.sin(Math.PI * lock) * (1 - lock * 0.4);
     var st = parted(pose(), Math.max(-3, APART * (1 - spring(t, 0.34, 0.8))));
     st.sqx = 1 + 0.035 * sq; st.sqy = 1 - 0.035 * sq;
@@ -78,9 +77,9 @@
   } };
   var ACT = 0.72;
   var LIFE = [
-    { name: "dog", length: ACT, ends: REST, leaves: AT_ANY_MOMENT, at: function (t) { var st = pose(); st.a.dogHead = beat(t, 0, 0.24, 0.16, -7); st.a.dogEar = beat(t, 0.06, 0.2, 0.18, 14, 0.5); return st; } },
-    { name: "cat", length: ACT, ends: REST, leaves: AT_ANY_MOMENT, at: function (t) { var st = pose(); st.a.catHead = beat(t, 0, 0.24, 0.16, 5); st.a.catSquash = 1 - 0.01 * beat(t, 0.02, 0.24, 0.16, 7); return st; } },
-    { name: "bird", length: ACT, ends: REST, leaves: AT_ANY_MOMENT, at: function (t) { var st = pose(); st.a.birdWing = beat(t, 0, 0.16, 0.06, 20, 0.5) + beat(t, 0.24, 0.14, 0.04, 9, 0.5); st.a.birdBody = beat(t, 0, 0.24, 0.16, -5); return st; } },
+    { name: "dog", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.dogHead = beat(t, 0, 0.24, 0.16, -7); st.a.dogEar = beat(t, 0.06, 0.2, 0.18, 14, 0.5); return st; } },
+    { name: "cat", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.catHead = beat(t, 0, 0.24, 0.16, 5); st.a.catSquash = 1 - 0.01 * beat(t, 0.02, 0.24, 0.16, 7); return st; } },
+    { name: "bird", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.birdWing = beat(t, 0, 0.16, 0.06, 20, 0.5) + beat(t, 0.24, 0.14, 0.04, 9, 0.5); st.a.birdBody = beat(t, 0, 0.24, 0.16, -5); return st; } },
   ];
 
   function look(st) {
@@ -211,11 +210,9 @@
     } };
   }
   function leaving(from) {
-    var isApart = from(0).arms.top > APART / 2;
     return { length: 0.32, at: function (t) {
       var st = from(t), gone = seg(t, 0, 0.32, INOUT);
-      parted(st, st.arms.top * (1 + gone));
-      st.size *= 1 - (isApart ? 0 : 0.4) * gone;
+      st.size *= 1 - 0.4 * gone;
       st.o = 1 - gone;
       return look(st);
     } };
@@ -303,10 +300,6 @@
     return { tracks: tracks, parts: parts, length: begins - STILL_BETWEEN };
   }
   function partAt(at) { return film.parts.filter(function (part) { return part.begins <= at; }).pop(); }
-  function leavesAt(at) {
-    var part = partAt(at), within = at - part.begins;
-    return within >= part.movement.length ? at : part.begins + part.movement.leaves(within);
-  }
   function goingOnFrom(at) {
     var part = partAt(at);
     return function (t) { return poseIn(part.movement, Math.min(part.movement.length, at - part.begins + t)); };
@@ -323,7 +316,7 @@
   }
   function leave() {
     if (!film || isLanding || film.shown.playState === "finished") return;
-    var now = Number(film.shown.currentTime) / 1000, at = leavesAt(now);
+    var now = Number(film.shown.currentTime) / 1000, at = Math.max(now, ANIMALS_ARE_IN);
     if (at <= now) { land(goingOnFrom(now)); return; }
     film.stop = at;
     running.forEach(function (animation) { animation.effect.updateTiming({ iterations: film.stop / film.length }); });
