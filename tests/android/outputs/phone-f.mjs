@@ -26,8 +26,10 @@ const adb = (args, ms = 30000) => { const r = spawnSync(ADB, ["-s", S, ...args],
 const sh = (c, ms) => adb(["shell", c], ms);
 const focus = () => (sh("dumpsys window | grep -m1 mCurrentFocus").match(/u0 ([^/} ]+)/) ?? [])[1] ?? "none";
 class HisPhone extends Error {}
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const ours = () => {
-  const f = focus();
+  let f = focus();
+  for (let i = 0; i < 60 && f !== PKG && !/permissioncontroller/.test(f); i++) { pause(1000); f = focus(); if (i % 10 === 9) sh("am start -n " + PKG + "/.MainActivity"); }
   if (f === PKG) return "app";
   if (/permissioncontroller/.test(f)) return "permission";
   throw new HisPhone("in front: " + f.split(".").pop());
@@ -707,7 +709,6 @@ try {
     try { await STAGES[name](); }
     catch (e) {
       say(name.toUpperCase() + "-STOPPED", false, e.message);
-      if (e instanceof HisPhone) break;
       await shot(name + "-stopped").catch(() => {});
     }
     console.log("stage " + name + " took " + Math.round((Date.now() - t) / 1000) + " s");
