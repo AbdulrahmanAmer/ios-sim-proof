@@ -110,7 +110,7 @@
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f3-add-pet.mjs",
-      "sha256": "517bd295352292db6f584edfeec47228ca4b8b965030c2414db6bbe01df39f7a"
+      "sha256": "05cb98271f3aa127eb656764493ad231d9cfa00fc8bc7797dfd9376405f247c5"
     },
     {
       "file": "tests/style/swarm/tools/apps/aleef-user-app.flows/f4-id-card.mjs",
@@ -318,7 +318,7 @@
     },
     {
       "file": "tests/style/swarm/tools/apps/ios-u3.flows.mjs",
-      "sha256": "cb181ca1480023b19b574da4b374835b00adca04a39c1ee726289e4f5945dc5d"
+      "sha256": "1f5f6cd24baabae7c50eaed4129aef96fd4f0cbc220a082aecd3377f7c62def1"
     }
   ],
   "generated": [

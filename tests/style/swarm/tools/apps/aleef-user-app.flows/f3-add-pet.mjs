@@ -12,7 +12,7 @@ export default {
   async run(c) {
     const species = CATALOG.pet_species[0], breed = CATALOG.pet_breeds[0], color = CATALOG.pet_colors[0];
     if (CUTS) {
-      await c.page.reroute(SERVICE, c.overlay);
+      if (!["inpage", "webdriver"].some((driver) => process.argv.includes(driver))) await c.page.reroute(SERVICE, c.overlay);
       await c.answer("/v1/pet-mask", { status: 200, base64: makePng(640, 480, [0, 0, 0]).toString("base64"), type: "image/png" });
     }
     await c.open("/owner/pets/new");

@@ -64,6 +64,10 @@ const fakeRealtime = () => `(() => {
   };
 })()`;
 
+const desktopSafariHasNoInitScript = () => String(process.argv[process.argv.indexOf("--tag-lane") + 1] ?? "").startsWith("safari-")
+  ? Object.fromEntries(["listening", "ABORT"].map((id) => [id, { match: "did not subscribe to appointment changes", why: "Over safaridriver a script cannot run before the app, so the fake live connection is never in place. The same flow runs in the iPhone app and Mobile Safari." }]))
+  : undefined;
+
 async function listening(c) {
   await c.page.init(fakeRealtime());
   await c.open("/owner");
@@ -127,7 +131,7 @@ const unansweredRequest = {
 };
 
 const messageKey = {
-  id: "N4", title: "the message of a lapsed request carries a key that opens that appointment", persona: "dina", lane: "w6",
+  id: "N4", title: "the message of a lapsed request carries a key that opens that appointment", persona: "dina", lane: "w6", expectFail: desktopSafariHasNoInitScript(),
   mutations: { "plain-cancel-pushed": { pushed: "cancelled" } },
   async run(c) {
     await listening(c);
@@ -163,7 +167,7 @@ const declineOffer = {
 };
 
 const clinicDeclinedNewTime = {
-  id: "N6", title: "the clinic's refusal of her new time is told as that, the appointment kept", persona: "dina", lane: "w6",
+  id: "N6", title: "the clinic's refusal of her new time is told as that, the appointment kept", persona: "dina", lane: "w6", expectFail: desktopSafariHasNoInitScript(),
   mutations: { "offer-was-the-clinics": {} },
   async run(c) {
     await listening(c);
