@@ -19,6 +19,10 @@ on:
         description: "journeys or native for a short run; empty runs both"
         required: false
         type: string
+      short:
+        description: "Only one cut pet and the slow case in N10"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -103,6 +107,7 @@ jobs:
         env:
           LANE_LANG: ${{ matrix.lang }}
           LANE_PART: ${{ matrix.part }}
+          LANE_SHORT: ${{ inputs.short }}
           LANE_CASES: ${{ inputs.cases }}
         with:
           api-level: ${{ matrix.api }}

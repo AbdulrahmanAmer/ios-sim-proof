@@ -560,7 +560,7 @@ export function journeys(h) {
       h.gate.mode = { delay: 0, status: 0 };
       const onProfile = async (petId) => { await nav("/owner"); await nav("/owner/pets/" + petId); await h.sleep(1500); };
       const look = () => h.page().eval("JSON.stringify({ cut: !!document.querySelector(" + JSON.stringify(CUT) + "), framed: !!document.querySelector('.ds-petcut__photo') })").then(JSON.parse);
-      for (const [name, file] of [["Rocco", PHOTOS + "/chow-street.jpg"], ["Bigsize", PHOTOS + "/beagle-street-bicycle.jpg"], ["Webby", PHOTOS + "/macaw-perch.jpg"]]) {
+      for (const [name, file] of [["Rocco", PHOTOS + "/chow-street.jpg"], ["Bigsize", PHOTOS + "/beagle-street-bicycle.jpg"], ["Webby", PHOTOS + "/macaw-perch.jpg"]].slice(0, process.env.LANE_SHORT ? 1 : 3)) {
         await nav("/owner"); h.gate.seen = [];
         const t0 = Date.now();
         h.gate.mode = { delay: 0, status: h.red ? 500 : 0 };
@@ -571,7 +571,7 @@ export function journeys(h) {
         await check(id, "CUT-" + name, cut && recorded, "app says " + await h.page().eval("JSON.stringify((window.__cut || []).slice(-3))") + "; after a reload: cut on screen " + cut + ", cut recorded in the backend " + recorded + "; " + Math.round((Date.now() - t0) / 1000) + " s; " + bytes());
       }
       let n = 0;
-      for (const [name, mode] of [["SERVICE-ERROR", { status: 500, delay: 0 }], ["SERVICE-SLOW", { status: 0, delay: 45000 }], ["NO-ANIMAL", { status: 0, delay: 0 }]]) {
+      for (const [name, mode] of [["SERVICE-ERROR", { status: 500, delay: 0 }], ["SERVICE-SLOW", { status: 0, delay: 45000 }], ["NO-ANIMAL", { status: 0, delay: 0 }]].filter(([n]) => !process.env.LANE_SHORT || n === "SERVICE-SLOW")) {
         h.gate.mode = { ...(h.red ? { delay: 0, status: 0 } : mode), empty: name === "NO-ANIMAL" && !h.red ? fs.readFileSync(path.join(HERE, "..", "photos", "empty.png")) : undefined };
         await nav("/owner"); h.gate.seen = [];
         const pet = "Refuse" + "abc"[n++];
