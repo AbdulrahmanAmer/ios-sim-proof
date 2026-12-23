@@ -19,7 +19,7 @@ function filePart(body, type) {
 
 export async function makeGate(_url, proxyOrigin) {
   const attached = new Map();
-  const gate = { mode: { delay: 0, status: 0 }, seen: [], log: [], cuts: new Map() };
+  const gate = { mode: { delay: 0, status: 0 }, seen: [], log: [], cuts: new Map(), trace: [] };
   const plant = process.env.PLANT || "";
 
   async function forward(method, pathAndQuery, headers, body) {
@@ -75,6 +75,11 @@ export async function makeGate(_url, proxyOrigin) {
     const cors = { "access-control-allow-origin": headers.origin ?? "https://localhost", "access-control-allow-credentials": "true", "access-control-allow-headers": headers["access-control-request-headers"] ?? "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers": "content-range, x-cutout-source, x-cutout-image" };
     const r = method === "OPTIONS" ? { status: 204, headers: {}, body: Buffer.alloc(0) } : await route(method, pathAndQuery, headers, body);
     gate.log.push(method + " " + pathAndQuery.split("?")[0].slice(0, 90) + " " + r.status);
+    const asked = pathAndQuery.split("?")[0];
+    if (method !== "OPTIONS" && /\/cutouts\/|pet_cutouts|\/originals\//.test(asked)) {
+      const record = asked.includes("pet_cutouts") ? " " + String(method === "GET" ? r.body : body).replace(/[0-9a-f-]{36}/g, "ID").replace(/"thumb":"[^"]*"/g, "").replace(/"(box|head|metrics)":(\[[^\]]*\]|\{[^}]*\}),?/g, "").slice(0, 320) : "";
+      gate.trace.push(method + " " + asked.split("/").slice(-2).join("/").replace(/[0-9a-f-]{36}/g, "ID").slice(-60) + " " + r.status + " " + (r.headers["content-type"] ?? "-") + " " + r.body.length + record);
+    }
     return { status: r.status, headers: { ...r.headers, ...cors }, body: r.body };
   }
 

@@ -47,7 +47,8 @@ const focusKind = () => {
   return "other";
 };
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); if (k === "launcher" && i % 10 === 9) sh("am start -n " + pkg + "/.MainActivity"); } if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
+const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); if (k === "launcher" && i % 10 === 9) sh("am start -n " + pkg + "/.MainActivity"); } if (!kinds.includes(k)) if (k === "launcher") { sh("input keyevent KEYCODE_HOME"); pause(3000); sh("am start -n " + pkg + "/.MainActivity"); for (let i = 0; i < 30 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); } }
+  if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
 const dump = () => { need("app", "permission", "picker"); sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); return x; };
 const nodes = (xml) => [...xml.matchAll(/<node ([^>]*?)\/?>/g)].map((m) => { const a = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], x[2]])); const b = (a.bounds ?? "").match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/); return { ...a, box: b ? b.slice(1).map(Number) : null, cx: b ? (+b[1] + +b[3]) / 2 : 0, cy: b ? (+b[2] + +b[4]) / 2 : 0 }; });
 const find = (xml, re) => nodes(xml).find((n) => re.test(n["resource-id"] ?? "") || re.test(n.text ?? "") || re.test(n["content-desc"] ?? ""));
@@ -586,6 +587,7 @@ const phone = {
   back: async () => { await hideKeyboard(); back(); await sleep(1500); },
   videoStart: (name) => recordStart(name), videoStop: () => recordStop(),
   pickPhoto: phonePickPhoto, pickDate: phonePickDate,
+  console: async () => adb(["logcat", "-d", "-v", "time"], 40000).split("\n").filter((l) => l.includes("[pet-cutout]")).slice(-14).map((l) => l.replace(/[0-9a-f-]{36}/g, "ID").replace(/^.*?(\[pet-cutout\])/, "$1").slice(0, 220)),
   reopen: async () => { const was = await pageNow.eval("location.pathname").catch(() => null); recordStop(); await pageNow.close().catch(() => {}); sh("am force-stop " + pkg); sh("am start -n " + pkg + "/.MainActivity"); await connectPage(); await sleep(2000); await pageNow.settle(20000); await pageNow.eval(BLOBS); if (was && (await pageNow.eval("location.pathname")) !== was) { await spa(was); await pageNow.settle(15000); } },
   returnFromPayment: async (outcome, ref) => {
     const where = focusKind();
