@@ -50,8 +50,8 @@ export default {
     get_clinic_follow_ups: (_a, t) => ok(t._followUps),
     get_clinic_profile: (_a, t) => ok(t.clinics[0]),
     get_clinic_activity: () => ok([
-      { id: 'act1', activity_type: 'appointment', title: 'Appointment confirmed', description: "refused", created_at: ts(-0.1) },
-      { id: 'act2', activity_type: 'scan', title: 'Pet scanned', description: "refused", created_at: ts(-0.3) },
+      { id: 'act1', activity_type: 'appointment', title: 'Appointment confirmed', description: 'Checkup for Mishmish', created_at: ts(-0.1) },
+      { id: 'act2', activity_type: 'scan', title: 'Pet scanned', description: 'Rex checked in', created_at: ts(-0.3) },
     ]),
     get_clinic_memberships: () => ok([
       { id: 'cm1', user_id: U, clinic_id: C1, role: 'clinic_admin', status: 'active', accepted_at: ts(-60), created_at: ts(-60), full_name: 'Dr. Dummy Vet', email: 'dummy.vet@example.invalid', phone: '01012345678', avatar_url: null, job_title: 'Veterinarian' },

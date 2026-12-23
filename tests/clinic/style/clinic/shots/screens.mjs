@@ -94,6 +94,10 @@ const toClinicStep = [...toDetails, ["type", "#phone", "01012345678"], ["click",
 const toReview = [...toClinicStep, ["click", NEXT]];
 
 const approvalByHand = async (c) => { await c.api.send("/rest/v1/maintenance_settings?key=eq.clinic_auto_approval", { method: "DELETE" }); await c.api.send("/rest/v1/maintenance_settings", { method: "POST", body: [{ key: "clinic_auto_approval", active: true, value: { enabled: false } }] }); await typedBefore(c); };
+const withoutPhoto = async (c) => {
+  await c.patch("_pets?id=eq." + PETS.luna.id, { image_url: null });
+  await c.api.refuseWith({ match: "rpc/get_clinic_pet_pictures", status: 200, body: { success: true, data: [] }, times: 1000 });
+};
 const doorDark = (more) => async (c) => { await c.page.init("localStorage.setItem('theme', 'dark')"); if (more) await more(c); };
 
 export const SCREENS = [
@@ -191,6 +195,7 @@ export const SCREENS = [
   ["S-D01", "pets", { as: "owner", path: "/app/pets" }],
   ["S-D02", "pet-visits", { as: "owner", path: PET }],
   ["S-D02", "pet-photo", { as: "owner", path: "/app/pets/" + PETS.luna.id }],
+  ["S-D02", "pet-back-no-photo", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: withoutPhoto }],
   ["S-D02", "pet-medical", { as: "owner", path: PET + "?tab=medical" }],
   ["S-D02", "pet-vaccinations", { as: "owner", path: PET + "?tab=vaccinations", before: visit }],
   ["S-D02", "pet-medical-visit-open", { as: "owner", path: "/app/scan", then: async (c) => { await petFile(c); await press("patient.tabs.medical")(c); } }],
@@ -217,7 +222,7 @@ export const SCREENS = [
   ["S-D02", "pet-dog", { as: "owner", path: "/app/pets/" + PETS.rex.id }],
   ["S-D02", "wizard-1-record-dark", { as: "owner", path: "/app/scan", before: dark, then: wizardTo("record") }],
   ["S-D06", "scan-found-dark", { as: "owner", path: "/app/scan", before: dark, then: lookUp(PETS.mishmish.code) }],
-  ["S-E02", "dashboard", { as: "owner", path: "/app/dashboard" }],
+  ["S-E02", "dashboard", { as: "owner", path: "/app/dashboard", before: freshRequest }],
   ["S-E02", "dashboard-manager", { as: "manager", path: "/app/dashboard" }],
   ["S-E02", "dashboard-busy", { as: "owner", path: "/app/dashboard", before: async (c) => { await busyDesk(c); await visit(c); } }],
   ["S-E02", "dashboard-busy-dark", { as: "owner", path: "/app/dashboard", before: async (c) => { await busyDesk(c); await visit(c); await dark(c); } }],

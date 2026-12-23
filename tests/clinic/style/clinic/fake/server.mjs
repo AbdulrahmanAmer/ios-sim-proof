@@ -18,6 +18,19 @@ const CONTEXT_PROBE = '__clinic_context';
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS', 'access-control-expose-headers': 'Content-Range,Content-Type,x-review-sha256' };
 
+const WITH_CLIENT = ['authorization', 'apikey', 'content-type', 'x-client-info'];
+export const EDGE_HEADERS = {
+  'clinic-launch-interest': ['content-type', 'apikey'],
+  'clinic-agreement-review': WITH_CLIENT,
+  'clinic-one-shot-intake': WITH_CLIENT,
+  'clinic-username-signin': WITH_CLIENT,
+  'managed-staff-recovery': WITH_CLIENT,
+  'send-push-notification': [...WITH_CLIENT, 'x-trigger-secret', 'x-source', 'x-supabase-client-platform', 'x-supabase-client-platform-version', 'x-supabase-client-runtime', 'x-supabase-client-runtime-version'],
+};
+const SENT_BY_AN_APP = /^(?:authorization|apikey|prefer|x-client-info|x-region|x-retry-count|x-source|x-supabase-.+|x-trigger-secret)$/;
+const edgeName = (path) => (path.startsWith('/functions/v1/') ? path.slice('/functions/v1/'.length) : null);
+const notAllowed = (name, headers) => Object.keys(headers).filter((header) => SENT_BY_AN_APP.test(header) && !EDGE_HEADERS[name].includes(header));
+
 const visibleVaccinations = (ctx) => ctx.t.pet_vaccinations.filter((row) => row.administered_by_type === 'clinic' && row.administered_by_clinic_id && memberOf(ctx.t, ctx.me.userId, row.administered_by_clinic_id) && openVisit(ctx.t, row.administered_by_clinic_id, row.pet_id));
 const vaccinationRefused = () => new Refusal(42501, "refused");
 const readsHidden = (select) => !select || select.split(',').some((column) => { const name = column.trim(); return name === '*' || HIDDEN_VACCINATION_COLUMNS.includes(name.split(':').pop()); });
@@ -152,6 +165,8 @@ export function install({ personas, rpc, personaRpc, profileOf, buckets, edgeFun
     };
     const unwritten = edgeFunctions.filter((name) => !Object.hasOwn(edge, name));
     if (unwritten.length) throw new Error('clinic fake: listed without an answer: ' + unwritten.join(', '));
+    const unlisted = edgeFunctions.filter((name) => !Object.hasOwn(EDGE_HEADERS, name));
+    if (unlisted.length) throw new Error('clinic fake: listed without its live headers: ' + unlisted.join(', '));
 
     const hq = (ctx, body) => {
       if (body.action === 'owner-proposes') {
@@ -209,7 +224,9 @@ export function install({ personas, rpc, personaRpc, profileOf, buckets, edgeFun
       const url = new URL(request.url, 'http://fake');
       const path = url.pathname;
       if (!path.startsWith('/__')) log.push(`${request.method} ${path}${url.search}`.slice(0, 200));
-      if (request.method === 'OPTIONS') return send(response, 204);
+      const edgeAsked = edgeName(path);
+      if (request.method === 'OPTIONS') return send(response, 204, undefined, Object.hasOwn(EDGE_HEADERS, edgeAsked ?? '') ? { 'access-control-allow-headers': EDGE_HEADERS[edgeAsked].join(', '), 'access-control-allow-methods': 'POST, OPTIONS' } : {});
+      if (Object.hasOwn(EDGE_HEADERS, edgeAsked ?? '') && notAllowed(edgeAsked, request.headers).length) return request.socket.destroy();
       if (path === '/__log') return send(response, 200, log);
       const body = await readBody(request);
       if (path === '/__dev/fault') {
