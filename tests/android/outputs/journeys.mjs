@@ -523,7 +523,7 @@ export function journeys(h) {
       const session = await h.start({ lang, persona: "qa", route: "/owner" });
       await welcome(id);
       const asked = () => h.page().eval("(window.__cut || []).join(' | ')");
-      const photos = lang === "ar" ? [["Mishka", "/cat-daffodils.jpg"], ["Salon", "/no-animal-living-room.jpg"]] : [["Rocco", "/chow-street.jpg"], ["Koko", "/macaw-perch.jpg"], ["Salon", "/no-animal-living-room.jpg"]];
+      const photos = lang === "ar" ? [["Mishka", "/cat-daffodils.jpg"], ["Salon", "/no-animal-living-room.jpg"]] : [["Biscuit", "/beagle-street-bicycle.jpg"], ["Koko", "/macaw-perch.jpg"], ["Salon", "/no-animal-living-room.jpg"]];
       for (const [name, file] of photos) {
         const animal = !file.includes("no-animal");
         await nav("/owner");

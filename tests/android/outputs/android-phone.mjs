@@ -47,7 +47,7 @@ const focusKind = () => {
   return "other";
 };
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); if (k === "launcher" && i % 15 === 14) { sh("am force-stop com.google.android.apps.nexuslauncher"); sh("am start -n " + pkg + "/.MainActivity"); } } if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
+const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); if (k === "launcher" && i % 10 === 9) sh("am start -n " + pkg + "/.MainActivity"); } if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
 const dump = () => { need("app", "permission", "picker"); sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); return x; };
 const nodes = (xml) => [...xml.matchAll(/<node ([^>]*?)\/?>/g)].map((m) => { const a = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], x[2]])); const b = (a.bounds ?? "").match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/); return { ...a, box: b ? b.slice(1).map(Number) : null, cx: b ? (+b[1] + +b[3]) / 2 : 0, cy: b ? (+b[2] + +b[4]) / 2 : 0 }; });
 const find = (xml, re) => nodes(xml).find((n) => re.test(n["resource-id"] ?? "") || re.test(n.text ?? "") || re.test(n["content-desc"] ?? ""));
