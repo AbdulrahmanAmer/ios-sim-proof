@@ -156,6 +156,32 @@ async function splash() {
   return sh(script, 30000).split("\n").map((l) => l.split(" ")).filter((p) => p[1] === "1").map((p) => ({ t: +p[0], c: "#" + p[2] }));
 }
 
+async function askOwn(id) {
+  const lines = [], t0 = Date.now();
+  const note = (words) => { const line = ((Date.now() - t0) / 1000).toFixed(1) + " s  " + words; lines.push(line); console.log("ASK " + id + " " + line); };
+  const film = spawn(ADB, [...PRE, "-s", serial, "shell", "screenrecord --bit-rate 2000000 --time-limit 45 /sdcard/ask.mp4"], { stdio: "ignore" });
+  const look = () => pageNow.eval("(async () => { const b = [...document.querySelectorAll('button')].filter((x) => x.getClientRects().length).map((x) => x.innerText.trim()); const p = await window.Capacitor?.Plugins?.PushNotifications?.checkPermissions?.().catch(() => null); return JSON.stringify({ path: location.pathname, ownQuestion: /Stay in the Loop|ابق على اطلاع|خليك على اطلاع/i.test(document.body.innerText) || b.some((x) => /^(turn on|تفعيل)$/i.test(x)), welcome: b.some((x) => /^(skip for now|تخطي)/i.test(x)), asked: Object.keys(localStorage).filter((k) => /ask|prompt/i.test(k)), permission: p?.receive ?? null }); })()").catch((e) => "no page: " + e.message.slice(0, 60));
+  let last = "", pressed = false;
+  for (let i = 0; i < 60; i++) {
+    const front = focusKind();
+    const now = (await look()) + " front=" + front;
+    if (now !== last) { note(now); last = now; }
+    if (front === "permission") break;
+    if (front === "app") {
+      if (/"welcome":true/.test(now)) await click("/^(skip for now|تخطي)/i");
+      else if (/"ownQuestion":true/.test(now) && !pressed) { pressed = await click("/^(turn on|تفعيل)$/i"); note("Turn on pressed: " + pressed); }
+    }
+    await sleep(500);
+  }
+  await sleep(1500);
+  note("after: front=" + focusKind() + ", " + (await look()));
+  for (const l of adb(["logcat", "-d", "-v", "time", "-b", "main,system,events"], 40000).split("\n").filter((l) => /GrantPermissions|PermissionController.*POST_NOTIFICATIONS|requestPermissions|am_on_request_permissions|wm_on_top_resumed.*GrantPermissions|POST_NOTIFICATIONS/.test(l) && !/adbd/.test(l)).slice(-12)) note("logcat " + l.slice(0, 220));
+  sh("pkill -INT screenrecord; sleep 1.5");
+  film.kill();
+  fs.mkdirSync(videos, { recursive: true });
+  adb(["pull", "/sdcard/ask.mp4", path.join(videos, id + "-ask.mp4")], 60000);
+  fs.writeFileSync(path.join(logs, id + "-ask.txt"), lines.join("\n") + "\n");
+}
 const CASES = {
   async N1() {
     for (let i = 1; i <= 3; i++) {
@@ -204,7 +230,7 @@ const CASES = {
   async N4() { await CASES.prompt("N4", "deny"); },
   async prompt(id, kind) {
     await start({ persona: "omar", route: "/owner", clear: true });
-    await waitFor("the app's own question", async () => { if (focusKind() !== "app") return false; await click("/^(skip for now|تخطي)/i"); return click("/^(turn on|تشغيل|تفعيل)/i"); }, 30000).catch(() => null);
+    await askOwn(id);
     const shown = await promptShown(30000);
     const shot = shown ? promptShot(id + "-prompt") : null;
     const ok = shown && await answer(kind);
@@ -220,7 +246,7 @@ const CASES = {
   },
   async N5() {
     await start({ persona: "omar", route: "/owner", clear: true });
-    await waitFor("the app's own question", async () => { if (focusKind() !== "app") return false; await click("/^(skip for now|تخطي)/i"); return click("/^(turn on|تشغيل|تفعيل)/i"); }, 30000).catch(() => null);
+    await askOwn("N5");
     const open = await promptShown(30000);
     record("N5", "PROMPT-OPEN", !!open, open ? "left unanswered" : "no prompt", { shot: open ? promptShot("N5-prompt") : null });
     await spa("/owner/profile/settings"); await sleep(1500);
