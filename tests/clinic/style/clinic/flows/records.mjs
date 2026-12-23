@@ -79,19 +79,30 @@ export const k16 = clinicFlow({
   async run(c) {
     await c.open("/app/settings/export");
     await c.sleep(1500);
-    await c.choose(c.t("export_scope"), new RegExp(PETS.mishmish.name));
+    await c.tap(c.t("export_one_pet"), { within: "main" });
+    await c.sleep(600);
+    if (!(await c.page.eval("!!document.querySelector('[role=listbox]')"))) await c.page.click("#export-scope");
+    await c.tap(new RegExp(PETS.mishmish.name), { within: "[role=listbox]" });
+    c.need("s9", await c.page.eval("document.querySelector('#export-scope')?.textContent.includes(" + JSON.stringify(PETS.mishmish.name) + ")"), "");
     await c.navigate("/app/branch-appointments");
     await c.sleep(1500);
     await c.tap("Nile Paws Zamalek", { within: "main" });
-    c.need("s9", await c.sleepUntil(async () => (await c.calls("aleef_select_clinic_session_branch")).length >= 1), "");
+    c.need("s10", await c.sleepUntil(async () => (await c.calls("aleef_select_clinic_session_branch")).length >= 1), "");
     await c.settle(10000);
     await c.navigate("/app/settings/export");
     await c.sleep(1500);
+    c.check("s11", !(await c.page.eval("!!document.querySelector('#export-scope')")), "");
     await c.plant();
     await c.act("export_prepare");
-    c.check("s10", await c.says("export_download", 10000), "");
+    c.check("s12", await c.says("export_download", 10000), "");
     await c.sleepUntil(async () => (await c.calls("aleef_get_clinic_export_manifest")).length > 0, 10000);
     const manifest = (await c.calls("aleef_get_clinic_export_manifest")).at(-1)?.args ?? {};
-    c.check("s11", manifest.p_clinic_id === SECOND_CLINIC && (await c.calls("aleef_get_clinic_patient_export_manifest")).length === 0, "");
+    c.check("s13", manifest.p_clinic_id === SECOND_CLINIC && (await c.calls("aleef_get_clinic_patient_export_manifest")).length === 0, "");
+    await c.page.eval("(() => { const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (blob) => { window.__file = blob; return make(blob); }; addEventListener('click', (e) => { const link = e.target.closest?.('a[download]'); if (link) window.__fileName = link.download; }, true); })()");
+    await c.act("export_download");
+    c.need("s14", await c.sleepUntil(async () => c.page.eval("!!window.__fileName && !!window.__file"), 10000), "");
+    const saved = await c.page.eval("(async () => ({ name: window.__fileName, text: await window.__file.text() }))()");
+    const names = (clinic) => new RegExp('"clinic_name"\\s*:\\s*"' + clinic + '"').test(saved.text);
+    c.check("s15", /\.zip$/.test(saved.name) && /zamalek/i.test(saved.name) && saved.text.includes("clinic-export.json") && names("Nile Paws Zamalek") && !names("Nile Paws Clinic"), "");
   },
 });
