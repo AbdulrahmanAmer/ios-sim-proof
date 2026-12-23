@@ -84,6 +84,11 @@ try {
             await page.init("try { localStorage.setItem('i18nextLng', '" + lang + "'); localStorage.setItem('permissions_asked', 'true'); } catch (e) {}");
             await page.goto(site.origin + address);
             await page.settle(20000, 900, null);
+            const opened = Date.now();
+            const gone = await page.waitFor("!document.getElementById('boot')", 20_000).then(() => true, () => false);
+            result.filmLeftAfter = gone ? Date.now() - opened : null;
+            if (!gone) result.faults.push("the start film never leaves");
+            await page.settle(8000, 700, null);
             const end = await page.eval("({ path: location.pathname, hash: location.hash, title: document.title, heading: (document.querySelector('h1') || document.querySelector('h2') || {}).textContent || '', words: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400) })");
             result.endsOn = end.path;
             result.heading = end.heading.trim().slice(0, 80);
