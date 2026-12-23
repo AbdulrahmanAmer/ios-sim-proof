@@ -2984,7 +2984,7 @@
  "patients.lastVisit": "Last visit {{day}}",
  "patients.noVisit": "No visit yet",
  "patients.neverHere": "Not been here yet",
- "patients.ownerAfter": "Owner's name shows after check-in",
+ "patients.ownerAfter": "Owner hidden until check-in",
  "patients.filterBy": "Filter by kind of pet",
  "patients.allKinds": "All",
  "patients.showMore_one": "Show 1 more",
