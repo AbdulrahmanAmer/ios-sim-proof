@@ -22,7 +22,7 @@ const run = (cmd, args, ms = 60000, encoding = "utf8") => spawnSync(cmd, args, {
 const adb = (args, ms) => { const r = run("adb", args, ms); return ((r.stdout || "") + (r.stderr || "")).replace(/\r/g, "").trim(); };
 const sh = (command, ms) => adb(["shell", command], ms);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const focus = () => sh("dumpsys window | grep -m1 mCurrentFocus");
+const focus = () => sh("dumpsys window | grep -m1 mCurrentFocus").split("\n")[0];
 const front = () => focus().includes(pkg);
 const shot = (name) => fs.writeFileSync(path.join(out, name + ".png"), run("adb", ["exec-out", "screencap", "-p"], 60000, "buffer").stdout ?? Buffer.alloc(0));
 const rows = [];
@@ -135,7 +135,8 @@ const screen = async (name, address, expected) => {
   const seen = expected ? await until("document.body.innerText.includes(" + JSON.stringify(expected) + ")", 20000) : true;
   const layout = await ev(SAFE);
   shot(name);
-  check(name, !!seen && layout.sideways <= 1 && layout.out.length === 0 && (await text()).length > 20, "sideways " + layout.sideways + ", off screen [" + layout.out.join("; ") + "], says: " + (await text()).slice(0, 120));
+  const at = await location();
+  check(name, at.startsWith(address) && !!seen && layout.sideways <= 1 && layout.out.length === 0 && (await text()).length > 20, "on " + at + ", sideways " + layout.sideways + ", off screen [" + layout.out.join("; ") + "], says: " + (await text()).slice(0, 120));
   await barsClear(name);
 };
 const step = async (name, work) => {
@@ -173,7 +174,8 @@ await step("opens-and-film", async () => {
 
 await step("language", async () => {
   await ev("(localStorage.setItem('i18nextLng', " + JSON.stringify(lang) + "), localStorage.setItem('permissions_asked', 'true'), 1)");
-  await restart();
+  await ev("(setTimeout(() => location.reload(), 100), 1)");
+  await sleep(3000);
   await booted();
   check("language", (await ev("document.documentElement.dir")) === (lang === "ar" ? "rtl" : "ltr"), "dir " + (await ev("document.documentElement.dir")));
 });
@@ -249,6 +251,7 @@ await step("push", async () => {
 });
 
 await step("offline-start", async () => {
+  await sleep(5000);
   sh("svc wifi disable"); sh("svc data disable");
   adb(["reverse", "--remove", "tcp:9100"]);
   await restart();
