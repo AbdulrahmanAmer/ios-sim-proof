@@ -640,6 +640,7 @@ try {
   sh("input keyevent KEYCODE_WAKEUP");
   fake = await startUpstream({ cmd: cfg.fake.cmd, port: 21000 + port, health: cfg.fake.health });
   proxy = await startFaultProxy({ port: 22000 + port, upstream: fake.origin });
+  await fetch(proxy.origin + "/__flow/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ supabaseUrl }), signal: AbortSignal.timeout(8000) });
   for (const c of wanted) {
     if (quiet()) { record(c, "RUN", false, "stopped: QUIET WINDOW from main"); break; }
     try {
