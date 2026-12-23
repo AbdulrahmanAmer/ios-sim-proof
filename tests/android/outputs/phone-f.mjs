@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const imp = (f) => import(pathToFileURL(path.join(HERE, "..", "..", "style", "swarm", "tools", "suite", f)).href);
@@ -100,6 +100,7 @@ async function type(finder, value, what) {
   const got = await page.eval("(" + finder + ")?.value");
   return { keyboard, got };
 }
+const realShot = async (name) => { ours(); const r = spawnSync(ADB, ["-s", S, "exec-out", "screencap", "-p"], { timeout: 30000, maxBuffer: 1 << 26 }); if (r.stdout?.length) fs.writeFileSync(OUT + "/" + name + ".png", r.stdout); };
 const shot = async (name) => { ours(); await page.screenshot(OUT + "/" + name + ".png").catch(() => {}); };
 const nav = async (to) => {
   const link = css("nav a[href='" + to + "']");
@@ -150,8 +151,8 @@ const STAGES = {
     }
     say("BACK-10", true, trail.join(" | "));
   },
-  async bird() { await STAGES.add({ species: "/^(bird|طائر)$/i", photo: "macaw-perch", name: "Kiwi" }); },
-  async add({ species = "/^dog$/i", photo = "chow-street", name = "Biscotti" } = {}) {
+  async bird() { await STAGES.add({ species: "/^(bird|طائر)$/i", photo: "macaw-perch", name: "Kiwi", prefix: "bird" }); },
+  async add({ species = "/^dog$/i", photo = "chow-street", name = "Biscotti", prefix = "add" } = {}) {
     const tops = [];
     const top = async () => tops.push(await page.eval("Math.round([...document.querySelectorAll('main form')].pop()?.getBoundingClientRect().top ?? -1)"));
     const session = await start("omar");
@@ -161,14 +162,14 @@ const STAGES = {
     await tap(text("/^add pet/i"), "Add Pet on Home");
     const t = await type(css("#pet-name"), name, "name");
     await top();
-    await shot("add-name");
+    await shot(prefix + "-name");
     say("NAME-TYPED", t.got === name, "value '" + t.got + "', phone keyboard up " + t.keyboard);
     await page.eval("document.activeElement.blur()");
     await sleep(600);
     const b64 = fs.readFileSync(PHOTOS + "/" + photo + ".jpg").toString("base64");
     await page.eval("(() => { const input = [...document.querySelectorAll('input[type=file]')].find((i) => !i.capture); const bytes = Uint8Array.from(atob('" + b64 + "'), (c) => c.charCodeAt(0)); const files = new DataTransfer(); files.items.add(new File([bytes], 'biscotti.jpg', { type: 'image/jpeg' })); input.files = files.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await sleep(1500);
-    await shot("add-crop");
+    await shot(prefix + "-crop");
     await tap(text("/^(save|apply|use|done|crop|confirm)/i", DIALOG), "crop confirm");
     await sleep(1500);
     await tap(text(species), "species");
@@ -195,13 +196,14 @@ const STAGES = {
     const seconds = ((Date.now() - t0) / 1000).toFixed(1);
     const row = (await rows(session, "pets", "owner_id=eq." + session.user.id + "&select=*")).find((r) => r.name === name);
     await sleep(1200);
-    await shot("add-list");
+    await sleep(2000);
+    await realShot(prefix + "-list");
     say("PET-SAVED", !!row && (await state()).path === "/owner/pets", "in the fake " + !!row);
     say("CUT-OUT", cut, "cut picture on the list " + cut + ", " + seconds + " s after Save (mimic mask, not the real service); service calls: " + gate.seen.map((x) => x.what).join(", ") + "; record " + [...gate.cuts.values()].map((c) => c.meta.status + " " + JSON.stringify(c.meta.reasons ?? [])).join() + "; app says " + await page.eval("JSON.stringify((window.__cut || []).slice(-3))"));
     if (row) {
-      await nav("/owner/pets/" + row.id); await sleep(1500); await shot("add-profile");
-      await nav("/owner/pets/" + row.id + "/card"); await sleep(2000); await shot("add-digital-id");
-      await nav("/owner"); await sleep(1500); await shot("add-home");
+      await nav("/owner/pets/" + row.id); await sleep(1500); await shot(prefix + "-profile");
+      await nav("/owner/pets/" + row.id + "/card"); await sleep(2000); await shot(prefix + "-digital-id");
+      await nav("/owner"); await sleep(1500); await shot(prefix + "-home");
     }
   },
   async book() {
@@ -246,7 +248,8 @@ const STAGES = {
   async pets() {
     await start("omar");
     await nav("/owner/pets");
-    await shot("pets");
+    await sleep(2000);
+    await realShot("pets");
     await tap(css("main a[href^='/owner/pets/']:not([href$='/new'])"), "a pet");
     await sleep(1500);
     const p = (await state()).path;
@@ -526,9 +529,55 @@ const STAGES = {
     sh("rm -f /sdcard/aleef-start.mp4");
     say("START-108", fs.existsSync(OUT + "/start-108.mp4"), "one cold start recorded; crop the status bar before keeping");
   },
-  async beagle() { await STAGES.add({ species: "/^(dog|كلب)$/i", photo: "beagle-street-bicycle", name: "Biscotti" }); },
+  async beagle() { await STAGES.add({ species: "/^(dog|كلب)$/i", photo: "beagle-street-bicycle", name: "Biscotti", prefix: "beagle" }); },
+  async toggle108() {
+    const P = "android.permission.POST_NOTIFICATIONS";
+    const granted = () => /granted=true/.test(sh("dumpsys package " + PKG + " | grep -m1 'POST_NOTIFICATIONS: granted'"));
+    const press = (id) => { sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); const m = x.match(new RegExp(id + '"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"')); if (m) sh("input tap " + ((+m[1] + +m[3]) >> 1) + " " + ((+m[2] + +m[4]) >> 1)); return !!m; };
+    sh("pm revoke " + PKG + " " + P + "; pm clear-permission-flags " + PKG + " " + P + " user-set user-fixed; am force-stop " + PKG);
+    const session = await sessionFor(proxy.origin, "omar");
+    sh("am start -n " + PKG + "/.MainActivity");
+    const origin = await connect();
+    await page.init(BLOBS);
+    await page.init(seedScript(supabaseUrl, session));
+    await page.goto(origin + "/owner");
+    await page.settle(20000);
+    await sleep(2500);
+    await nav("/owner/profile/settings");
+    await tap(text("/preferences|التفضيلات/i", "document.querySelector('main')"), "Manage Preferences");
+    const sw = "[..." + DIALOG + ".querySelectorAll('[role=switch]')][1]";
+    for (let round = 1; round <= 2; round++) {
+      await tap(sw, "push switch");
+      let dialog = false;
+      for (let i = 0; i < 12 && !dialog; i++) { await sleep(500); dialog = ours() === "permission"; }
+      say("SWITCH-ASKS-" + round, dialog, "Android dialog " + dialog);
+      if (dialog) say("DONT-ALLOW-" + round, press("permission_deny_button") || press("permission_deny_and_dont_ask_again_button"), "pressed");
+      await sleep(2500);
+      ours();
+      await shot("t108-after-" + round);
+      if (await seen(text("/open settings/i"))) break;
+      if (!dialog) break;
+    }
+    const open = text("/open settings/i"), has = await seen(open);
+    say("OFFERS-SETTINGS", has, (await page.eval("(" + DIALOG + ").innerText")).replace(/\s+/g, " ").slice(0, 300));
+    if (has) {
+      await tap(open, "Open settings");
+      await sleep(2500);
+      const f = focus();
+      say("OPEN-SETTINGS", /settings/i.test(f), f.split(".").pop());
+      sh("pm grant " + PKG + " " + P);
+      if (f !== PKG) { sh("input keyevent KEYCODE_BACK"); await sleep(2000); }
+    } else sh("pm grant " + PKG + " " + P);
+    ours();
+    await sleep(1500);
+    await shot("t108-back");
+    say("BACK-ALLOWED", granted(), (await page.eval("(" + DIALOG + ").innerText")).replace(/\s+/g, " ").slice(0, 300));
+  },
   async perm108() {
     const P = "android.permission.POST_NOTIFICATIONS";
+    if (page) { await page.close().catch(() => {}); page = null; }
+    signedIn = null;
+    sh("pm clear " + PKG);
     const granted = () => /granted=true/.test(sh("dumpsys package " + PKG + " | grep -m1 'POST_NOTIFICATIONS: granted'"));
     const deny = () => { sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); const m = x.match(/permission_deny_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (m) sh("input tap " + ((+m[1] + +m[3]) >> 1) + " " + ((+m[2] + +m[4]) >> 1)); return !!m; };
     sh("pm revoke " + PKG + " " + P + "; pm clear-permission-flags " + PKG + " " + P + " user-set user-fixed; am force-stop " + PKG);
@@ -581,12 +630,37 @@ const STAGES = {
     await start("omar");
     await nav("/owner/membership");
     await sleep(2500);
-    await shot("membership");
-    const rows = await page.eval("(() => { const h = [...document.querySelectorAll('main h2, main h3')].find((x) => /benefit|مزايا/i.test(x.innerText)); const box = h?.closest('section') ?? h?.parentElement?.parentElement; return box ? box.querySelectorAll('li').length || [...box.children].filter((c) => c !== h).reduce((n, c) => n + c.children.length, 0) : 0; })()");
-    say("BENEFITS-SIX", rows === 6, "benefit rows counted " + rows);
+    await realShot("membership");
+    const titles = ["Discounts on consultations", "Discounts on lab tests and X-rays", "Discounts on vaccinations", "Grooming discounts at partners", "See the discount before you book", "We rebook for you"];
+    const words = await page.eval("document.querySelector('main').innerText");
+    const found = titles.filter((t) => words.includes(t)).length;
+    say("BENEFITS-SIX", found === 6, "benefit titles on the page " + found + " of 6");
     await page.eval("document.scrollingElement.scrollTo(0, 99999); document.querySelector('main')?.scrollTo?.(0, 99999)");
     await sleep(800);
-    await shot("membership-end");
+    await realShot("membership-end");
+  },
+  async startin() {
+    signedIn = null;
+    await start("omar");
+    await page.eval("(async () => { Object.keys(localStorage).filter((k) => !/^sb-.*-auth-token$/.test(k) && k !== 'app_language').forEach((k) => localStorage.removeItem(k)); for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); })()");
+    await sleep(1000);
+    await page.close().catch(() => {}); page = null;
+    sh("am force-stop " + PKG);
+    const film = spawn(ADB, ["-s", S, "shell", "am start -n " + PKG + "/.MainActivity >/dev/null; sleep 0.2; screenrecord --bit-rate 6000000 --time-limit 8 /sdcard/aleef-startin.mp4"], { stdio: "ignore" });
+    const done = new Promise((ok) => film.on("exit", ok));
+    await connect();
+    const seenPages = new Set();
+    for (let i = 0; i < 25; i++) {
+      const at = await page.eval("JSON.stringify([location.pathname, /launching soon|Countdown to launch|Welcome to Aleef Pal/i.test(document.body?.innerText ?? '')])").catch(() => null);
+      if (at) seenPages.add(at);
+      await sleep(250);
+    }
+    await done;
+    ours();
+    adb(["pull", "/sdcard/aleef-startin.mp4", OUT + "/startin.mp4"], 60000);
+    sh("rm -f /sdcard/aleef-startin.mp4");
+    const welcomed = [...seenPages].some((x) => x.endsWith("true]"));
+    say("START-SIGNED-IN-NO-WELCOME", !welcomed, "pages sampled " + [...seenPages].join(" ") + "; the film " + OUT + "/startin.mp4 is the proof for the first second, look at it");
   },
   async push() {
     ours();

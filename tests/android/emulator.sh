@@ -18,7 +18,7 @@ if [ "${LANE_CASES:-}" = "START" ]; then
   exit 0
 fi
 if [ "${LANE_CASES:-}" = "PHONE" ]; then
-  node tests/android/outputs/phone-f.mjs start108 colours bird beagle perm108 membership 2>&1 | tee proof-phone.log
+  node tests/android/outputs/phone-f.mjs start108 colours bird beagle perm108 toggle108 membership startin 2>&1 | tee proof-phone.log
   mkdir -p proof && mv proof-phone.log proof/
   exit 0
 fi

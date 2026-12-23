@@ -147,6 +147,19 @@ export function journeys(h) {
     return row;
   }
 
+  const idCard = async (id, pet) => {
+    await nav("/owner"); await nav("/owner/pets/" + pet.id + "/card"); await h.sleep(2500);
+    const looks = JSON.parse(await h.page().eval("JSON.stringify({ cut: !!document.querySelector('.pid__stage img'), lip: !!document.querySelector('.ds-petcut__lip'), card: !!document.querySelector('.pid') })"));
+    await check(id, "ID-CARD", looks.card && looks.cut && !looks.lip, "card " + looks.card + ", the cut pet on it " + looks.cut + ", white strip " + looks.lip);
+    await h.page().eval("(() => { window.__saved = []; const real = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__saved.push(this.href); return; } return real.call(this); }; })()");
+    await tap(byText(T("id_download_card")), "Download on the card");
+    const saved = await h.waitFor("the saved picture", () => h.page().eval("(async () => { const href = window.__saved[0]; if (!href || href.startsWith('data:')) return href ?? null; const b = await (await fetch(href)).blob(); return new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); })()"), 15000).catch(() => null);
+    const png = saved ? Buffer.from(saved.split(",")[1], "base64") : null;
+    const said = await toasts();
+    if (png) fs.writeFileSync((await h.shot(id + "-ID-CARD-TOAST")).replace(/ID-CARD-TOAST\.png$/, "ID-CARD-FILE.png"), png);
+    await check(id, "ID-CARD-SAVED", !!png && png.readUInt32BE(16) === 960 && png.length > 50000, (png ? png.readUInt32BE(16) + "x" + png.readUInt32BE(20) + ", " + Math.round(png.length / 1024) + " KB" : "no picture") + "; says " + said);
+    await nav("/owner"); await settle();
+  };
   const journeysById = {
     async J1() {
       const id = tag("J1");
@@ -474,6 +487,7 @@ export function journeys(h) {
       const pet = await addPet(id, session, "Luna", PHOTOS + "/beagle-street-bicycle.jpg");
       const cut = await cutShown();
       await check(id, "FIRST-PET-CUT-OUT", cut && !!pet?.picture_url, "cut on the list " + cut + "; " + bytes());
+      await idCard(id, pet);
       await nav("/owner"); await settle();
       const again = await h.state();
       await check(id, "GUIDE-AND-QUESTION-NOT-AGAIN", !again.text.includes(guide(1)) && !(await says("enable_notifications_title")) && again.text.includes("Luna"), "after two reloads, on Home");
