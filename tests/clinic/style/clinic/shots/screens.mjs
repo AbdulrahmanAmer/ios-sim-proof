@@ -150,7 +150,15 @@ export const SCREENS = [
   ["S-B13", "export-prepared", { as: "owner", path: "/app/settings/export", then: tap("export_prepare") }],
   ["S-B14", "offboarding-export", { as: "grantOnly", path: "/data-export" }],
   ["S-B15", "diagnostics", { as: "owner", path: "/app/settings/diagnostics" }],
-  ["S-B15", "diagnostics-inside", { as: "owner", path: "/app/settings/diagnostics", fault: { match: "verify_diagnostics_access", status: 200, times: 9, body: true }, then: async (c) => { await c.type(c.t("diagnostics.password"), "test"); await c.tap(c.t("diagnostics.open")); await c.sleep(1500); } }],
+  ["S-B15", "diagnostics-inside", { as: "owner", path: "/app/settings/diagnostics", then: async (c) => {
+    const at = new Date(Date.now() - 120000).toISOString();
+    for (const [match, body] of [
+      ["verify_diagnostics_access", true],
+      ["get_sla_pipeline_health", { success: true, generated_at: at, pending_requests: { count: 3, oldest_age_minutes: 12, sla_breached_count: 1, sla_threshold_minutes: 10 }, unattended_24h: { detected: 2, notified: 2, resolved: 1 }, followup_nudges_24h: 4, auto_expired_24h: 1 }],
+      ["get_workflow_health", { success: true, generated_at: at, jobs: [{ job_name: "expire-requests", last_run_at: at, last_success_at: at, runs_last_24h: 1440, successes_last_24h: 1440, errors_last_24h: 0 }, { job_name: "send-reminders", last_run_at: at, last_success_at: null, runs_last_24h: 24, successes_last_24h: 20, errors_last_24h: 4 }], notifications: [{ event_type: "appointment_requested", last_seen_at: at, sent_24h: 12 }] }],
+    ]) await c.api.refuseWith({ match, status: 200, body, times: 50 });
+    await c.type(c.t("diagnostics.password"), "test"); await c.tap(c.t("diagnostics.open")); await c.sleep(2500);
+  } }],
   ["S-B10", "settings-open", { as: "owner", path: "/app/settings", then: async (c) => { for (const fold of ["details", "password", "agreements"]) await c.tap(c.t("settingsScreen." + fold + ".title")); } }],
   ["S-C01", "appointments-all", { as: "owner", before: freshRequest, path: "/app/appointments" }],
   ["S-C01", "appointments-today", { as: "owner", before: freshRequest, path: "/app/appointments?tab=today" }],

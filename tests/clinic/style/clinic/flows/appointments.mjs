@@ -9,7 +9,7 @@ const deskMenu = async (c, word) => {
 };
 
 async function chooseTime(c, quick = "tomorrow") {
-  await c.act("desk.slot." + quick, { within: DIALOG });
+  await c.act("desk.slot." + quick, (await c.page.eval("!!document.querySelector('[role=dialog]')")) ? { within: DIALOG } : {});
   await c.sleep(800);
   await c.page.eval("(() => { const group = [...document.querySelectorAll('[role=group][aria-labelledby$=\"-time\"]')].pop(); const free = [...(group?.querySelectorAll('button, [role=radio]') ?? [])].find((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true'); free?.click(); })()");
   await c.sleep(500);
