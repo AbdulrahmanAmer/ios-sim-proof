@@ -1,0 +1,102 @@
+name: probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: "macOS label for desktop Safari"
+        default: macos-15
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
+jobs:
+  safari:
+    name: red rows alone, desktop Safari
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Safari remote automation
+        run: |
+          set -eu
+          mkdir -p proof
+          sudo safaridriver --enable
+          safaridriver -p 4444 > proof/safaridriver.log 2>&1 &
+          echo "WD_PID=$!" >> "$GITHUB_ENV"
+          sleep 2
+
+      - name: Each row alone, as it is and waiting
+        timeout-minutes: 40
+        env:
+          SUITE_CUTOUT: "on"
+        run: node tests/probe/run.mjs safari
+
+      - name: Stop what this job started
+        if: always()
+        run: |
+          if [ -n "${WD_PID:-}" ]; then kill "$WD_PID" 2>/dev/null || true; fi
+          pkill -f tests/preview/ 2>/dev/null || true
+          pkill -f overlay-fake.mjs 2>/dev/null || true
+
+      - name: Upload the proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: probe-safari
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+
+  webkit:
+    name: red rows alone, WebKit (not Safari)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Playwright 1.65.2, checked, with WebKit
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          core="$(npm pack playwright-core@1.65.2 --silent | tail -n 1)"
+          main="$(npm pack playwright@1.65.2 --silent | tail -n 1)"
+          check() { test "sha512-$(openssl dgst -sha512 -binary "$1" | base64 -w0)" = "$2"; }
+          check "$core" 'sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=='
+          check "$main" 'sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w=='
+          npm install --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund "./$core" "./$main"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps webkit
+
+      - name: Each row alone
+        timeout-minutes: 25
+        env:
+          SUITE_CUTOUT: "on"
+          PLAYWRIGHT_DIR: ${{ runner.temp }}/pw
+        run: node tests/probe/run.mjs webkit
+
+      - name: Upload the proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: probe-webkit
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
