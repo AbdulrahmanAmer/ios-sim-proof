@@ -3,6 +3,7 @@ import { PETS, fakeCameraScript } from "../flows/kit.mjs";
 const DESK = "c1111111-1111-4111-8111-111111111111";
 const PET = "/app/pets/" + PETS.mishmish.id;
 const PROPOSAL = "/agreement/propose#" + "a".repeat(64);
+const invitedInLanguage = async (c) => { await c.api.send("/rest/v1/_proposals?token=eq." + "a".repeat(64), { method: "PATCH", body: { language: c.lang } }); };
 const SIGNING = "/agreement/sign#d1000000-0000-4000-8000-000000000001." + "b".repeat(64);
 
 const tap = (...keys) => async (c) => {
@@ -131,8 +132,8 @@ export const SCREENS = [
   ["S-B04", "get-started-review", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toReview) }],
   ["S-B05", "get-started-sent", { as: "signer", path: "/get-started", before: typedBefore, then: doorSteps(...toReview, ["click", NEXT]) }],
   ["S-E08", "get-started-invited", { as: "invited", path: "/get-started" }],
-  ["S-B06", "commercial-proposal", { path: PROPOSAL }],
-  ["S-B06", "commercial-proposal-form", { path: PROPOSAL, then: async (c) => { await c.page.click("[data-flow='terms-go']"); } }],
+  ["S-B06", "commercial-proposal", { path: PROPOSAL, before: invitedInLanguage }],
+  ["S-B06", "commercial-proposal-form", { path: PROPOSAL, before: invitedInLanguage, then: async (c) => { await c.page.click("[data-flow='terms-go']"); } }],
   ["S-B07", "agreement-verify", { path: SIGNING }],
   ["S-B08", "agreement-review", { as: "signer", path: SIGNING }],
   ["S-B08", "agreement-clinic", { as: "signer", path: SIGNING, then: signingStep(1) }],
