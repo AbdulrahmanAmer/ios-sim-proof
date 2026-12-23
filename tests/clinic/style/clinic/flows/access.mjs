@@ -46,7 +46,6 @@ export const k12 = clinicFlow({
       const button = "button[aria-label^=" + JSON.stringify(c.t("team.options")) + "]";
       await c.page.eval("(() => { document.querySelectorAll('[data-flow=menu]').forEach((e) => e.removeAttribute('data-flow')); [...document.querySelectorAll(" + JSON.stringify(button) + ")].find((b) => { let box = b; while (box && !box.innerText.includes(" + JSON.stringify(name) + ")) box = box.parentElement; return box && box.querySelectorAll(" + JSON.stringify(button) + ").length === 1; })?.setAttribute('data-flow', 'menu'); })()");
       await c.page.click("[data-flow=menu]");
-      if (!(await c.sleepUntil(async () => c.page.eval("!!document.querySelector('[role=menu]')"), 1500))) { console.log("       click lost: the menu did not open, clicked again"); await c.page.click("[data-flow=menu]"); }
     };
     await c.open("/app/staff");
     await menuOf("Tarek Technician");

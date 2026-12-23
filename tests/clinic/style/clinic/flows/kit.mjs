@@ -30,6 +30,17 @@ const MARK_BY_NAME = `(name) => {
 
 export const DIALOG = "[role=dialog], [role=alertdialog]";
 
+export function holdPressesForFilm(page, { ms = 15000, log = console.log } = {}) {
+  const press = page.click;
+  page.click = async (css) => {
+    if (await page.eval("!!document.getElementById('boot')")) {
+      log("       waited for the start film before a press");
+      try { await page.waitFor("!document.getElementById('boot')", ms); } catch { throw new FlowAbort("the start film did not end, so nothing under it can be pressed"); }
+    }
+    return press.call(page, css);
+  };
+}
+
 export const openVisit = (c, pet) => c.api.rpc("start_clinic_visit", { p_pet_id: pet.id, p_owner_id: pet.ownerId, p_clinic_id: CLINIC });
 
 export const planted = (id, list = process.env.CLINIC_PLANT ?? "") => list.split(",").map((part) => part.trim()).some((part) => part === id || part === "all");
@@ -51,6 +62,7 @@ async function walk(official, definition) {
     checks.push({ id, ok, detail });
   };
   const { page, lang, origin, proxy, supabaseUrl } = official;
+  holdPressesForFilm(page);
   const api = makeApi(proxy);
   await api.send("/__dev/reset", { body: {} });
 
@@ -114,7 +126,6 @@ async function walk(official, definition) {
     if (native === "set") return;
     if (native === "none") throw new FlowAbort(name + " has no option " + option);
     await page.click(css);
-    if (!(await c.sleepUntil(async () => page.eval("!!document.querySelector('[role=listbox]')"), 2000))) await page.click(css);
     await c.tap(option, { within: "[role=listbox]" });
   };
   c.like = (key) => new RegExp(c.t(key).split(/\{\{[^}]+\}\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
@@ -126,9 +137,8 @@ async function walk(official, definition) {
   c.firstRadio = () => page.eval("(() => { const radio = [...document.querySelectorAll('[role=radio], input[type=radio]')].find((e) => !e.disabled && e.getAttribute('aria-disabled') !== 'true'); radio?.click(); return !!radio; })()");
   c.lookUp = async (pet) => {
     await c.type(c.t("scanDesk.id_label"), pet.code);
-    await page.eval("(() => { window.__probe = []; for (const kind of ['click', 'submit']) addEventListener(kind, (e) => window.__probe.push(kind + ':' + e.target.tagName + '.' + String(e.target.className).slice(0, 30)), true); })()");
+    await page.eval("(() => { window.__probe = []; for (const kind of ['pointerdown', 'pointerup', 'click', 'submit']) addEventListener(kind, (e) => window.__probe.push(kind + ':' + e.target.tagName + '.' + String(e.target.className).slice(0, 30)), true); })()");
     await c.tap(c.t("scanDesk.id_find"));
-    if (!(await c.sleepUntil(async () => page.eval("window.__probe.length > 0"), 1500))) { console.log("       click lost before the page, tapped again"); await c.tap(c.t("scanDesk.id_find")); }
     const found = await c.waitText(pet.name);
     if (!found) console.log("       probe " + await page.eval("JSON.stringify({ seen: window.__probe, value: document.querySelector('#scan-pet-id')?.value, wrong: !!document.querySelector('[aria-invalid=true]'), loading: !!document.querySelector('[aria-busy=true]') })"));
     c.need("s1-" + pet.name, found, "");
