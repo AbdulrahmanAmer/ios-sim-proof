@@ -37,7 +37,10 @@ export function holdPressesForFilm(page, { ms = 15000, log = console.log } = {})
       log("       waited for the start film before a press");
       try { await page.waitFor("!document.getElementById('boot')", ms); } catch { throw new FlowAbort("the start film did not end, so nothing under it can be pressed"); }
     }
-    return press.call(page, css);
+    await page.eval("(() => { const meant = document.querySelector(" + JSON.stringify(css) + "); window.__press = 'no pointerdown'; addEventListener('pointerdown', (e) => { window.__press = meant?.contains(e.target) ? 'hit' : 'landed on ' + e.target.tagName + '.' + String(e.target.className).slice(0, 40); }, { capture: true, once: true }); })()");
+    await press.call(page, css);
+    const landed = await page.eval("window.__press");
+    if (landed && landed !== "hit") log("       press on " + css + ": " + landed);
   };
 }
 
