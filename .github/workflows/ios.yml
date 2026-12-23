@@ -265,18 +265,20 @@ jobs:
       - name: The prompt watcher
         if: ${{ matrix.prompts && matrix.lane != 'app-start' }}
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: |
           set -eu
-          node tests/prompts.mjs --url "http://127.0.0.1:$APPIUM_PORT" --udid "$SIM_UDID" --out proof/prompts > proof/prompts/watcher.log 2>&1 &
-          WATCHER=$!
-          echo "PROMPTS_PID=$WATCHER" >> "$GITHUB_ENV"
-          for i in $(seq 1 480); do
-            grep -q "prompts: ready" proof/prompts/watcher.log && exit 0
-            kill -0 "$WATCHER" 2>/dev/null || break
-            sleep 1
+          for TRY in 1 2 3; do
+            node tests/prompts.mjs --url "http://127.0.0.1:$APPIUM_PORT" --udid "$SIM_UDID" --out proof/prompts > "proof/prompts/watcher-$TRY.log" 2>&1 &
+            WATCHER=$!
+            for i in $(seq 1 480); do
+              if grep -q "prompts: ready" "proof/prompts/watcher-$TRY.log"; then echo "PROMPTS_PID=$WATCHER" >> "$GITHUB_ENV"; exit 0; fi
+              if ! kill -0 "$WATCHER" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            kill "$WATCHER" 2>/dev/null || true
+            cat "proof/prompts/watcher-$TRY.log"
           done
-          cat proof/prompts/watcher.log
           exit 1
 
       - name: Lane
