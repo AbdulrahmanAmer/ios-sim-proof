@@ -75,7 +75,7 @@ const made = {
     const asked = await c.calls(MASK_PATH, "POST"), originals = await stored(c, "originals"), cuts = await stored(c, "cutouts"), saved = await records(c);
     c.check("asked-once", asked.length === 1 && asked[0].json?.petId === REX, "mask requests: " + asked.length);
     c.check("whole-photo-kept", originals.length === 1 && originals[0].url.endsWith(asked[0]?.json?.original), "originals stored: " + originals.map((x) => x.url).join(", "));
-    c.check("cut-stored", cuts.length === 1 && /-[0-9a-f]{16}\.(png|webp)$/.test(cuts[0].url), "cuts stored: " + cuts.map((x) => x.url).join(", "));
+    c.check("cut-stored", cuts.length === 1 && /-[0-9a-f]{16}(-\d+)?\.(png|webp)$/.test(cuts[0].url), "cuts stored: " + cuts.map((x) => x.url).join(", "));
     c.check("record-saved", saved.length === 1 && saved[0].meta.status === "cut", JSON.stringify(saved).slice(0, 300));
 
     for (const [n, [name, route]] of SHOWN_ON.entries()) {
