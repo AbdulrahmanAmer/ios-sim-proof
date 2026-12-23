@@ -11,6 +11,10 @@ on:
         description: "macOS label"
         default: macos-15
         type: string
+      lanes:
+        description: "JSON list of lanes"
+        default: '[{"lane":"start","lang":"en","what":"film"},{"lane":"app","lang":"en","what":"probe"},{"lane":"app","lang":"ar","what":"probe"},{"lane":"app","lang":"en","what":"journeys"},{"lane":"app","lang":"ar","what":"journeys"},{"lane":"mobile-safari","lang":"en","what":"journeys"},{"lane":"mobile-safari","lang":"ar","what":"journeys"}]'
+        type: string
 
 permissions:
   contents: read
@@ -86,14 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { lane: start, lang: en, what: film }
-          - { lane: app, lang: en, what: probe }
-          - { lane: app, lang: ar, what: probe }
-          - { lane: app, lang: en, what: journeys }
-          - { lane: app, lang: ar, what: journeys }
-          - { lane: mobile-safari, lang: en, what: journeys }
-          - { lane: mobile-safari, lang: ar, what: journeys }
+        include: ${{ fromJSON(inputs.lanes) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -123,6 +120,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl location "$UDID" set "30.0444,31.2357"
           xcrun simctl install "$UDID" "$RUNNER_TEMP/app/unpacked/App.app"
+      - name: Safari is opened once before it is asked for a page
+        if: ${{ matrix.lane == 'mobile-safari' }}
+        timeout-minutes: 8
+        run: xcrun simctl launch "$SIM_UDID" com.apple.mobilesafari && sleep 90
       - name: Appium and the prompt watcher
         if: ${{ matrix.lane == 'app' }}
         continue-on-error: true

@@ -39,7 +39,7 @@ const signInKeyboard = probe("P1", "the sign-in page with the keyboard up, then 
   const m = await c.page.eval("({ height: visualViewport.height, bottom: " + field + ".getBoundingClientRect().bottom + 0 - visualViewport.offsetTop })");
   await c.page.screenshot(c.shot("sign-in-keyboard"));
   c.check("keyboard-field-seen", m.bottom <= m.height + 1, "visible height " + before + " -> " + m.height + ", the field ends at " + Math.round(m.bottom));
-  c.check("sign-in", await c.signInForm("owner@nile.example.invalid"), "the form did not lead into the app: " + (await c.path()));
+  c.check("sign-in", await c.signInForm("dummy.vet@example.invalid"), "the form did not lead into the app: " + (await c.path()));
 });
 
 const screens = probe("P2", "dashboard, pet file, appointments, settings under the phone's bars", "owner", async (c) => {
@@ -65,10 +65,10 @@ const microphone = probe("P4", "the support chat's voice key", "owner", async (c
   await c.open("/app/support");
   await c.sleep(3000);
   await c.page.screenshot(c.shot("support"));
-  const key = await c.page.eval("!!document.querySelector('button[aria-label=" + JSON.stringify(c.t("support.recordVoice")) + "]')");
+  const key = await c.page.eval("!!document.querySelector('button[aria-label=" + JSON.stringify(c.t("support.voice.record")) + "]')");
   console.log("       MIC key on /app/support: " + key + " at " + new Date().toISOString());
   if (!key) return c.check("mic-key", false, "no voice key on the support page as it opens: " + (await c.text()).slice(0, 160));
-  await c.page.click("button[aria-label=" + JSON.stringify(c.t("support.recordVoice")) + "]");
+  await c.page.click("button[aria-label=" + JSON.stringify(c.t("support.voice.record")) + "]");
   await c.sleep(5000);
   await c.page.screenshot(c.shot("microphone-after-press"));
   c.check("app-alive-after-voice-key", (await c.page.eval("1 + 1")) === 2, "the app no longer answers");

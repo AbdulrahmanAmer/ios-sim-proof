@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { browserFor } from "../ios-lane.mjs";
 import { runLane } from "../lane.mjs";
@@ -13,6 +13,7 @@ const out = path.resolve("proof", ["clinic", lane, lang, what].join("-"));
 fs.mkdirSync(path.join(out, "pictures"), { recursive: true });
 
 if (lane === "start") {
+  const served = spawn(process.execPath, ["--import", pathToFileURL(path.join(home, "style/clinic/fake/hook.mjs")).href, path.join(home, "preview/fake-supabase.mjs"), "clinic", "9100"], { stdio: "ignore" });
   const sim = (...args) => spawnSync("xcrun", ["simctl", ...args], { encoding: "utf8", timeout: 60000 });
   for (const appearance of ["light", "dark"]) {
     sim("ui", process.env.SIM_UDID, "appearance", appearance);
@@ -25,6 +26,7 @@ if (lane === "start") {
     }
     console.log("start " + appearance + ": launch " + launched.status + ", pictures at 0.5 to 12 s");
   }
+  served.kill();
   process.exit(0);
 }
 
