@@ -114,6 +114,7 @@ async function walk(official, definition) {
     if (native === "set") return;
     if (native === "none") throw new FlowAbort(name + " has no option " + option);
     await page.click(css);
+    if (!(await c.sleepUntil(async () => page.eval("!!document.querySelector('[role=listbox]')"), 2000))) await page.click(css);
     await c.tap(option, { within: "[role=listbox]" });
   };
   c.like = (key) => new RegExp(c.t(key).split(/\{\{[^}]+\}\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
