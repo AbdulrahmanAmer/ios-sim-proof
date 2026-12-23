@@ -75,8 +75,7 @@ export const k12 = clinicFlow({
 const branchSwitch = async (c) => {
   await c.navigate("/app/branch-appointments");
   await c.sleep(1500);
-  await c.page.click("main [role=combobox], main select");
-  await c.tap("Nile Paws Zamalek", { within: "[role=listbox]" });
+  await c.tap("Nile Paws Zamalek", { within: "main" });
   c.need("s10", await c.sleepUntil(async () => (await c.calls("aleef_select_clinic_session_branch")).length >= 1), "");
   await c.settle(10000);
 };

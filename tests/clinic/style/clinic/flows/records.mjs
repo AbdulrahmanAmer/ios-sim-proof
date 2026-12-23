@@ -82,8 +82,7 @@ export const k16 = clinicFlow({
     await c.choose(c.t("export_scope"), new RegExp(PETS.mishmish.name));
     await c.navigate("/app/branch-appointments");
     await c.sleep(1500);
-    await c.page.click("main [role=combobox], main select");
-    await c.tap("Nile Paws Zamalek", { within: "[role=listbox]" });
+    await c.tap("Nile Paws Zamalek", { within: "main" });
     c.need("s9", await c.sleepUntil(async () => (await c.calls("aleef_select_clinic_session_branch")).length >= 1), "");
     await c.settle(10000);
     await c.navigate("/app/settings/export");

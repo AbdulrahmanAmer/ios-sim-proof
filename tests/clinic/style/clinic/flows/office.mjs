@@ -27,7 +27,7 @@ export const k18 = clinicFlow({
     const held = () => c.page.eval("[...document.querySelectorAll('input')].some((i) => i.value === " + JSON.stringify(typed) + ")");
     const recheck = () => c.page.eval("document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))");
     await c.open("/app/support");
-    await c.tap(c.t("support.write"));
+    if (!(await c.hasText(c.t("support.subject")))) await c.tap(c.t("support.write"));
     await c.type(c.t("support.subject"), typed);
     c.need("s4", await held(), "");
     await c.fault({ match: "rpc/aleef_prelaunch_status", status: 500, times: 1 });
@@ -51,7 +51,7 @@ export const k19 = clinicFlow({
     await c.page.init(fakeCameraScript());
     await c.page.init("(() => { window.__rec = []; const Real = window.MediaRecorder; if (!Real) return; window.MediaRecorder = class extends Real { constructor(...given) { super(...given); window.__rec.push('new'); for (const name of ['start', 'dataavailable', 'stop', 'error']) this.addEventListener(name, () => window.__rec.push(name)); } stop() { window.__rec.push('asked to stop'); super.stop(); } }; })();");
     await c.open("/app/support");
-    await c.tap(c.t("support.write"));
+    if (!(await c.hasText(c.t("support.subject")))) await c.tap(c.t("support.write"));
     await c.type(c.t("support.subject"), "Flow ticket");
     await c.type(c.t("support.message"), "Written by the flow");
     await c.tap(c.t("support.send"));
