@@ -18,12 +18,15 @@ const probe = `(() => {
   document.addEventListener('aleef:boot-done', () => { seen.done ??= Math.round(performance.now()); });
   const real = window.fetch; window.fetch = (input, init) => { if (String(input?.url ?? input).includes('upsert_profile')) seen.sent++; return real(input, init); };
 })()`;
+const FILM = "THE FILM TAKES THE PRESS", LEFT = "THE KEY LEAVES THE POINTER";
+const EXPECTED = when === "film" ? FILM : process.env.MODE === "mouse-settled-top" ? LEFT : "pressed";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const judge = (events) => {
   const down = events.find((e) => e.kind === "pointerdown"), up = events.find((e) => e.kind === "pointerup"), cancel = events.find((e) => /cancel/.test(e.kind)), click = events.find((e) => e.kind === "click");
   if (!down) return "NOTHING ARRIVES";
-  if (down.on !== "button SAVE") return "ELSEWHERE: " + down.on;
+  if (down.on !== "button SAVE") return down.on === "START FILM" ? FILM : "ELSEWHERE: " + down.on;
   if (click?.on === "button SAVE") return "pressed";
+  if (up?.on === "form" && up.y < up.save[1]) return LEFT;
   return "APP FAULT: down on Save, " + (cancel ? "cancelled" : "up on " + (up?.on ?? "nothing")) + ", click " + (click?.on ?? "none");
 };
 const rows = [];
@@ -71,4 +74,6 @@ try {
 fs.writeFileSync(path.join(out, process.env.MODE + ".json"), JSON.stringify(rows, null, 1));
 const count = {}; for (const r of rows) count[r.verdict] = (count[r.verdict] ?? 0) + 1;
 console.log("SUM " + process.env.MODE + " " + JSON.stringify(count));
-process.exit(rows.length === STARTS && !rows.some((r) => /APP FAULT|NOTHING/.test(r.verdict)) && (when === "film" || rows.every((r) => r.verdict === "pressed" && r.sent === 1)) ? 0 : 1);
+const right = rows.length === STARTS && rows.every((r) => r.verdict === EXPECTED && r.sent === (EXPECTED === "pressed" ? 1 : 0));
+console.log((right ? "ok   " : "RED  ") + process.env.MODE + ": expected " + EXPECTED);
+process.exit(right ? 0 : 1);
