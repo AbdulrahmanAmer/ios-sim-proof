@@ -1,0 +1,1 @@
+import{W as r}from"./main-d6b77cd3-Bwo0WKB1.js";import"./vendor-maps-d6b77cd3-DR7796q3.js";import"./index-d6b77cd3-BxyABDFT.js";import"./vendor-firebase-d6b77cd3-DCei-Xj1.js";class l extends r{async canOpenUrl(e){return{value:!0}}async openUrl(e){return window.open(e.url,"_blank"),{completed:!0}}}export{l as AppLauncherWeb};

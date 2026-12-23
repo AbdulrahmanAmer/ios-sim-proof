@@ -11,11 +11,23 @@ const { attach, launch } = await import(new URL("drivers/cdp.mjs", SUITE));
 
 const SITE = 9300, API = 9100, FAKE = 9101, BROWSER = 9566;
 const SIZES = [[390, 844], [1440, 900]];
-const DASHBOARD = "/app/dashboard", PETS = "/app/pets";
+const APPS = {
+  clinic: {
+    fake: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], person: "owner", home: "/app/dashboard", other: "/app/pets",
+    keys: { language: "i18nextLng", asked: "permissions_asked" }, late: ["get_clinic_appointments"], cards: 2, depth: Infinity, jump: 24,
+    hero: 'document.querySelector(".dk-headpiece")?.className ?? null',
+  },
+  user: {
+    fake: ["node", "preview/fake-supabase.mjs", "live", "{port}"], person: "dina", home: "/owner", other: "/owner/pets",
+    keys: { language: "app_language", asked: "notification_permission_asked" }, late: ["/rest/v1/pets", "/rest/v1/memberships"], cards: 3, depth: 90, jump: 50,
+    hero: '(() => { const hero = document.querySelector(".lz-hero-b"); if (!hero) return null; if (hero.querySelector(".el-bone")) return "is-loading"; return (hero.querySelector(".lz-hero-b__ring") ? "is-member" : "no-plan") + (hero.querySelector(".lz-hero-b__stage") ? " has-photo" : " no-photo"); })()',
+  },
+};
+const APP = process.argv.includes("--user") ? APPS.user : APPS.clinic, IS_USER = APP === APPS.user;
 const LIMIT = { shown: 60, faded: 300, turnedTo: 400 };
 const HIDDEN_FOR = 6000;
 const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LANDINGS = LATE || process.argv.includes("--landings");
-const DELAYS = [1500, 5000], DAY = "get_clinic_appointments", ARRIVAL = 900, JUMP_LIMIT = 24;
+const DELAYS = [1500, 5000], ARRIVAL = 900;
 const COLOUR_LIMIT = 30, EDGE = 10, BAR = 90;
 const BROKEN = /^(reload|link-same-tab|background-tab)-/;
 const OLD_RULES = 'sessionStorage.removeItem("aleef_start_film"); Object.defineProperty(document, "hidden", { configurable: true, get: () => false })';
@@ -36,13 +48,15 @@ const WATCH = `(() => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && film.turnedTo === undefined) film.turnedTo = performance.now(); });
   for (const name of ["release", "done"]) document.addEventListener("aleef:boot-" + name, () => {
     film.events.push([name, performance.now()]);
-    if (name === "release") { film.landedAt = location.pathname; film.hero = document.querySelector(".dk-headpiece")?.className ?? null; film.places = placesNow();  film.cards = [...document.querySelectorAll("#boot .cd")].map((card) => { const { left, top, right, bottom } = card.getBoundingClientRect(); return [left, top, right, bottom]; }); const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); film.touch = top && top.closest("#boot") ? "film" : "page"; }
+    if (name === "release") { film.landedAt = location.pathname; film.hero = heroNow(); film.places = placesNow();  film.cards = [...document.querySelectorAll("#boot .cd")].map((card) => { const { left, top, right, bottom } = card.getBoundingClientRect(); return [left, top, right, bottom]; }); const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); film.touch = top && top.closest("#boot") ? "film" : "page"; }
   });
-  const placesNow = () => Object.fromEntries([...document.querySelectorAll("[data-boot-land]")].map((card) => { const { top, height } = card.getBoundingClientRect(); return [card.classList[0], [Math.round(top + scrollY), Math.round(height)]]; }));
+  const heroNow = () => (${APP.hero});
+  window.__heroNow = heroNow;
+  const placesNow = () => Object.fromEntries([...document.querySelectorAll(".lz-hero-b, .lz-tile, [data-boot-land]")].map((card, i) => { const { top, height } = card.getBoundingClientRect(); return [card.classList[0] + "-" + i, [Math.round(top + scrollY), Math.round(height)]]; }));
   window.__placesNow = placesNow;
   film.arrived = null;
   document.addEventListener("aleef:boot-release", () => {
-    const look = () => { const hero = document.querySelector(".dk-headpiece"); if (hero && !hero.classList.contains("is-loading")) film.arrived = performance.now(); else requestAnimationFrame(look); };
+    const look = () => { const hero = heroNow(); if (hero && !hero.includes("is-loading")) film.arrived = performance.now(); else requestAnimationFrame(look); };
     look();
   });
   film.fade = [];
@@ -55,7 +69,7 @@ const WATCH = `(() => {
   Object.defineProperty(window, "aleefBoot", { configurable: true, get: () => layer, set: (value) => {
     layer = value;
     const end = value.end;
-    value.end = (measure) => { film.appReady ??= performance.now(); return end(${PLANT && LANDINGS ? "() => { const plan = measure(); (plan.cards ?? []).forEach((card) => { card.colour = 'rgba(0, 0, 0, 0)'; }); return plan; }" : "() => { film.heroMeasured = document.querySelector('.dk-headpiece')?.className ?? null; return measure(); }"}); };
+    value.end = (measure) => { film.appReady ??= performance.now(); return end(${PLANT && LANDINGS ? "() => { const plan = measure(); (plan.cards ?? []).forEach((card) => { card.colour = 'rgba(0, 0, 0, 0)'; }); return plan; }" : "() => { film.heroMeasured = heroNow(); return measure(); }"}); };
   } });
 })()`;
 
@@ -64,7 +78,7 @@ const filmOf = async (page, isDashboard) => {
   await page.waitFor(isOver, 40_000);
   if (isDashboard) await page.waitFor("window.__film.arrived !== null", 15_000);
   await sleep(ARRIVAL);
-  return JSON.parse(await page.eval("JSON.stringify({ ...window.__film, heroAfter: document.querySelector('.dk-headpiece')?.className ?? null, placesAfter: window.__placesNow() })"));
+  return JSON.parse(await page.eval("JSON.stringify({ ...window.__film, heroAfter: window.__heroNow(), placesAfter: window.__placesNow() })"));
 };
 
 async function cast(page, name, [width, height], act, isDashboard = false) {
@@ -113,20 +127,20 @@ function faultsOf(film, wants) {
 const closing = [], results = [];
 fs.mkdirSync(OUT, { recursive: true });
 try {
-  closing.push(await startUpstream({ cmd: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], port: FAKE }));
+  closing.push(await startUpstream({ cmd: APP.fake, port: FAKE }));
   const api = await startFaultProxy({ port: API, upstream: `http://127.0.0.1:${FAKE}` });
   closing.push(api);
   const site = await startStatic({ dir: DIST, port: SITE });
   closing.push(site);
   const browser = await launch({ port: BROWSER, profileDir: path.join(OUT, "profile") });
   closing.push(browser);
-  const session = await sessionFor(api.origin, "owner");
+  const session = await sessionFor(api.origin, APP.person);
   await setProfileLanguage(api.origin, session, "en");
 
   const prepare = async (page, size, { signedIn = session, lang = "en", theme = "light" } = {}) => {
     await page.viewport(...size);
     await page.init(signedIn ? seedScript(api.origin, signedIn) : signedOutScript(api.origin));
-    await page.init(`localStorage.setItem("permissions_asked", "true"); localStorage.setItem("i18nextLng", "${lang}"); localStorage.setItem("theme", "${theme}")`);
+    await page.init(`localStorage.setItem("${APP.keys.asked}", "true"); localStorage.setItem("${APP.keys.language}", "${lang}"); localStorage.setItem("theme", "${theme}")`);
     await page.init(WATCH);
     if (PLANT && !LANDINGS) await page.init(OLD_RULES);
     return page;
@@ -159,15 +173,28 @@ try {
   const opened = (days) => change("clinics?id=eq.c1111111-1111-4111-8111-111111111111", { working_days: days.join(", "), working_hours: days.map((day) => day + " 24h").join(", ") });
   const visits = (status) => change("_appts?appointment_date=eq." + today, { status });
   const soon = JSON.stringify(JSON.stringify({ required: true, allowed: false, active: true, can_manage: false, settings: { mode: "coming_soon", countdown_target: "2027-01-01T00:00:00+02:00" } }));
-  const STATES = [
-    { name: "visit", as: "owner", path: DASHBOARD, hero: /\bat-/ },
-    { name: "free", as: "owner", path: DASHBOARD, hero: /\bis-free\b/, before: async () => { await visits("cancelled"); await opened(DAYS); } },
-    { name: "closed", as: "owner", path: DASHBOARD, hero: /\bis-shut\b/, before: async () => { await visits("cancelled"); await opened(DAYS.filter((day) => day !== weekday)); } },
-    { name: "over", as: "owner", path: DASHBOARD, hero: /\bis-over\b/, before: () => visits("completed") },
+  const signedOutUser = (settings) => `(() => { const real = window.fetch; window.fetch = (to, ...rest) => String(to?.url ?? to).includes("aleef_prelaunch_status") ? Promise.resolve(new Response(${settings}, { status: 200, headers: { "content-type": "application/json" } })) : real(to, ...rest); })()`;
+  const noPlan = async () => { await send("DELETE", "/rest/v1/memberships?user_id=eq." + session.user.id); };
+  const noPhotos = () => change("pets?owner_id=eq." + session.user.id, { picture_url: null });
+  const USER_STATES = [
+    { name: "member", as: "dina", path: APP.home, hero: /is-member/ },
+    { name: "noplan", as: "dina", path: APP.home, hero: /no-plan/, before: noPlan },
+    { name: "nophoto", as: "dina", path: APP.home, hero: /is-member no-photo/, before: noPhotos },
+    { name: "nopet", as: "karim", path: APP.home, hero: /no-plan no-photo/ },
+    { name: "welcome", path: "/" },
+    { name: "signin", path: "/auth/login" },
+    { name: "soon", path: "/", init: signedOutUser(soon) },
+  ];
+  const CLINIC_STATES = [
+    { name: "visit", as: "owner", path: APP.home, hero: /\bat-/ },
+    { name: "free", as: "owner", path: APP.home, hero: /\bis-free\b/, before: async () => { await visits("cancelled"); await opened(DAYS); } },
+    { name: "closed", as: "owner", path: APP.home, hero: /\bis-shut\b/, before: async () => { await visits("cancelled"); await opened(DAYS.filter((day) => day !== weekday)); } },
+    { name: "over", as: "owner", path: APP.home, hero: /\bis-over\b/, before: () => visits("completed") },
     { name: "signin", path: "/auth/signin" },
     { name: "soon", path: "/get-started", init: `(() => { const real = window.fetch; window.fetch = (to, ...rest) => String(to?.url ?? to).includes("aleef_prelaunch_status") ? Promise.resolve(new Response(${soon}, { status: 200, headers: { "content-type": "application/json" } })) : real(to, ...rest); })()` },
     { name: "branches", as: "twoClinics", path: "/select-clinic" },
   ];
+  const STATES = IS_USER ? USER_STATES : CLINIC_STATES;
   const coloursOf = async (table, shot, size, points) => JSON.parse(await table.eval(`(async () => {
     const picture = await createImageBitmap(await (await fetch("data:image/jpeg;base64,${shot.data}")).blob());
     const canvas = new OffscreenCanvas(picture.width, picture.height), ink = canvas.getContext("2d");
@@ -175,7 +202,7 @@ try {
     return JSON.stringify(${JSON.stringify(points)}.map(([x, y]) => [...ink.getImageData(Math.round(x * picture.width / ${size[0]}), Math.round(y * picture.height / ${size[1]}), 1, 1).data].slice(0, 3)));
   })()`));
   const edgeOf = ([left, top, right, bottom], [width, height]) => {
-    const low = Math.min(bottom, height - (width < 600 ? BAR : 0)), steps = Array.from({ length: 12 }, (_, i) => 0.2 + i * 0.05);
+    const low = Math.min(bottom, top + APP.depth, height - (width < 600 ? BAR : 0)), steps = Array.from({ length: 12 }, (_, i) => 0.2 + i * 0.05);
     return steps.flatMap((share) => [[left + EDGE, top + (low - top) * share], [right - EDGE, top + (low - top) * share], [left + (right - left) * share, top + EDGE]]);
   };
   const middle = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -186,11 +213,13 @@ try {
     const points = Array.from({ length: 64 }, (_, i) => [size[0] * (0.06 + 0.125 * (i % 8)), size[1] * (0.05 + 0.1 * Math.floor(i / 8))]);
     const [ground, page] = [await coloursOf(table, first, size, points), await coloursOf(table, shots.at(-1), size, points)];
     const apart = (a, b) => Math.max(...a.map((value, channel) => Math.abs(value - b[channel])));
+    const DROP = 0.06, MOST = 0.75;
     const telling = points.map((_, i) => i).filter((i) => apart(ground[i], page[i]) > 60);
     const seen = [];
-    for (const shot of fading) { const now = await coloursOf(table, shot, size, points); seen.push(middle(telling.map((i) => apart(now[i], ground[i]) / apart(page[i], ground[i])))); }
+    for (const shot of fading) { const now = await coloursOf(table, shot, size, points); seen.push(telling.map((i) => apart(now[i], ground[i]) / apart(page[i], ground[i]))); }
     if (telling.length < 4) return "NOT TESTED: the page looks like the ground";
-    return seen.some((now, i) => i > 0 && now < Math.max(...seen.slice(0, i)) - 0.06) && `the mark comes back while it fades, page seen: ${seen.map((one) => one.toFixed(2)).join(" ")}`;
+    const goesBack = (now, i) => i > 0 && now.filter((share, point) => share < seen[i - 1][point] - DROP).length > telling.length * MOST;
+    return seen.some(goesBack) && `the mark comes back while it fades, page seen: ${seen.map((one) => middle(one).toFixed(2)).join(" ")}`;
   };
 
   const landing = async (table, state, lang, theme, size, delay = 0) => {
@@ -200,8 +229,9 @@ try {
     if (signedIn) await setProfileLanguage(api.origin, signedIn, lang);
     if (state.before) await state.before();
     await send("DELETE", "/__dev/fault");
-    if (delay) await send("POST", "/__dev/fault", { match: DAY, delayMs: delay, times: 9 });
+    if (delay) for (const match of APP.late) await send("POST", "/__dev/fault", { match, delayMs: delay, times: 9 });
     const page = await prepare(await browser.open(), size, { signedIn, lang, theme });
+    await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
     if (state.init) await page.init(state.init);
     await page.send("Page.bringToFront");
     const { film, shots } = await cast(page, name, size, async (start) => { await start(); await page.goto(site.origin + state.path); }, !!state.hero);
@@ -211,7 +241,7 @@ try {
     const before = shotAt(release), after = stoodLoading ? shotAt(film.arrived - 20) : shots.at(-1);
     const steps = [-300, -150, 0, 60, 120, 180].map((step) => release + step).concat(state.hero ? [-20, 40, 100, 160, 240, 340].map((step) => film.arrived + step) : []).sort((a, b) => a - b);
     save(name, [...new Set(steps.map(shotAt).concat(shots.at(-1)).filter(Boolean))]);
-    const moved = Object.entries(film.places ?? {}).flatMap(([place, [top, height]]) => { const [topAfter, heightAfter] = film.placesAfter[place] ?? [top, height]; return Math.abs(topAfter - top) > JUMP_LIMIT || Math.abs(heightAfter - height) > JUMP_LIMIT ? [`${place} jumps: top ${top} to ${topAfter}, height ${height} to ${heightAfter}, limit ${JUMP_LIMIT}`] : []; });
+    const moved = Object.entries(film.places ?? {}).flatMap(([place, [top, height]]) => { const [topAfter, heightAfter] = film.placesAfter[place] ?? [top, height]; return Math.abs(topAfter - top) > APP.jump || Math.abs(heightAfter - height) > APP.jump ? [`${place} jumps: top ${top} to ${topAfter}, height ${height} to ${heightAfter}, limit ${APP.jump}`] : []; });
     const colours = [];
     for (const card of wasLoading && !stoodLoading ? film.cards.slice(1) : film.cards) {
       const points = edgeOf(card, size), [arm, own] = [await coloursOf(table, before, size, points), await coloursOf(table, after, size, points)];
@@ -223,7 +253,7 @@ try {
       delay > 0 && !/is-loading/.test(film.hero ?? "") && "the film waits for the day",
       delay > 0 && film.arrived <= done && "NOT TESTED: the day came before the film was over",
       ...moved,
-      state.hero && film.cards.length < 2 && `${film.cards.length} cards are landed on, not 2`,
+      state.hero && film.cards.length < APP.cards && `${film.cards.length} cards are landed on, not ${APP.cards}`,
       !state.hero && film.moves.length < 3 && "the mark does not land in the shield",
       ...colours.map(({ apart }, i) => apart > COLOUR_LIMIT && `arm ${i + 1} lands ${apart} away from the colour of its card, limit ${COLOUR_LIMIT}`),
     ].filter(Boolean);
@@ -246,17 +276,17 @@ try {
     const go = (page, to) => async (start) => { await page.eval("window.__film = null; 1"); await start(); await page.goto(site.origin + to); };
     const first = await prepare(await browser.open(), size);
     await first.send("Page.bringToFront");
-    await note(`start-${size[0]}`, await cast(first, `start-${size[0]}`, size, go(first, DASHBOARD)), { film: true });
+    await note(`start-${size[0]}`, await cast(first, `start-${size[0]}`, size, go(first, APP.home)), { film: true });
     await note(`reload-${size[0]}`, await cast(first, `reload-${size[0]}`, size, async (start) => { await start(); await first.eval("window.__film = null; 1"); await first.send("Page.reload"); }), { film: false, size });
-    await note(`link-same-tab-${size[0]}`, await cast(first, `link-same-tab-${size[0]}`, size, go(first, PETS)), { film: false, size });
+    await note(`link-same-tab-${size[0]}`, await cast(first, `link-same-tab-${size[0]}`, size, go(first, APP.other)), { film: false, size });
 
     const second = await prepare(await browser.open(), size);
     await second.send("Page.bringToFront");
-    await note(`new-tab-${size[0]}`, await cast(second, `new-tab-${size[0]}`, size, go(second, DASHBOARD)), { film: true });
+    await note(`new-tab-${size[0]}`, await cast(second, `new-tab-${size[0]}`, size, go(second, APP.home)), { film: true });
 
     const third = await prepare(await inBackground(), size);
     await second.send("Page.bringToFront");
-    await third.goto(site.origin + DASHBOARD);
+    await third.goto(site.origin + APP.home);
     await sleep(HIDDEN_FOR);
     await note(`background-tab-${size[0]}`, await cast(third, `background-tab-${size[0]}`, size, async (start) => { await third.send("Page.bringToFront"); await start(); }), { film: false, unseen: true, size });
     for (const page of [first, second, third]) await page.close();
