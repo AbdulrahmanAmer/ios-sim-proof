@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       only:
-        description: "signup or flows = those lanes alone; empty = all"
+        description: "signup, flows or planted = those lanes alone; empty = all"
         required: false
         default: ""
         type: string
@@ -103,6 +103,47 @@ jobs:
             !proof/**/profile/**
           if-no-files-found: warn
           retention-days: 14
+
+  planted:
+    if: ${{ inputs.only == '' || inputs.only == 'planted' }}
+    name: planted ${{ matrix.fault }} goes red
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { fault: "F6=server-takes-taken-slot", flow: F6, check: taken-refused }
+          - { fault: "N8=closes-early", flow: N8, check: till-midnight-slot }
+    env:
+      TZ: Africa/Cairo
+      SUITE_CUTOUT: "on"
+      S2_MUTATE: ${{ matrix.fault }}
+      FLOW: ${{ matrix.flow }}
+      CHECK: ${{ matrix.check }}
+      SUITE: tests/style/swarm/tools/suite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+
+      - name: The flow turns red on its own check
+        run: |
+          set -eu
+          cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
+          cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
+          SUITE_BROWSER="$(command -v google-chrome)" node tests/web/signup/planted.mjs
 
   signup:
     if: ${{ inputs.only == '' || inputs.only == 'signup' }}
