@@ -32,9 +32,19 @@ const CASES = [
   ["wrong-letters", "broken", "/agreement/nile-paws-clinic#" + offerCode.slice(0, -2) + "+/"],
 ];
 const SECRETS = [offer, signature, offerCode, signingCode];
-const only = process.argv.includes("--shots");
+const only = process.argv.includes("--shots"), MAP = process.argv.includes("--map");
+const refererOf = (headers) => headers?.Referer ?? headers?.referer;
+const watchReferers = (page) => {
+  const sent = [];
+  page.on(({ method, params }) => {
+    if (method === "Network.requestWillBeSent") sent.push({ url: params.request.url, referer: refererOf(params.request.headers) });
+    if (method === "Network.requestWillBeSentExtraInfo" && refererOf(params.headers)) sent.push({ url: "", referer: refererOf(params.headers) });
+  });
+  return sent;
+};
 
 const closing = [], results = [];
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 fs.mkdirSync(OUT, { recursive: true });
 try {
   closing.push(await startUpstream({ cmd: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], port: FAKE }));
@@ -56,6 +66,7 @@ try {
         for (const [name, kind, address] of CASES) {
           const page = await browser.open();
           const result = { name, kind, lang, who, width: size[0], faults: [] };
+          const sent = watchReferers(page);
           try {
             await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
             await send("POST", "/__dev/reset", {});
@@ -75,6 +86,7 @@ try {
             const asked = page.logs.requests.map(({ url }) => url).filter((url) => !url.startsWith(site.origin + address.split("#")[0] + "#"));
             if (SECRETS.some((secret) => end.title.includes(secret) || end.words.includes(secret))) result.faults.push("the code is on the page or in the title");
             if (SECRETS.some((secret) => asked.some((url) => url.split("#")[0].includes(secret)))) result.faults.push("the code is in a request address");
+            if (SECRETS.some((secret) => sent.some(({ referer }) => referer?.includes(secret)))) result.faults.push("the code is in a referer");
             const same = seen[kind];
             if (!same) seen[kind] = result;
             else if (same.endsOn !== result.endsOn || same.heading !== result.heading) result.faults.push("ends on " + result.endsOn + " '" + result.heading + "', the long form on " + same.endsOn + " '" + same.heading + "'");
@@ -91,6 +103,51 @@ try {
       }
     }
   }
+  if (MAP) {
+    const outside = await launch({ port: BROWSER + 1, profileDir: path.join(OUT, ".profile-map"), outside: true });
+    closing.push(outside);
+    for (const size of WIDTHS) {
+      const page = await outside.open(), sent = watchReferers(page);
+      const result = { name: "map-on-the-signing-step", kind: "map", lang: "en", who: "signed-in", width: size[0], faults: [] };
+      try {
+        await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
+        await send("POST", "/__dev/reset", {});
+        await page.viewport(...size);
+        const session = await sessionFor(api.origin, "signer");
+        await setProfileLanguage(api.origin, session, "en");
+        await page.init(seedScript(api.origin, session));
+        await page.init("try { localStorage.setItem('i18nextLng', 'en'); localStorage.setItem('permissions_asked', 'true'); } catch (e) {}");
+        await page.goto(site.origin + "/partner-invitation#" + signingCode);
+        await page.settle(20000, 900, null);
+        await page.eval("(() => { const next = [...document.querySelectorAll('button')].find((one) => /next|continue|start|review/i.test(one.textContent) && !one.disabled); if (next) next.click(); return Boolean(next); })()");
+        await sleep(1500);
+        result.stepSet = await page.eval("(() => { const name = Object.keys(localStorage).find((key) => key.startsWith('aleef:clinic:agreement-registration:')); if (!name) return false; localStorage.setItem(name, JSON.stringify({ ...JSON.parse(localStorage.getItem(name)), reviewStep: 2 })); location.reload(); return true; })()");
+        await sleep(3500);
+        if (!(await page.eval("Boolean(document.querySelector('.leaflet-container'))"))) {
+          await page.eval("(() => { const open = [...document.querySelectorAll('button')].find((one) => /map|location|pin/i.test(one.textContent + (one.getAttribute('aria-label') || ''))); if (open) { open.scrollIntoView({ block: 'center' }); open.click(); } return Boolean(open); })()");
+          await sleep(2500);
+        }
+        await page.eval("(() => { const map = document.querySelector('.leaflet-container'); if (map) map.scrollIntoView({ block: 'center' }); })()");
+        await sleep(6000);
+        const tiles = sent.filter(({ url }) => url.includes("tile.openstreetmap.org"));
+        result.tiles = tiles.length;
+        result.loaded = await page.eval("[...document.querySelectorAll('img.leaflet-tile')].filter((tile) => tile.naturalWidth > 0).length");
+        result.tileReferers = [...new Set(sent.filter(({ referer }) => referer).map(({ referer }) => referer.replace(site.origin, "<site>")))];
+        const outsideReferers = tiles.map(({ referer }) => referer).filter(Boolean);
+        if (!tiles.length) result.faults.push("no map tile was asked for");
+        else if (!result.loaded) result.faults.push("no map tile loaded");
+        if (outsideReferers.some((referer) => referer !== site.origin + "/")) result.faults.push("a tile was asked with more than the site as referer");
+        if (SECRETS.some((secret) => sent.some(({ referer, url }) => referer?.includes(secret) || url.split("#")[0].includes(secret)))) result.faults.push("the code left the browser");
+        await page.screenshot(path.join(OUT, "map_" + size[0] + ".png"));
+      } catch (error) {
+        result.faults.push("stopped: " + String(error.message).split(/\r?\n/)[0].slice(0, 160));
+      } finally {
+        await page.close().catch(() => {});
+      }
+      results.push(result);
+      console.log((result.faults.length ? "RED  " : "OK   ") + JSON.stringify(result));
+    }
+  }
 } finally {
   for (const one of closing.reverse()) await Promise.resolve(one.close()).catch((error) => console.error("close:", error.message));
   try { fs.rmSync(path.join(OUT, ".profile"), { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (error) { console.log("profile left behind: " + error.code); }
@@ -98,4 +155,4 @@ try {
 }
 const red = results.filter((one) => one.faults.length).length;
 console.log(results.length + " opened, " + red + " red");
-process.exitCode = red || results.length !== 2 * 2 * WIDTHS.length * CASES.length ? 1 : 0;
+process.exitCode = red || results.filter((one) => one.kind !== "map").length !== 2 * 2 * WIDTHS.length * CASES.length ? 1 : 0;

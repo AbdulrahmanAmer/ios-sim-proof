@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: clinic-journeys-${{ inputs.sha }}
+  group: clinic-journeys-${{ inputs.sha }}-${{ inputs.what }}
   cancel-in-progress: true
 
 jobs:
@@ -362,7 +362,7 @@ jobs:
         working-directory: tests/clinic
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 1500 node style/clinic/flows/links.mjs app/dist-e2e out/links --shots
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 1500 node style/clinic/flows/links.mjs app/dist-e2e out/links --shots --map
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:

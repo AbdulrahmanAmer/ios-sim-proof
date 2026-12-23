@@ -13,19 +13,7 @@ export function stopTree(pid, { windows = WINDOWS, kill = process.kill, run = sp
   try { kill(-pid, "SIGKILL"); } catch (e) { if (e.code !== "ESRCH") throw e; }
 }
 
-export function startStatic({ dir, port }) {
-  const root = path.resolve(dir);
-  if (!fs.existsSync(path.join(root, "index.html"))) throw new Error("static: no index.html in " + root);
-  return listen(http.createServer((req, res) => {
-    const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    let file = path.join(root, p);
-    if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
-    if (!fs.existsSync(file)) { if (path.extname(p)) { res.writeHead(404); return res.end("not found"); } file = path.join(root, "index.html"); }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store" });
-    fs.createReadStream(file).pipe(res);
-  }), port);
-}
+export { startStatic } from "../../../clinic/fake/site.mjs";
 
 export async function startUpstream({ cmd, port, health = "/__health" }) {
   const args = cmd.map((a) => a.replace("{port}", String(port)));

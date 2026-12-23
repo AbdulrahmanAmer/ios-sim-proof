@@ -1,0 +1,1 @@
+import{j as s}from"./main-41bed331-5vXlp6QL.js";const c=({rows:i})=>s.jsx("dl",{className:"dk-knows dk-knows--plain",children:i.map(([d,n])=>s.jsxs("div",{children:[s.jsx("dt",{children:d}),s.jsx("dd",{children:s.jsx("bdi",{children:n})})]},d))});export{c as F};
