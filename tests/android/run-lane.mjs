@@ -12,7 +12,9 @@ const out = path.resolve(opt("--out", "proof"));
 const serial = opt("--serial", "emulator-5554");
 const journeys = ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "N10"];
 const native = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "D4", "D7", "BAR"];
-const wanted = opt("--cases") ? opt("--cases").split(",") : lang === "en" ? [...journeys, ...native] : journeys;
+const part = opt("--part", "journeys");
+const wanted = opt("--cases") ? opt("--cases").split(",") : part === "native" ? native : journeys;
+const alive = () => String(spawnSync(process.env.ADB ?? "adb", ["-s", serial, "get-state"], { encoding: "utf8", timeout: 20000 }).stdout).trim() === "device";
 
 function attempt(name, id, env = {}) {
   const dir = path.join(out, id);
@@ -27,6 +29,7 @@ function attempt(name, id, env = {}) {
 const rows = [];
 const started = Date.now();
 for (const name of wanted) {
+  if (!alive()) { rows.push({ name, verdict: "NOT RUN", red: ["the emulator is gone"] }); continue; }
   const first = attempt(name, name);
   let verdict = first.code === 0 ? "GREEN" : "RED";
   if (first.code !== 0 && Date.now() - started < 80 * 60000) {
@@ -35,7 +38,7 @@ for (const name of wanted) {
   }
   rows.push({ name, verdict, red: first.red });
 }
-if (!opt("--cases")) {
+if (!opt("--cases") && part === "journeys" && alive()) {
   const planted = attempt("J6", "PLANTED", { PLANT: "/rest/v1/support_requests" });
   rows.push({ name: "PLANTED (J6 with support_requests answering 500)", verdict: planted.red.some((l) => /REQUEST-SENT/.test(l)) ? "RED AS PLANTED" : "PLANT NOT SEEN", red: planted.red });
 }
@@ -44,4 +47,4 @@ fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "lane.md"), table);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, table);
 console.log(table);
-process.exit(rows.some((r) => r.verdict === "RED" || r.verdict === "PLANT NOT SEEN") ? 1 : 0);
+process.exit(rows.some((r) => r.verdict !== "GREEN" && r.verdict !== "FLAKY" && r.verdict !== "RED AS PLANTED") ? 1 : 0);

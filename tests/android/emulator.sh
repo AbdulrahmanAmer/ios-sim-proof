@@ -13,7 +13,7 @@ if [ "${LANE_CASES:-}" = "START" ]; then
   exit 0
 fi
 status=0
-node tests/android/run-lane.mjs --lang "$LANE_LANG" --out proof ${LANE_CASES:+--cases "$LANE_CASES"} || status=$?
+node tests/android/run-lane.mjs --lang "$LANE_LANG" --part "$LANE_PART" --out proof ${LANE_CASES:+--cases "$LANE_CASES"} || status=$?
 adb root > /dev/null 2>&1 || true
 adb wait-for-device
 adb pull /data/anr proof/anr > /dev/null 2>&1 || true

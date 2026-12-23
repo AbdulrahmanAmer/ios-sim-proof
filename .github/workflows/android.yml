@@ -28,6 +28,10 @@ jobs:
       matrix:
         api: [34, 36]
         lang: [en, ar]
+        part: [journeys, native]
+        exclude:
+          - lang: ar
+            part: native
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -67,7 +71,7 @@ jobs:
         run: |
           set -eu
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -q
+          for try in 1 2 3; do ./gradlew assembleDebug --no-daemon -q && break; [ "$try" = 3 ] && exit 1; sleep 90; done
           sha256sum app/build/outputs/apk/debug/app-debug.apk
 
       - name: KVM for the emulator
@@ -85,6 +89,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
           LANE_LANG: ${{ matrix.lang }}
+          LANE_PART: ${{ matrix.part }}
           LANE_CASES: ${{ inputs.cases }}
         with:
           api-level: ${{ matrix.api }}
@@ -102,6 +107,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: android-${{ matrix.api }}-${{ matrix.lang }}
+          name: android-${{ matrix.api }}-${{ matrix.lang }}-${{ matrix.part }}
           path: proof/
           if-no-files-found: warn

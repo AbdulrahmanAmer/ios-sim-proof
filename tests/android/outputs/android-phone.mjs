@@ -96,6 +96,7 @@ const stamp = () => sh("date '+%m-%d %H:%M:%S.000'");
 const appLines = () => adb(["logcat", "-d", "-v", "time", "-T", logFrom, "-b", "main,system,crash"], 40000).split("\n").filter((l) => l.includes(pkg));
 const closeLog = (id) => {
   const bad = appLines().filter((l) => /ANR in com\.aleefapp|Process: com\.aleefapp/.test(l));
+  if (bad.length) fs.writeFileSync(path.join(logs, id + "-anr.txt"), adb(["logcat", "-d", "-v", "threadtime", "-b", "main,system,crash"], 40000).split("\n").filter((l) => /ActivityManager|AndroidRuntime|ANRManager/.test(l)).slice(-200).join("\n"));
   record(id, "NO-FATAL-NO-ANR", bad.length === 0, bad.length ? bad.slice(0, 2).join(" | ") : "logcat: 0 FATAL, 0 ANR for the app");
 };
 
@@ -499,6 +500,7 @@ async function type(finder, text, what) {
   const kb = kbOpen(), e = await look(finder);
   const visible = !!e && e.top >= 0 && e.bottom <= e.h + 1;
   need("app");
+  await pageNow.eval("(" + finder + ")?.select?.()");
   sh("input text '" + text.replace(/ /g, "%s") + "'"); await sleep(900);
   const got = (await look(finder))?.value;
   return { kb, visible, ok: got === text, got };
@@ -519,6 +521,8 @@ async function phonePickPhoto(openFinder, file) {
   const [h_, m] = when.split(":").map(Number);
   const times = [0, -1].map((o) => { const t = (h_ * 60 + m + o + 1440) % 1440, hh = Math.floor(t / 60), mi = String(t % 60).padStart(2, "0"); return "(" + String(hh).padStart(2, "0") + "|" + (hh % 12 || 12) + "):" + mi; }).join("|");
   const thumb = find(dump(), new RegExp("(Photo|Image|صورة).*(" + times + ")", "i"));
+  fs.writeFileSync(path.join(logs, "picker-" + Date.now() + ".xml"), dump());
+  fs.writeFileSync(path.join(logs, "picker-" + Date.now() + ".png"), run(["exec-out", "screencap", "-p"], 40000, true).stdout ?? "");
   if (!thumb) { back(); throw new Error("the test picture's thumbnail was not identified in the picker; nothing picked"); }
   tap(thumb); await sleep(2500);
   const add = focusKind() === "picker" && find(dump(), /^(Add|Done|Allow|إضافة|تم)$/i);
@@ -544,7 +548,7 @@ const phone = {
   sessionFor: (persona) => sessionFor(proxy.origin, persona),
   failed: (id) => rows.some((r) => r.assertion.startsWith(id + ":") && !r.ok),
   setLanguage: (session, l) => setProfileLanguage(proxy.origin, session, l),
-  start: async (o) => { await start({ ...o, clear: true, notif: true }); rec.top = barPx(); },
+  start: async (o) => { await start({ ...o, clear: true, notif: true }); sh("pm grant " + pkg + " android.permission.ACCESS_COARSE_LOCATION"); sh("pm grant " + pkg + " android.permission.ACCESS_FINE_LOCATION"); rec.top = barPx(); },
   shot: async (name) => (focusKind() === "app" ? pageShot(name) : null),
   back: async () => { await hideKeyboard(); back(); await sleep(1500); },
   videoStart: (name) => recordStart(name), videoStop: () => recordStop(),
