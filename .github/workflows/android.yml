@@ -204,7 +204,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disk-size: 6G
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash tests/android/clinic/emulator.sh
 

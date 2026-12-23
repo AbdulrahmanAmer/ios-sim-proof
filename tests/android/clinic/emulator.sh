@@ -13,4 +13,14 @@ sleep 20
 adb shell cat /proc/loadavg
 adb emu geo fix 31.2357 30.0444
 adb install -r android-shell/clinic/android/app/build/outputs/apk/debug/app-debug.apk
-node tests/android/clinic/run.mjs "$LANE_LANG"
+mkdir -p proof
+adb logcat -c
+adb logcat -v time > proof/logcat-live.txt 2>&1 &
+logger=$!
+( while true; do date +%T; free -m | sed -n 2p; pgrep -c qemu-system || true; sleep 10; done ) > proof/host.txt 2>&1 &
+sampler=$!
+status=0
+node tests/android/clinic/run.mjs "$LANE_LANG" || status=$?
+kill "$logger" "$sampler" 2>/dev/null || true
+sudo dmesg | grep -iE "oom|killed|qemu|segfault" | tail -20 > proof/host-dmesg.txt || true
+exit "$status"

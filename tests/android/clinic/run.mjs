@@ -139,7 +139,14 @@ const screen = async (name, address, expected) => {
   check(name, at.startsWith(address) && !!seen && layout.sideways <= 1 && layout.out.length === 0 && (await text()).length > 20, "on " + at + ", sideways " + layout.sideways + ", off screen [" + layout.out.join("; ") + "], says: " + (await text()).slice(0, 120));
   await barsClear(name);
 };
+const alive = () => adb(["get-state"], 15000) === "device";
+const finish = () => {
+  fs.writeFileSync(path.join(out, "lane.md"), "# clinic android " + lang + " api " + sdk + "\n\n" + rows.join("\n") + "\n");
+  fake.kill();
+  process.exit(rows.some((r) => r.startsWith("FAIL") || r.startsWith("NOT RUN")) ? 1 : 0);
+};
 const step = async (name, work) => {
+  if (!alive()) { rows.push("NOT RUN from " + name + ": the emulator is gone"); finish(); }
   try {
     if (!front()) await open();
     await work();
@@ -147,11 +154,12 @@ const step = async (name, work) => {
     shot(name + "-stopped");
     check(name, false, "stopped: " + error.message);
   }
-  const bad = sh("logcat -d -v time 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in " + pkg + "' | head -3", 40000);
+  const bad = alive() ? sh("logcat -d -v time 2>/dev/null | grep -E -A2 'FATAL EXCEPTION|ANR in " + pkg + "' | grep -E 'Process: " + pkg + "|ANR in " + pkg + "' | head -3", 40000) : "";
   if (bad) check(name + "-no-crash", false, bad);
   adb(["logcat", "-c"]);
 };
 
+const sdk = sh("getprop ro.build.version.sdk");
 adb(["reverse", "tcp:9100", "tcp:9100"]);
 for (let i = 0; i < 60; i++) { try { await fetch("http://127.0.0.1:9100/__dev/calls", { signal: AbortSignal.timeout(2000) }); break; } catch { await sleep(1000); } }
 await api("/__dev/reset", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
@@ -192,6 +200,13 @@ await step("sign-in", async () => {
   check("back-closes-keyboard", !keyboardUp() && front() && (await location()).startsWith("/auth/"), "on " + (await location()));
   await page.click(await named(t("signIn.enter")));
   const inside = await until("location.pathname.startsWith('/app/')", 30000);
+  await sleep(3000);
+  if (/permissioncontroller/i.test(focus())) {
+    shot("question-after-sign-in");
+    note("a system question opens after sign-in: " + focus().replace(/^.*u0 /, "").slice(0, 100));
+    sh("input keyevent KEYCODE_BACK");
+    await sleep(2000);
+  }
   check("sign-in", !!inside, "on " + (await location()) + ": " + (await text()).slice(0, 150));
 });
 
@@ -263,8 +278,5 @@ await step("offline-start", async () => {
   adb(["reverse", "tcp:9100", "tcp:9100"]);
 });
 
-fs.writeFileSync(path.join(out, "lane.md"), "# clinic android " + lang + " api " + sh("getprop ro.build.version.sdk") + "\n\n" + rows.join("\n") + "\n");
-fs.writeFileSync(path.join(out, "logcat.txt"), adb(["logcat", "-d", "-t", "2000"], 60000));
 try { await page?.close(); } catch {}
-fake.kill();
-process.exit(rows.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+finish();
