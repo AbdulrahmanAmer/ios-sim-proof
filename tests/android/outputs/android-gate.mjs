@@ -78,12 +78,12 @@ export async function makeGate(_url, proxyOrigin) {
     const asked = pathAndQuery.split("?")[0];
     if (method !== "OPTIONS" && /\/cutouts\/|pet_cutouts|\/originals\//.test(asked)) {
       const record = asked.includes("pet_cutouts") ? " " + String(method === "GET" ? r.body : body).replace(/[0-9a-f-]{36}/g, "ID").replace(/"thumb":"[^"]*"/g, "").replace(/"(box|head|metrics)":(\[[^\]]*\]|\{[^}]*\}),?/g, "").slice(0, 320) : "";
-      gate.trace.push(method + " " + asked.split("/").slice(-2).join("/").replace(/[0-9a-f-]{36}/g, "ID").slice(-60) + " " + r.status + " " + (r.headers["content-type"] ?? "-") + " " + r.body.length + record);
+      gate.trace.push(method + " " + asked.split("/").slice(-2).join("/").replace(/[0-9a-f-]{36}/g, "ID").slice(-60) + " " + r.status + " " + (r.headers["content-type"] ?? "-") + " " + r.body.length + (method === "POST" ? " sent " + body.length : "") + record);
     }
     return { status: r.status, headers: { ...r.headers, ...cors }, body: r.body };
   }
 
-  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; window.fetch = async (input, init) => init && init.body instanceof Blob ? real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); return h; })(), body: await init.body.arrayBuffer() }) : init && init.body instanceof FormData ? (async () => { const packed = new Response(init.body); const h = new Headers(init.headers); h.set('content-type', packed.headers.get('content-type')); return real(input, { ...init, headers: h, body: await packed.arrayBuffer() }); })() : real(input, init); } 1";
+  const BLOBS = "if (!window.__blobShim) { window.__blobShim = 1; const real = window.fetch; window.fetch = async (input, init) => init && init.body instanceof Blob ? (/cutouts/.test(String(input?.url ?? input)) && console.warn('[pet-cutout] lane: blob to upload ' + init.body.size + ' ' + init.body.type), real(input, { ...init, headers: (() => { const h = new Headers(init.headers); if (!h.has('content-type') && init.body.type) h.set('content-type', init.body.type); return h; })(), body: await init.body.arrayBuffer() })) : init && init.body instanceof FormData ? (async () => { const packed = new Response(init.body); const h = new Headers(init.headers); h.set('content-type', packed.headers.get('content-type')); return real(input, { ...init, headers: h, body: await packed.arrayBuffer() }); })() : real(input, init); } 1";
 
   function startFulfiller(wsUrl) {
     return new Promise((resolve, reject) => {
