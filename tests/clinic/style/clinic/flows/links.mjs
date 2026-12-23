@@ -1,0 +1,101 @@
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [DIST, OUT] = process.argv.slice(2, 4).map((one) => path.resolve(one));
+const SUITE = process.env.SUITE ? pathToFileURL(path.resolve(process.env.SUITE) + "/") : new URL("../../swarm/tools/suite/", import.meta.url);
+const HOOK = process.env.FAKE_HOOK ?? "./style/clinic/fake/hook.mjs";
+const { startFaultProxy, startStatic, startUpstream } = await import(new URL("fake.mjs", SUITE));
+const { seedScript, sessionFor, setProfileLanguage, signedOutScript } = await import(new URL("login.mjs", SUITE));
+const { launch } = await import(new URL("drivers/cdp.mjs", SUITE));
+
+const SITE = 9300, API = 9100, FAKE = 9101, BROWSER = 9566;
+const WIDTHS = [[390, 844], [1440, 900]];
+const offer = "a".repeat(64), draft = "d1000000-0000-4000-8000-000000000001", signature = "b".repeat(64);
+const codeOf = (hex) => Buffer.from(hex, "hex").toString("base64url");
+const offerCode = codeOf(offer), signingCode = codeOf(draft.replaceAll("-", "") + signature);
+const arabic = "\u0639\u064a\u0627\u062f\u0629-\u0627\u0644\u0646\u064a\u0644";
+const LONG = { offer: "/agreement/propose#" + offer, signing: "/agreement/sign#" + draft + "." + signature, broken: "/agreement/propose#" + "a".repeat(62) };
+const CASES = [
+  ["offer-long", "offer", LONG.offer],
+  ["offer-short", "offer", "/agreement/nile-paws-clinic#" + offerCode],
+  ["offer-arabic-name", "offer", "/agreement/" + arabic + "#" + offerCode],
+  ["offer-encoded-name", "offer", "/agreement/" + encodeURIComponent(arabic) + "#" + offerCode],
+  ["offer-stand-in-name", "offer", "/agreement/clinic-partnership#" + offerCode],
+  ["offer-invitation", "offer", "/partner-invitation#" + offerCode],
+  ["signing-long", "signing", LONG.signing],
+  ["signing-short", "signing", "/agreement/nile-paws-clinic#" + signingCode],
+  ["signing-invitation", "signing", "/partner-invitation#" + signingCode],
+  ["broken-long", "broken", LONG.broken],
+  ["wrong-31-bytes", "broken", "/agreement/nile-paws-clinic#" + codeOf(offer.slice(2))],
+  ["wrong-33-bytes", "broken", "/agreement/nile-paws-clinic#" + codeOf(offer + "aa")],
+  ["wrong-letters", "broken", "/agreement/nile-paws-clinic#" + offerCode.slice(0, -2) + "+/"],
+];
+const SECRETS = [offer, signature, offerCode, signingCode];
+const only = process.argv.includes("--shots");
+
+const closing = [], results = [];
+fs.mkdirSync(OUT, { recursive: true });
+try {
+  closing.push(await startUpstream({ cmd: ["node", "--import", HOOK, "preview/fake-supabase.mjs", "clinic", "{port}"], port: FAKE }));
+  const api = await startFaultProxy({ port: API, upstream: "http://127.0.0.1:" + FAKE });
+  closing.push(api);
+  const site = await startStatic({ dir: DIST, port: SITE });
+  closing.push(site);
+  const browser = await launch({ port: BROWSER, profileDir: path.join(OUT, ".profile") });
+  closing.push(browser);
+  const send = async (method, route, body) => {
+    const response = await fetch(api.origin + route, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(method + " " + route.split("?")[0] + ": " + response.status);
+  };
+
+  for (const lang of ["en", "ar"]) {
+    for (const who of ["signed-out", "signed-in"]) {
+      for (const size of WIDTHS) {
+        const seen = {};
+        for (const [name, kind, address] of CASES) {
+          const page = await browser.open();
+          const result = { name, kind, lang, who, width: size[0], faults: [] };
+          try {
+            await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
+            await send("POST", "/__dev/reset", {});
+            await send("PATCH", "/rest/v1/_proposals?token=eq." + offer, { language: lang });
+            await page.viewport(...size);
+            if (who === "signed-in") {
+              const session = await sessionFor(api.origin, kind === "signing" ? "signer" : "owner");
+              await setProfileLanguage(api.origin, session, lang);
+              await page.init(seedScript(api.origin, session));
+            } else await page.init(signedOutScript(api.origin));
+            await page.init("try { localStorage.setItem('i18nextLng', '" + lang + "'); localStorage.setItem('permissions_asked', 'true'); } catch (e) {}");
+            await page.goto(site.origin + address);
+            await page.settle(20000, 900, null);
+            const end = await page.eval("({ path: location.pathname, hash: location.hash, title: document.title, heading: (document.querySelector('h1') || document.querySelector('h2') || {}).textContent || '', words: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400) })");
+            result.endsOn = end.path;
+            result.heading = end.heading.trim().slice(0, 80);
+            const asked = page.logs.requests.map(({ url }) => url).filter((url) => !url.startsWith(site.origin + address.split("#")[0] + "#"));
+            if (SECRETS.some((secret) => end.title.includes(secret) || end.words.includes(secret))) result.faults.push("the code is on the page or in the title");
+            if (SECRETS.some((secret) => asked.some((url) => url.split("#")[0].includes(secret)))) result.faults.push("the code is in a request address");
+            const same = seen[kind];
+            if (!same) seen[kind] = result;
+            else if (same.endsOn !== result.endsOn || same.heading !== result.heading) result.faults.push("ends on " + result.endsOn + " '" + result.heading + "', the long form on " + same.endsOn + " '" + same.heading + "'");
+            if (kind !== "broken" && end.hash.includes(address.split("#")[1].slice(0, 20)) && name !== kind + "-long") result.faults.push("the short code stays in the address");
+            if (only || result.faults.length || lang + size[0] === "en390") await page.screenshot(path.join(OUT, [name, who, lang, size[0]].join("_") + ".png"));
+          } catch (error) {
+            result.faults.push("stopped: " + String(error.message).split(/\r?\n/)[0].slice(0, 160));
+          } finally {
+            await page.close().catch(() => {});
+          }
+          results.push(result);
+          console.log((result.faults.length ? "RED  " : "OK   ") + [name, who, lang, size[0]].join(" ") + (result.faults.length ? "  " + result.faults.join("; ") : "  -> " + result.endsOn));
+        }
+      }
+    }
+  }
+} finally {
+  for (const one of closing.reverse()) await Promise.resolve(one.close()).catch((error) => console.error("close:", error.message));
+  try { fs.rmSync(path.join(OUT, ".profile"), { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (error) { console.log("profile left behind: " + error.code); }
+  fs.writeFileSync(path.join(OUT, "links.json"), JSON.stringify(results, null, 1));
+}
+const red = results.filter((one) => one.faults.length).length;
+console.log(results.length + " opened, " + red + " red");
+process.exitCode = red || results.length !== 2 * 2 * WIDTHS.length * CASES.length ? 1 : 0;
