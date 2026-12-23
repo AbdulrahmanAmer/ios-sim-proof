@@ -135,8 +135,11 @@
   function play(length, frameAt, over, then) { run(sample(frameAt, length), length, over).onfinish = then; }
 
   var rgbOf = function (text) {
-    var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(text || "");
-    if (m) return [+m[1], +m[2], +m[3]];
+    var seen = (text || "").match(/rgba?\([^)]*\)/g) || [];
+    for (var i = 0; i < seen.length; i++) {
+      var parts = seen[i].match(/[\d.]+/g).map(Number);
+      if (parts[3] !== 0) return parts.slice(0, 3);
+    }
     var h = /#([0-9a-f]{6})/i.exec(text || "");
     return h ? [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)] : null;
   };
@@ -345,7 +348,7 @@
     begun = true;
     keepStarted();
     if (!isStill) wait();
-    else if (canAnimate) root.animate([{ opacity: 1 }, { opacity: 1 }], { duration: GIVE_UP_AFTER * 1000 }).onfinish = function () { end(function () { return null; }); };
+    else if (canAnimate && !ending) root.animate([{ opacity: 1 }, { opacity: 1 }], { duration: GIVE_UP_AFTER * 1000 }).onfinish = function () { end(function () { return null; }); };
     frames(1, tellStarted);
   }
   if (openedUnseen) tellStarted();

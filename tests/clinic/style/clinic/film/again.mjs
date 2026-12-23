@@ -14,7 +14,8 @@ const SIZES = [[390, 844], [1440, 900]];
 const DASHBOARD = "/app/dashboard", PETS = "/app/pets";
 const LIMIT = { shown: 60, faded: 300, turnedTo: 400 };
 const HIDDEN_FOR = 6000;
-const PLANT = process.argv.includes("--plant"), LANDINGS = process.argv.includes("--landings");
+const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LANDINGS = LATE || process.argv.includes("--landings");
+const DELAYS = [1500, 5000], DAY = "get_clinic_appointments", ARRIVAL = 900, JUMP_LIMIT = 24;
 const COLOUR_LIMIT = 30, EDGE = 10, BAR = 90;
 const BROKEN = /^(reload|link-same-tab|background-tab)-/;
 const OLD_RULES = 'sessionStorage.removeItem("aleef_start_film"); Object.defineProperty(document, "hidden", { configurable: true, get: () => false })';
@@ -35,7 +36,14 @@ const WATCH = `(() => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && film.turnedTo === undefined) film.turnedTo = performance.now(); });
   for (const name of ["release", "done"]) document.addEventListener("aleef:boot-" + name, () => {
     film.events.push([name, performance.now()]);
-    if (name === "release") { film.landedAt = location.pathname; film.hero = document.querySelector(".dk-headpiece")?.className ?? null; film.cards = [...document.querySelectorAll("#boot .cd")].map((card) => { const { left, top, right, bottom } = card.getBoundingClientRect(); return [left, top, right, bottom]; }); const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); film.touch = top && top.closest("#boot") ? "film" : "page"; }
+    if (name === "release") { film.landedAt = location.pathname; film.hero = document.querySelector(".dk-headpiece")?.className ?? null; film.places = placesNow();  film.cards = [...document.querySelectorAll("#boot .cd")].map((card) => { const { left, top, right, bottom } = card.getBoundingClientRect(); return [left, top, right, bottom]; }); const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); film.touch = top && top.closest("#boot") ? "film" : "page"; }
+  });
+  const placesNow = () => Object.fromEntries([...document.querySelectorAll("[data-boot-land]")].map((card) => { const { top, height } = card.getBoundingClientRect(); return [card.classList[0], [Math.round(top + scrollY), Math.round(height)]]; }));
+  window.__placesNow = placesNow;
+  film.arrived = null;
+  document.addEventListener("aleef:boot-release", () => {
+    const look = () => { const hero = document.querySelector(".dk-headpiece"); if (hero && !hero.classList.contains("is-loading")) film.arrived = performance.now(); else requestAnimationFrame(look); };
+    look();
   });
   film.fade = [];
   document.addEventListener("aleef:boot-release", () => {
@@ -47,14 +55,19 @@ const WATCH = `(() => {
   Object.defineProperty(window, "aleefBoot", { configurable: true, get: () => layer, set: (value) => {
     layer = value;
     const end = value.end;
-    value.end = (measure) => { film.appReady ??= performance.now(); return end(${PLANT && LANDINGS ? "() => { const plan = measure(); (plan.cards ?? []).forEach((card) => { card.colour = 'rgba(0, 0, 0, 0)'; }); return plan; }" : "measure"}); };
+    value.end = (measure) => { film.appReady ??= performance.now(); return end(${PLANT && LANDINGS ? "() => { const plan = measure(); (plan.cards ?? []).forEach((card) => { card.colour = 'rgba(0, 0, 0, 0)'; }); return plan; }" : "() => { film.heroMeasured = document.querySelector('.dk-headpiece')?.className ?? null; return measure(); }"}); };
   } });
 })()`;
 
 const isOver = "window.__film && window.__film.events.some(([name]) => name === 'done')";
-const filmOf = async (page) => { await page.waitFor(isOver, 40_000); await sleep(700); return JSON.parse(await page.eval("JSON.stringify(window.__film)")); };
+const filmOf = async (page, isDashboard) => {
+  await page.waitFor(isOver, 40_000);
+  if (isDashboard) await page.waitFor("window.__film.arrived !== null", 15_000);
+  await sleep(ARRIVAL);
+  return JSON.parse(await page.eval("JSON.stringify({ ...window.__film, heroAfter: document.querySelector('.dk-headpiece')?.className ?? null, placesAfter: window.__placesNow() })"));
+};
 
-async function cast(page, name, [width, height], act) {
+async function cast(page, name, [width, height], act, isDashboard = false) {
   const frames = [];
   let isOn = true;
   page.on(({ method, params }) => {
@@ -64,7 +77,7 @@ async function cast(page, name, [width, height], act) {
   });
   const start = () => page.send("Page.startScreencast", { format: "jpeg", quality: 82, maxWidth: width, maxHeight: height, everyNthFrame: 1 });
   await act(start);
-  const film = await filmOf(page);
+  const film = await filmOf(page, isDashboard);
   isOn = false;
   await page.send("Page.stopScreencast");
   const since = film.turnedTo ?? 0;
@@ -118,16 +131,18 @@ try {
     if (PLANT && !LANDINGS) await page.init(OLD_RULES);
     return page;
   };
+  let eyes = null;
   const inBackground = async () => {
     const { id } = await (await fetch(browser.endpoint + "/json/new?about:blank", { method: "PUT", signal: AbortSignal.timeout(10_000) })).json();
     const target = (await (await fetch(browser.endpoint + "/json/list", { signal: AbortSignal.timeout(10_000) })).json()).find((one) => one.id === id);
     const page = await attach(target.webSocketDebuggerUrl);
     return { ...page, close: async () => { await page.close(); await fetch(browser.endpoint + "/json/close/" + id, { signal: AbortSignal.timeout(5000) }); } };
   };
-  const note = (name, { film, shots }, wants) => {
+  const note = async (name, { film, shots }, wants) => {
     save(name, shots);
+    const back = wants.film ? null : await comesBack(eyes, { film, shots }, wants.size);
     const from = film.turnedTo ?? 0, at = (time) => (time === undefined ? null : Math.round(time - from));
-    const result = { name, faults: faultsOf(film, wants), hiddenAtLoad: film.hidden, keptBefore: film.kept, movements: film.moves.length, cut: film.moves.filter((move) => move.cut !== undefined).length, appReady: at(film.appReady), release: at(film.events[0][1]), done: at(film.events.at(-1)[1]), touch: film.touch, landedAt: film.landedAt };
+    const result = { name, faults: [...faultsOf(film, wants), back].filter(Boolean), hiddenAtLoad: film.hidden, keptBefore: film.kept, movements: film.moves.length, cut: film.moves.filter((move) => move.cut !== undefined).length, appReady: at(film.appReady), release: at(film.events[0][1]), done: at(film.events.at(-1)[1]), touch: film.touch, landedAt: film.landedAt };
     results.push(result);
     console.log(JSON.stringify(result));
   };
@@ -165,62 +180,90 @@ try {
   };
   const middle = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-  const landing = async (table, state, lang, theme, size) => {
-    const name = ["land", state.name, lang, theme, size[0]].join("-");
+  const comesBack = async (table, { film, shots }, size) => {
+    const since = film.turnedTo ?? 0, [release, done] = [film.events[0][1] - since, film.events.at(-1)[1] - since];
+    const first = shots.findLast(({ at }) => at <= release) ?? shots[0], fading = shots.filter(({ at }) => at >= first.at && at <= done + 40);
+    const points = Array.from({ length: 64 }, (_, i) => [size[0] * (0.06 + 0.125 * (i % 8)), size[1] * (0.05 + 0.1 * Math.floor(i / 8))]);
+    const [ground, page] = [await coloursOf(table, first, size, points), await coloursOf(table, shots.at(-1), size, points)];
+    const apart = (a, b) => Math.max(...a.map((value, channel) => Math.abs(value - b[channel])));
+    const telling = points.map((_, i) => i).filter((i) => apart(ground[i], page[i]) > 60);
+    const seen = [];
+    for (const shot of fading) { const now = await coloursOf(table, shot, size, points); seen.push(middle(telling.map((i) => apart(now[i], ground[i]) / apart(page[i], ground[i])))); }
+    if (telling.length < 4) return "NOT TESTED: the page looks like the ground";
+    return seen.some((now, i) => i > 0 && now < Math.max(...seen.slice(0, i)) - 0.06) && `the mark comes back while it fades, page seen: ${seen.map((one) => one.toFixed(2)).join(" ")}`;
+  };
+
+  const landing = async (table, state, lang, theme, size, delay = 0) => {
+    const name = ["land", state.name, lang, theme, size[0], ...(delay ? [delay] : [])].join("-");
     await send("POST", "/__dev/reset", {});
     const signedIn = state.as ? await sessionFor(api.origin, state.as) : null;
     if (signedIn) await setProfileLanguage(api.origin, signedIn, lang);
     if (state.before) await state.before();
+    await send("DELETE", "/__dev/fault");
+    if (delay) await send("POST", "/__dev/fault", { match: DAY, delayMs: delay, times: 9 });
     const page = await prepare(await browser.open(), size, { signedIn, lang, theme });
     if (state.init) await page.init(state.init);
     await page.send("Page.bringToFront");
-    const { film, shots } = await cast(page, name, size, async (start) => { await start(); await page.goto(site.origin + state.path); });
+    const { film, shots } = await cast(page, name, size, async (start) => { await start(); await page.goto(site.origin + state.path); }, !!state.hero);
     await page.close();
-    const release = film.events[0][1], before = shots.filter(({ at }) => at <= release).at(-1), after = shots.at(-1);
-    save(name, [-300, -150, 0, 60, 120, 180].map((step) => shots.filter(({ at }) => at <= release + step).at(-1)).concat(after).filter(Boolean));
+    const release = film.events[0][1], done = film.events.at(-1)[1], shotAt = (time) => shots.filter(({ at }) => at <= time).at(-1);
+    const wasLoading = /is-loading/.test(film.heroMeasured ?? ""), stoodLoading = wasLoading && film.arrived - 20 > done;
+    const before = shotAt(release), after = stoodLoading ? shotAt(film.arrived - 20) : shots.at(-1);
+    const steps = [-300, -150, 0, 60, 120, 180].map((step) => release + step).concat(state.hero ? [-20, 40, 100, 160, 240, 340].map((step) => film.arrived + step) : []).sort((a, b) => a - b);
+    save(name, [...new Set(steps.map(shotAt).concat(shots.at(-1)).filter(Boolean))]);
+    const moved = Object.entries(film.places ?? {}).flatMap(([place, [top, height]]) => { const [topAfter, heightAfter] = film.placesAfter[place] ?? [top, height]; return Math.abs(topAfter - top) > JUMP_LIMIT || Math.abs(heightAfter - height) > JUMP_LIMIT ? [`${place} jumps: top ${top} to ${topAfter}, height ${height} to ${heightAfter}, limit ${JUMP_LIMIT}`] : []; });
     const colours = [];
-    for (const card of film.cards) {
+    for (const card of wasLoading && !stoodLoading ? film.cards.slice(1) : film.cards) {
       const points = edgeOf(card, size), [arm, own] = [await coloursOf(table, before, size, points), await coloursOf(table, after, size, points)];
       colours.push({ arm: arm[0], own: own[0], apart: middle(arm.map((colour, i) => Math.max(...colour.map((value, channel) => Math.abs(value - own[i][channel]))))) });
     }
     const faults = [
       film.moves.length < 2 && "the film does not play",
-      state.hero && !state.hero.test(film.hero ?? "") && `NOT TESTED: the dashboard shows ${film.hero}`,
-      state.hero && colours.length === 0 && "no card is landed on",
+      state.hero && !state.hero.test(film.heroAfter ?? "") && `NOT TESTED: the dashboard shows ${film.heroAfter}`,
+      delay > 0 && !/is-loading/.test(film.hero ?? "") && "the film waits for the day",
+      delay > 0 && film.arrived <= done && "NOT TESTED: the day came before the film was over",
+      ...moved,
+      state.hero && film.cards.length < 2 && `${film.cards.length} cards are landed on, not 2`,
       !state.hero && film.moves.length < 3 && "the mark does not land in the shield",
       ...colours.map(({ apart }, i) => apart > COLOUR_LIMIT && `arm ${i + 1} lands ${apart} away from the colour of its card, limit ${COLOUR_LIMIT}`),
     ].filter(Boolean);
-    results.push({ name, faults, hasCards: !!state.hero, hero: film.hero, landedAt: film.landedAt, colours });
+    results.push({ name, faults, hasCards: !!state.hero, heroMeasured: film.heroMeasured, hero: film.hero, heroAfter: film.heroAfter, landedAt: film.landedAt, appReady: Math.round(film.appReady), release: Math.round(release), done: Math.round(done), arrived: film.arrived && Math.round(film.arrived), places: film.places, placesAfter: film.placesAfter, colours });
     console.log(JSON.stringify(results.at(-1)));
   };
 
-  if (LANDINGS) {
+  if (LATE) {
+    const table = await browser.open();
+    for (const state of STATES.filter(({ hero }) => hero)) for (const [lang, theme] of [["en", "light"], ["ar", "dark"]]) for (const size of SIZES) for (const delay of DELAYS) {
+      try { await landing(table, state, lang, theme, size, delay); } catch (error) { results.push({ name: ["land", state.name, lang, theme, size[0], delay].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)], hasCards: false }); console.log(JSON.stringify(results.at(-1))); }
+    }
+  } else if (LANDINGS) {
     const table = await browser.open();
     for (const state of STATES) for (const lang of PLANT ? ["en"] : ["en", "ar"]) for (const theme of PLANT ? ["light"] : ["light", "dark"]) for (const size of SIZES) {
       try { await landing(table, state, lang, theme, size); } catch (error) { results.push({ name: ["land", state.name, lang, theme, size[0]].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)], hasCards: false }); console.log(JSON.stringify(results.at(-1))); }
     }
   } else for (const size of SIZES) {
+    eyes ??= await browser.open();
     const go = (page, to) => async (start) => { await page.eval("window.__film = null; 1"); await start(); await page.goto(site.origin + to); };
     const first = await prepare(await browser.open(), size);
     await first.send("Page.bringToFront");
-    note(`start-${size[0]}`, await cast(first, `start-${size[0]}`, size, go(first, DASHBOARD)), { film: true });
-    note(`reload-${size[0]}`, await cast(first, `reload-${size[0]}`, size, async (start) => { await start(); await first.eval("window.__film = null; 1"); await first.send("Page.reload"); }), { film: false });
-    note(`link-same-tab-${size[0]}`, await cast(first, `link-same-tab-${size[0]}`, size, go(first, PETS)), { film: false });
+    await note(`start-${size[0]}`, await cast(first, `start-${size[0]}`, size, go(first, DASHBOARD)), { film: true });
+    await note(`reload-${size[0]}`, await cast(first, `reload-${size[0]}`, size, async (start) => { await start(); await first.eval("window.__film = null; 1"); await first.send("Page.reload"); }), { film: false, size });
+    await note(`link-same-tab-${size[0]}`, await cast(first, `link-same-tab-${size[0]}`, size, go(first, PETS)), { film: false, size });
 
     const second = await prepare(await browser.open(), size);
     await second.send("Page.bringToFront");
-    note(`new-tab-${size[0]}`, await cast(second, `new-tab-${size[0]}`, size, go(second, DASHBOARD)), { film: true });
+    await note(`new-tab-${size[0]}`, await cast(second, `new-tab-${size[0]}`, size, go(second, DASHBOARD)), { film: true });
 
     const third = await prepare(await inBackground(), size);
     await second.send("Page.bringToFront");
     await third.goto(site.origin + DASHBOARD);
     await sleep(HIDDEN_FOR);
-    note(`background-tab-${size[0]}`, await cast(third, `background-tab-${size[0]}`, size, async (start) => { await third.send("Page.bringToFront"); await start(); }), { film: false, unseen: true });
+    await note(`background-tab-${size[0]}`, await cast(third, `background-tab-${size[0]}`, size, async (start) => { await third.send("Page.bringToFront"); await start(); }), { film: false, unseen: true, size });
     for (const page of [first, second, third]) await page.close();
   }
 } finally {
   fs.writeFileSync(path.join(OUT, "again.json"), JSON.stringify(results, null, 1));
   for (const one of closing.reverse()) await Promise.resolve(one.close()).catch((error) => console.error("close:", error.message));
 }
-const wanted = LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
+const wanted = LATE ? 32 : LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
 process.exitCode = results.length === wanted && results.every(({ name, faults, hasCards }) => (faults.length > 0) === (PLANT && (LANDINGS ? hasCards : BROKEN.test(name)))) ? 0 : 1;

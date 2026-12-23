@@ -1,1 +1,0 @@
-import{j as r,aa as d}from"./main-BfPVWR3m.js";function c({typed:a,least:e,words:o,wrong:s}){const n=s?"is-wrong":a>=e&&"is-done";return r.jsxs("p",{className:d("dk-password-rule",n),role:s?"alert":void 0,children:[Array.from({length:e},(t,i)=>r.jsx("i",{className:i<a?"is-on":void 0,"aria-hidden":"true"},i)),r.jsx("span",{children:s??o})]})}export{c as P};

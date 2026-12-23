@@ -1,0 +1,6 @@
+import{p as t}from"./main-ExiUcrSu.js";/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const a=t("Microscope",[["path",{d:"M6 18h8",key:"1borvv"}],["path",{d:"M3 22h18",key:"8prr45"}],["path",{d:"M14 22a7 7 0 1 0 0-14h-1",key:"1jwaiy"}],["path",{d:"M9 14h2",key:"197e7h"}],["path",{d:"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z",key:"1bmzmy"}],["path",{d:"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3",key:"1drr47"}]]),n={checkup:{icon:"checkup",tone:"mint"},consultation:{icon:"support",tone:"mint"},vaccination:{icon:"vaccine",tone:"mint"},laboratory:{icon:a,tone:"mint"},dental_care:{icon:"teeth",tone:"mint"},grooming:{icon:"grooming",tone:"mint"},boarding:{icon:"bowl",tone:"mint"},follow_up:{icon:"again",tone:"mint"},treatment:{icon:"treatment",tone:"peach"},stitches:{icon:"stitches",tone:"peach"},surgery:{icon:"surgery",tone:"peach"},xray:{icon:"xray",tone:"peach"},emergency:{icon:"emergency",tone:"red"}},c={general_checkup:"checkup",x_ray:"xray","x_ray_/_radiology":"xray",x_ray___radiology:"xray",lab_work:"laboratory",dental:"dental_care",pet_boarding:"boarding"};function r(e){const o=(e??"").trim().toLowerCase().replace(/[\s-]+/g,"_");return c[o]??o}const p=e=>n[r(e)]??n.checkup;export{r as a,p as s};

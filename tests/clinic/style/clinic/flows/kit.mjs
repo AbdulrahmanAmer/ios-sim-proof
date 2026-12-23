@@ -30,6 +30,8 @@ const MARK_BY_NAME = `(name) => {
 
 export const DIALOG = "[role=dialog], [role=alertdialog]";
 
+export const petPicturesAsked = (calls, oldBuild = process.env.CLINIC_BUILD_ASKS_PICTURES ?? "") => !oldBuild && calls.some((call) => call.name === "get_clinic_pet_pictures");
+
 export function holdPressesForFilm(page, { ms = 15000, log = console.log } = {}) {
   const press = page.click;
   page.click = async (css) => {
@@ -164,6 +166,8 @@ async function walk(official, definition) {
 
   try {
     await definition.run(c);
+    const calls = (await c.api.send("/__dev/calls", { method: "GET" })).body;
+    if (petPicturesAsked(calls)) c.check("s2", false, "");
   } catch (error) {
     record("ABORT", false, (error instanceof FlowAbort ? "" : (error?.name ?? "Error") + ": ") + String(error?.message ?? error).slice(0, 300));
   }

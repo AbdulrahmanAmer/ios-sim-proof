@@ -94,7 +94,9 @@ try {
       await page.close().catch(() => {});
     }
     const broke = [...page.logs.exceptions, ...page.logs.console.filter((line) => /^(Uncaught|\w*Error)/.test(line))].slice(0, 3);
-    results.push({ id, name, file, problem, ...(broke.length ? { broke } : {}) });
+    const asked = process.env.CLINIC_BUILD_ASKS_PICTURES ? 0 : (await api.send("/__dev/calls", { method: "GET" })).body.filter((call) => call.name === "get_clinic_pet_pictures").length;
+    if (asked) console.log("RED  " + file + "  the app asked for pet pictures, " + asked + " time(s)");
+    results.push({ id, name, file, problem, ...(broke.length ? { broke } : {}), ...(asked ? { asked } : {}) });
     for (const line of broke) console.log("BROKE " + file + "  " + line);
     console.log((problem ? "MISS " : "OK   ") + file + (problem ? "  " + problem : ""));
   }

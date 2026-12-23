@@ -75,7 +75,7 @@ jobs:
   film:
     name: film again
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     env:
       TZ: Africa/Cairo
       HOME_DIR: tests/clinic
@@ -104,6 +104,12 @@ jobs:
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
           SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/landings --landings
+      - name: The late day
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/late --late
       - name: The old rules planted
         if: ${{ !cancelled() }}
         working-directory: tests/clinic
