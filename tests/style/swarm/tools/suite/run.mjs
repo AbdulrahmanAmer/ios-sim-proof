@@ -97,6 +97,7 @@ try {
     const key = [label, personaId ?? "signed-out", lang, width, ...(theme ? [theme] : [])].join(" | ");
     try {
       if (!attached) await page.viewport(width, 844);
+      if (driverName === "cdp") await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "local_storage,indexeddb,cache_storage,service_workers" });
       await reroute(page);
       const persona = personaId;
       if (persona) { const session = await sessionFor(proxy.origin, persona); await setProfileLanguage((upstream ?? proxy).origin, session, lang); await page.init(seedScript(supabaseUrl, session)); }
@@ -142,6 +143,7 @@ try {
     const page = await openPage(); const key = "flow " + f.id + " | " + lang + " | " + width;
     try {
       if (!attached) await page.viewport(width, 844);
+      if (driverName === "cdp") await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "local_storage,indexeddb,cache_storage,service_workers" });
       await reroute(page); await clearFaults();
       const ctx = { page, origin: site.origin, proxy: proxy.origin, supabaseUrl: new URL(supabaseUrl).origin, lang, width, theme, g9, assert: ALL, heading,
         signIn: async (persona) => page.init(seedScript(supabaseUrl, await sessionFor(proxy.origin, persona))), signOut: () => page.init(signedOutScript(supabaseUrl)),

@@ -1,7 +1,7 @@
 {
   "name": "Aleef Pal",
   "short_name": "Aleef Pal",
-  "description": "Egypt's pet healthcare membership network. Save up to 30% on vet consultations, surgeries, grooming, and vaccinations.",
+  "description": "Egypt's pet healthcare membership network. Member discounts at partner clinics; each clinic sets its own.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

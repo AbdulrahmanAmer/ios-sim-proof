@@ -10,7 +10,7 @@
   "select_pet_for_appointment": "اختر الأليف",
   "appointment_status_completed": "مكتمل",
   "appointment_in_progress_toast": "تم تسجيل دخول حيوانك الأليف — الزيارة جارية",
-  "appointment_no_show_toast": "حدّدت العيادة هذا الموعد كعدم حضور",
+  "appointment_no_show_toast": "سُجّل هذا الموعد كموعد فائت",
   "counter_proposed_card_title": "تم اقتراح وقت جديد",
   "counter_proposed_card_subtitle": "اقترحت العيادة وقتاً مختلفاً. وافق عليه أو ارفضه.",
   "counter_proposed_original_label": "طلبت",

@@ -10,7 +10,7 @@
   "select_pet_for_appointment": "Select Pet",
   "appointment_status_completed": "Completed",
   "appointment_in_progress_toast": "Your pet has been checked in — visit in progress",
-  "appointment_no_show_toast": "The clinic marked this appointment as a no-show",
+  "appointment_no_show_toast": "This appointment was marked as missed",
   "counter_proposed_card_title": "New time proposed",
   "counter_proposed_card_subtitle": "The clinic suggested a different time. Accept it or decline.",
   "counter_proposed_original_label": "You requested",

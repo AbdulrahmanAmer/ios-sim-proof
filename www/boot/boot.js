@@ -7,12 +7,13 @@
   Array.prototype.forEach.call(root.querySelectorAll("[data-b]"), function (n) { nodes[n.getAttribute("data-b")] = n; });
   var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var canAnimate = typeof root.animate === "function";
-  var SAFETY_MS = 10000, STILL_MS = 350, FPS = 60;
+  var LIVE_AT_MS = 1200, SAFETY_MS = 10000, STILL_MS = 350, FPS = 60;
   var BIG = D.big, STILL = D.still;
   var BUILD = 1.55, ALIVE = 2.4, T_GROW = 0.45, T_HOME = 0.24;
   var HAND = { cards: 0.8, mark: 0.55, general: 0.55 };
-  var LANDS = { cards: 0.78, mark: 0.72, general: 0.18 };
-  var FAST_TOTAL = 0.3, GROUND_FADE = 0.3, LAST_FADE = 0.18, REDUCED_FADE = 0.15;
+  var LANDS = { cards: 0.78, mark: 0.72, general: 0 };
+  var FAST_TOTAL = 0.3, GROUND_FADE = 0.12, LAST_FADE = 0.18, REDUCED_FADE = 0.15;
+  var ACTS = ["pointerdown", "keydown", "wheel"];
   var ARM_AXIS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] };
   var ARM_KEYS = ["top", "right", "bottom", "left"];
   var CARD_DEPTH = ["left", "bottom", "top", "right"];
@@ -24,7 +25,13 @@
     return function (t) {
       if (t <= 0) return 0; if (t >= 1) return 1;
       var lo = 0, hi = 1, u = t;
-      for (var i = 0; i < 24; i++) { u = (lo + hi) / 2; var x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u; if (x < t) lo = u; else hi = u; }
+      for (var i = 0; i < 24; i++) {
+        var v = 1 - u, off = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - t;
+        if (off < 1e-7 && off > -1e-7) break;
+        if (off < 0) lo = u; else hi = u;
+        u -= off / (3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2));
+        if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+      }
       return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
     };
   };
@@ -43,7 +50,6 @@
       arms: { top: 0, right: 0, bottom: 0, left: 0 }, reveal: { dog: 1, cat: 1, bird: 1 },
       a: { dogHead: 0, dogEar: 0, catHead: 0, catSquash: 1, birdWing: 0, birdBody: 0 } };
   }
-  function copy(s) { return JSON.parse(JSON.stringify(s)); }
   function build(t, st) {
     var out = 92 * seg(t, 0.26, 0.32, INOUT), inward = -10 * Math.sin(Math.PI * clamp((t - 0.08) / 0.18));
     var home = 92 * spring(t - 0.58, 0.34, 0.8);
@@ -119,13 +125,20 @@
       running.push(node.animate(tracks[key], { duration: dur * 1000, delay: options.delay || 0, iterations: options.iterations || 1, fill: options.fill || "both", easing: "linear" }));
     });
   }
+  function freeze() { running.forEach(function (a) { a.pause(); }); }
   function stopAll() { running.forEach(function (a) { a.cancel(); }); running = []; }
 
+  var tick = doc.createElement("i");
+  tick.style.cssText = "position:absolute;width:0;height:0;opacity:0";
+  root.appendChild(tick);
   var clock = null;
   if (!reduce && canAnimate) {
-    play(sample(function (t) { return look(waitState(t)); }, 0, BUILD + ALIVE), BUILD + ALIVE, { delay: STILL_MS });
-    clock = running[0];
-    play(sample(function (p) { return look(alive(p, rest())); }, 0, ALIVE), ALIVE, { delay: STILL_MS + (BUILD + ALIVE) * 1000, iterations: Infinity, fill: "none" });
+    clock = tick.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e9 });
+    play(sample(function (t) { return look(waitState(t)); }, 0, BUILD), BUILD, { delay: STILL_MS });
+  }
+  function live() {
+    if (api.state !== "playing") return;
+    play(sample(function (p) { return look(alive(p, rest())); }, 0, ALIVE), ALIVE, { delay: STILL_MS + BUILD * 1000 - Number(clock.currentTime), iterations: Infinity, fill: "none" });
   }
 
   function hideNative() {
@@ -177,21 +190,30 @@
 
   var api = { state: "playing", end: end };
   var finish = null, ending = null;
-  var tick = doc.createElement("i");
-  tick.style.cssText = "position:absolute;width:0;height:0;opacity:0";
-  root.appendChild(tick);
   var after = function (ms, fn) {
     if (!canAnimate) { var id = setTimeout(fn, ms); return { cancel: function () { clearTimeout(id); }, onfinish: fn }; }
     var clock = tick.animate([{ opacity: 0 }, { opacity: 0 }], { duration: Math.max(1, ms) }); clock.onfinish = fn; return clock;
   };
+  if (clock) after(LIVE_AT_MS, live);
   var safety = after(SAFETY_MS, function () { end({ kind: "general" }); });
   var emit = function (name) { try { doc.dispatchEvent(new Event(name)); } catch (error) { var e = doc.createEvent("Event"); e.initEvent(name, false, false); doc.dispatchEvent(e); } };
-  var landed = false, reveal = null;
-  var land = function () { if (landed) return; landed = true; root.style.pointerEvents = "none"; doc.documentElement.classList.remove("boot-on"); emit("aleef:boot-landing"); if (reveal) reveal(); };
+  var released = false, landed = false, reveal = null;
+  var release = function () {
+    if (released) return;
+    released = true;
+    root.style.pointerEvents = "none";
+    doc.documentElement.classList.remove("boot-on");
+    ACTS.forEach(function (name) { window.addEventListener(name, done, { capture: true, passive: true }); });
+    if (canAnimate) nodes.ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GROUND_FADE * 1000, fill: "both", easing: "linear" });
+    emit("aleef:boot-release");
+  };
+  var land = function () { if (landed) return; landed = true; emit("aleef:boot-landing"); if (reveal) reveal(); };
   function done() {
     if (api.state === "done") return;
     api.state = "done";
     stopAll();
+    reveal = null;
+    ACTS.forEach(function (name) { window.removeEventListener(name, done, { capture: true }); });
     if (root.parentNode) root.parentNode.removeChild(root);
     land();
     emit("aleef:boot-done");
@@ -200,14 +222,6 @@
   function fade(target, at, dur) {
     running.push(target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 1000, delay: at * 1000, fill: "both", easing: "linear" }));
   }
-  function openUnder(cards, vw, vh) {
-    var holes = cards.map(function (c) {
-      var x = c.rect[0], y = c.rect[1], w = c.rect[2] - x, h = c.rect[3] - y, r = Math.max(0, Math.min(c.radius || 0, w / 2, h / 2));
-      return "M" + (x + r) + " " + y + "h" + (w - 2 * r) + "a" + r + " " + r + " 0 0 1 " + r + " " + r + "v" + (h - 2 * r) + "a" + r + " " + r + " 0 0 1 " + -r + " " + r + "h" + -(w - 2 * r) + "a" + r + " " + r + " 0 0 1 " + -r + " " + -r + "v" + -(h - 2 * r) + "a" + r + " " + r + " 0 0 1 " + r + " " + -r + "z";
-    });
-    nodes.ground.style.clipPath = 'path(evenodd, "M0 0H' + vw + "V" + vh + "H0Z" + holes.join("") + '")';
-  }
-
   function end(plan) {
     if (ending) return ending;
     ending = new Promise(function (resolve) { finish = resolve; });
@@ -219,107 +233,112 @@
     var kind = plan && plan.kind === "cards" ? (cards.length ? "cards" : "general") : plan && plan.kind === "mark" && plan.rect ? "mark" : "general";
     if (reduce || !canAnimate) {
       stopAll();
+      release();
       land();
       if (!canAnimate) { done(); return ending; }
       fade(root, 0, REDUCED_FADE);
       after(REDUCED_FADE * 1000 + 30, done);
       return ending;
     }
-    var fast = tau < 0;
-    var from = waitState(tau);
-    var tHome = fast ? 0 : T_HOME;
-    var tHand = fast ? Math.min(FAST_TOTAL, HAND[kind]) : HAND[kind];
-    var base = fast ? from : rest();
-    var at = function (t) { return t < tHome ? blend(from, rest(), DECEL(t / tHome)) : copy(base); };
-    var hOf = function (t) { return clamp((t - tHome) / tHand); };
-    var landAt = tHome + LANDS[kind] * tHand;
-    var fn, extra = {};
-    stopAll();
-    if (kind === "general") {
-      fn = function (t) {
-        var st = at(t), h = hOf(t);
-        if (t >= tHome) {
-          var tuck = function (s) { return 1 - seg(h, s, 0.4, ACCEL); };
-          st.reveal.bird = tuck(0); st.reveal.cat = tuck(0.08); st.reveal.dog = tuck(0.16);
-          var g = seg(h, 0.25, 0.5, ACCEL);
-          st.size = st.size * (1 - 0.4 * g); st.o = 1 - g;
-        }
-        return look(st);
-      };
-      reveal = function () { fade(nodes.ground, 0, GROUND_FADE); after(Math.max(tHome + tHand - landAt, GROUND_FADE) * 1000 + 30, done); };
-    } else if (kind === "mark") {
-      var r = plan.rect, tx = (r[0] + r[2]) / 2 - vw / 2, ty = (r[1] + r[3]) / 2 - vh / 2, size = r[2] - r[0];
-      fn = function (t) {
-        var st = at(t), e = STD(clamp(hOf(t) / 0.7));
-        if (t >= tHome) { st.x = lerp(base.x, tx, e); st.y = lerp(base.y, ty, e); st.size = lerp(base.size, size, e); }
-        return look(st);
-      };
-      reveal = function () { var rest = Math.max(tHome + tHand - landAt, GROUND_FADE); fade(nodes.ground, 0, GROUND_FADE); fade(nodes.mark, rest, LAST_FADE); after((rest + LAST_FADE) * 1000 + 30, done); };
-    } else {
-      var s = base.size / 1000, ox = vw / 2 + base.x - base.size / 2, oy = vh / 2 + base.y - base.size / 2;
-      var starts = ARM_KEYS.map(function (k) { var b = D.bounds[k]; return [ox + b[0] * s, oy + b[1] * s, ox + b[2] * s, oy + b[3] * s]; });
-      var pick = assign(starts, cards);
-      var mid = [vw / 2 + base.x, vh / 2 + base.y];
-      var cardNodes = {};
-      ARM_KEYS.forEach(function (k, i) {
-        var node = doc.createElement("div");
-        node.className = "cd";
-        var size = pick[i] >= 0 ? cards[pick[i]].rect : starts[i];
-        node.style.width = Math.max(1, size[2] - size[0]) + "px";
-        node.style.height = Math.max(1, size[3] - size[1]) + "px";
-        node.style.transformOrigin = "0 0";
-        node.style.background = D.armFill[k];
-        node.style.opacity = "0";
-        var target = pick[i] >= 0 ? cards[pick[i]] : null;
-        if (target && target.colour) {
-          var tint = doc.createElement("i");
-          tint.style.cssText = "position:absolute;inset:0;border-radius:inherit;opacity:0";
-          tint.style.background = target.colour;
-          node.appendChild(tint);
-          extra["tint-" + k] = tint;
-        }
-        cardNodes["card-" + k] = node;
-        extra["card-" + k] = node;
-      });
-      CARD_DEPTH.forEach(function (k) { root.appendChild(cardNodes["card-" + k]); });
-      fn = function (t) {
-        var st = at(t), h = hOf(t), handOn = t >= tHome;
-        if (handOn) {
-          var pinch = ACCEL(clamp(h / 0.34));
-          st.armsOn = 0; st.sq = pinch < 0.999 ? 1 : 0;
-          st.size = base.size * (1 - 0.85 * pinch);
-          st.reveal.bird = 1 - seg(h, 0, 0.2, ACCEL); st.reveal.cat = 1 - seg(h, 0.05, 0.2, ACCEL); st.reveal.dog = 1 - seg(h, 0.1, 0.2, ACCEL);
-          st.arms = { top: 0, right: 0, bottom: 0, left: 0 };
-        }
-        var out = look(st);
+    freeze();
+    release();
+    var fly = function () {
+      if (api.state !== "ending") return;
+      stopAll();
+      var fast = tau < 0;
+      var from = waitState(tau);
+      var tHome = fast ? 0 : T_HOME;
+      var tHand = fast ? Math.min(FAST_TOTAL, HAND[kind]) : HAND[kind];
+      var base = fast ? from : rest();
+      var at = function (t) { return t < tHome ? blend(from, rest(), DECEL(t / tHome)) : blend(base, base, 0); };
+      var hOf = function (t) { return clamp((t - tHome) / tHand); };
+      var landAt = tHome + LANDS[kind] * tHand;
+      var fn, extra = {};
+      if (kind === "general") {
+        fn = function (t) {
+          var st = at(t), h = hOf(t);
+          if (t >= tHome) {
+            var tuck = function (s) { return 1 - seg(h, s, 0.4, ACCEL); };
+            st.reveal.bird = tuck(0); st.reveal.cat = tuck(0.08); st.reveal.dog = tuck(0.16);
+            var g = seg(h, 0.25, 0.5, ACCEL);
+            st.size = st.size * (1 - 0.4 * g); st.o = 1 - g;
+          }
+          return look(st);
+        };
+        reveal = function () { after((tHome + tHand) * 1000 + 30, done); };
+      } else if (kind === "mark") {
+        var r = plan.rect, tx = (r[0] + r[2]) / 2 - vw / 2, ty = (r[1] + r[3]) / 2 - vh / 2, size = r[2] - r[0];
+        fn = function (t) {
+          var st = at(t), e = STD(clamp(hOf(t) / 0.7));
+          if (t >= tHome) { st.x = lerp(base.x, tx, e); st.y = lerp(base.y, ty, e); st.size = lerp(base.size, size, e); }
+          return look(st);
+        };
+        reveal = function () { fade(nodes.mark, 0, LAST_FADE); after(LAST_FADE * 1000 + 30, done); };
+      } else {
+        var s = base.size / 1000, ox = vw / 2 + base.x - base.size / 2, oy = vh / 2 + base.y - base.size / 2;
+        var starts = ARM_KEYS.map(function (k) { var b = D.bounds[k]; return [ox + b[0] * s, oy + b[1] * s, ox + b[2] * s, oy + b[3] * s]; });
+        var pick = assign(starts, cards);
+        var mid = [vw / 2 + base.x, vh / 2 + base.y];
+        var cardNodes = {};
         ARM_KEYS.forEach(function (k, i) {
-          var sr = starts[i], ti = pick[i], target = ti >= 0 ? cards[ti] : null;
-          var tr = target ? target.rect : [mid[0], mid[1], mid[0], mid[1]];
-          var e = STD(clamp((h - 0.14 - i * 0.035) / 0.5)), ax = ARM_AXIS[k];
-          var c0 = centreOf(sr), c2 = centreOf(tr), c1 = [c0[0] + ax[0] * 75, c0[1] + ax[1] * 75], u = 1 - e;
-          var cx = u * u * c0[0] + 2 * u * e * c1[0] + e * e * c2[0], cy = u * u * c0[1] + 2 * u * e * c1[1] + e * e * c2[1];
-          var w = lerp(sr[2] - sr[0], tr[2] - tr[0], e), hh = lerp(sr[3] - sr[1], tr[3] - tr[1], e);
-          var radius = Math.max(0, Math.min(lerp(97.5 * s, target ? target.radius : 0, e), w / 2, hh / 2));
-          var box = target ? target.rect : sr, bw = Math.max(1, box[2] - box[0]), bh = Math.max(1, box[3] - box[1]);
-          var sx = Math.max(0.0001, w / bw), sy = Math.max(0.0001, hh / bh);
-          out["card-" + k] = {
-            transform: "translate(" + (cx - w / 2).toFixed(2) + "px," + (cy - hh / 2).toFixed(2) + "px) scale(" + sx.toFixed(5) + "," + sy.toFixed(5) + ")",
-            borderRadius: (radius / sx).toFixed(2) + "px / " + (radius / sy).toFixed(2) + "px",
-            opacity: handOn ? (target ? 1 : 1 - e) : 0,
-          };
-          if (extra["tint-" + k]) out["tint-" + k] = { opacity: STD(e) };
+          var node = doc.createElement("div");
+          node.className = "cd";
+          var size = pick[i] >= 0 ? cards[pick[i]].rect : starts[i];
+          node.style.width = Math.max(1, size[2] - size[0]) + "px";
+          node.style.height = Math.max(1, size[3] - size[1]) + "px";
+          node.style.transformOrigin = "0 0";
+          node.style.background = D.armFill[k];
+          node.style.opacity = "0";
+          var target = pick[i] >= 0 ? cards[pick[i]] : null;
+          if (target && target.colour) {
+            var tint = doc.createElement("i");
+            tint.style.cssText = "position:absolute;inset:0;border-radius:inherit;opacity:0";
+            tint.style.background = target.colour;
+            node.appendChild(tint);
+            extra["tint-" + k] = tint;
+          }
+          cardNodes["card-" + k] = node;
+          extra["card-" + k] = node;
         });
-        return out;
-      };
-      reveal = function () {
-        openUnder(cards, vw, vh);
-        fade(nodes.ground, 0, GROUND_FADE);
-        Object.keys(cardNodes).forEach(function (key) { fade(cardNodes[key], 0, LAST_FADE); });
-        after(GROUND_FADE * 1000 + 30, done);
-      };
-    }
-    play(sample(fn, 0, Math.max(tHome + tHand, 0.05)), Math.max(tHome + tHand, 0.05), { extra: extra });
-    after(landAt * 1000, land);
+        CARD_DEPTH.forEach(function (k) { root.appendChild(cardNodes["card-" + k]); });
+        fn = function (t) {
+          var st = at(t), h = hOf(t), handOn = t >= tHome;
+          if (handOn) {
+            var pinch = ACCEL(clamp(h / 0.34));
+            st.armsOn = 0; st.sq = pinch < 0.999 ? 1 : 0;
+            st.size = base.size * (1 - 0.85 * pinch);
+            st.reveal.bird = 1 - seg(h, 0, 0.2, ACCEL); st.reveal.cat = 1 - seg(h, 0.05, 0.2, ACCEL); st.reveal.dog = 1 - seg(h, 0.1, 0.2, ACCEL);
+            st.arms = { top: 0, right: 0, bottom: 0, left: 0 };
+          }
+          var out = look(st);
+          ARM_KEYS.forEach(function (k, i) {
+            var sr = starts[i], ti = pick[i], target = ti >= 0 ? cards[ti] : null;
+            var tr = target ? target.rect : [mid[0], mid[1], mid[0], mid[1]];
+            var e = STD(clamp((h - 0.14 - i * 0.035) / 0.5)), ax = ARM_AXIS[k];
+            var c0 = centreOf(sr), c2 = centreOf(tr), c1 = [c0[0] + ax[0] * 75, c0[1] + ax[1] * 75], u = 1 - e;
+            var cx = u * u * c0[0] + 2 * u * e * c1[0] + e * e * c2[0], cy = u * u * c0[1] + 2 * u * e * c1[1] + e * e * c2[1];
+            var w = lerp(sr[2] - sr[0], tr[2] - tr[0], e), hh = lerp(sr[3] - sr[1], tr[3] - tr[1], e);
+            var radius = Math.max(0, Math.min(lerp(97.5 * s, target ? target.radius : 0, e), w / 2, hh / 2));
+            var box = target ? target.rect : sr, bw = Math.max(1, box[2] - box[0]), bh = Math.max(1, box[3] - box[1]);
+            var sx = Math.max(0.0001, w / bw), sy = Math.max(0.0001, hh / bh);
+            out["card-" + k] = {
+              transform: "translate(" + (cx - w / 2).toFixed(2) + "px," + (cy - hh / 2).toFixed(2) + "px) scale(" + sx.toFixed(5) + "," + sy.toFixed(5) + ")",
+              borderRadius: (radius / sx).toFixed(2) + "px / " + (radius / sy).toFixed(2) + "px",
+              opacity: handOn ? (target ? 1 : 1 - e) : 0,
+            };
+            if (extra["tint-" + k]) out["tint-" + k] = { opacity: STD(e) };
+          });
+          return out;
+        };
+        reveal = function () {
+          Object.keys(cardNodes).forEach(function (key) { fade(cardNodes[key], 0, LAST_FADE); });
+          after(LAST_FADE * 1000 + 30, done);
+        };
+      }
+      play(sample(fn, 0, Math.max(tHome + tHand, 0.05)), Math.max(tHome + tHand, 0.05), { extra: extra });
+      if (kind === "general") land(); else after(landAt * 1000, land);
+    };
+    requestAnimationFrame(fly);
     return ending;
   }
 

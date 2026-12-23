@@ -1,9 +1,9 @@
 # Aleef Pal Care
 
-> Aleef Pal Care is Egypt's pet healthcare membership network. A membership saves
-> pet owners up to 30% on veterinary consultations, surgeries, grooming, and
-> vaccinations at a network of partner clinics, hospitals, veterinary practices,
-> and grooming providers across Egypt.
+> Aleef Pal Care is Egypt's pet healthcare membership network. Members get
+> discounts on check-ups, vaccinations, surgery, grooming and more at partner clinics,
+> hospitals, veterinary practices, and grooming providers across Egypt. Each clinic
+> sets its own discounts, shown on its page in the app.
 
 This site (user.aleefpal.com) is the pet-owner application. Owners use it to manage
 their pets, view a digital pet ID, find and contact partner clinics, book and track

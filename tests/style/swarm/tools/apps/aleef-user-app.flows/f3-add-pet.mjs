@@ -1,13 +1,20 @@
-import { CATALOG, PET_PICTURE } from "./answers.mjs";
+import { CATALOG, PET_PICTURE, makePng } from "./answers.mjs";
 
 const word = (c, en, ar) => (c.lang === "ar" ? ar : en);
 const named = (c, row) => (c.lang === "ar" ? row.name_ar : row.name_en);
 
+const CUTS = process.env.SUITE_CUTOUT === "on", SERVICE = "https://aleef-pet-cutout.omaralaa-s-official.workers.dev";
+
 export default {
+  allowOrigins: CUTS ? [SERVICE] : [],
   id: "F3", title: "add pet with photo", persona: "karim", lane: "w4",
   mutations: { "stale-pets-read": { answers: [{ match: "/rest/v1/pets?", method: "GET", status: 200, body: [] }] } },
   async run(c) {
     const species = CATALOG.pet_species[0], breed = CATALOG.pet_breeds[0], color = CATALOG.pet_colors[0];
+    if (CUTS) {
+      await c.page.reroute(SERVICE, c.overlay);
+      await c.answer("/v1/pet-mask", { status: 200, base64: makePng(640, 480, [0, 0, 0]).toString("base64"), type: "image/png" });
+    }
     await c.open("/owner/pets/new");
     c.need("wizard-opens", await c.waitText(c.t("add_new_pet")), "the add-pet wizard did not open: " + (await c.text()).slice(0, 120));
 
@@ -38,7 +45,13 @@ export default {
     const wrong = Object.entries(want).filter(([k, v]) => row?.[k] !== v).map(([k, v]) => k + "=" + JSON.stringify(row?.[k]) + " wanted " + JSON.stringify(v));
     c.check("pet-saved", saved.length === 1 && wrong.length === 0 && row?.picture_url === PET_PICTURE(c.supabaseUrl), "pets POSTs " + saved.length + "; " + wrong.join("; ") + "; picture_url " + row?.picture_url);
     const cutoutCalls = (await c.calls("/rest/v1/pet_cutouts")).length + (await c.calls("cutout")).filter((x) => !x.url.includes("/rest/v1/")).length;
-    if (process.env.SUITE_CUTOUT !== "on") c.check("cutout-off", cutoutCalls === 0, "cut-out requests with the feature off: " + cutoutCalls);
+    if (CUTS) {
+      const asked = async () => (await c.calls("/v1/pet-mask", "POST")).length;
+      for (let i = 0; i < 40 && !(await asked()); i++) await c.sleep(500);
+      await c.sleep(1500);
+      c.check("cutout-asked", (await asked()) === 1, "the service was asked " + await asked() + " times");
+    }
+    else c.check("cutout-off", cutoutCalls === 0, "cut-out requests with the feature off: " + cutoutCalls);
     c.check("pet-listed", await c.waitText("Biscuit", 10000), "Biscuit is not on the pets list: " + (await c.text()).slice(0, 160));
   },
 };

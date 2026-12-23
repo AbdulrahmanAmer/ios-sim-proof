@@ -43,7 +43,7 @@ export function wrapFlow(def, { appDir }) {
       if (name) console.log("       [" + def.id + " MUTATED: " + name + "]");
 
       const generic = async (label) => {
-        const options = { lang: o.lang, width: o.width, allowConsole: [...o.allow.allowConsole, ...(def.allowConsole ?? [])], allowOrigins: o.allow.allowOrigins, injectedFaults: injected };
+        const options = { lang: o.lang, width: o.width, allowConsole: [...o.allow.allowConsole, ...(def.allowConsole ?? [])], allowOrigins: [...o.allow.allowOrigins, ...(def.allowOrigins ?? [])], injectedFaults: injected };
         for (const fn of Object.values(o.assert)) { const g = await fn(o.page, options); checks.push({ id: label ? g.id + "@" + label : g.id, ok: g.ok, detail: g.detail }); }
       };
       const c = makeContext({
