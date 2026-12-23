@@ -500,3 +500,56 @@ jobs:
           path: tests/clinic/out/
           if-no-files-found: warn
           retention-days: 7
+
+  bar-words:
+    name: words of the bottom bar
+    if: ${{ inputs.what == 'bar' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Fonts for Arabic
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - name: The browser driver for this runner
+        working-directory: tests/clinic
+        run: |
+          cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
+      - name: Clinic before
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/bar-words.mjs app/dist-e2e out/clinic-before
+      - name: Clinic after
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/bar-words.mjs ../clinic-card/dist-e2e out/clinic-after
+      - name: User before
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 600 node clinic/style/clinic/film/bar-words.mjs user/app/dist-e2e out/user-before --user
+      - name: User after
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=clinic/style/swarm/tools/suite timeout 600 node clinic/style/clinic/film/bar-words.mjs user/app/dist-next out/user-after --user
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: bar-words
+          path: |
+            tests/out/
+            tests/clinic/out/
+          if-no-files-found: warn
+          retention-days: 7

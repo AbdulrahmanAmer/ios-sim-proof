@@ -9,7 +9,7 @@ id = "generic-api-key"
 description = "translation key names, not secrets (reviewed by main 2026-12-21, build f3828530 e2e)"
 condition = "AND"
 regexTarget = "match"
-paths = ['''(^|/)www/assets/settle-BajtmxoG\.js$''', '''(^|/)www/assets/settle-Cr5PQJK0\.js$''', '''(^|/)www/assets/settle-XyLSAEy4\.js$''', '''(^|/)www/assets/settle-B2bIUVd-\.js$''', '''(^|/)www/assets/settle-BHlroLDq\.js$''', '''(^|/)www/assets/settle-CwJPB0eK\.js$''', '''(^|/)www/assets/settle-COtMJfbC\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-TftDw1l8\.js$''', '''(^|/)tests/user/app/dist-film/assets/settle-D-6Nr35n\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-CVtqP_ZM\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-DkRjovkR\.js$''']
+paths = ['''(^|/)www/assets/settle-BajtmxoG\.js$''', '''(^|/)www/assets/settle-Cr5PQJK0\.js$''', '''(^|/)www/assets/settle-XyLSAEy4\.js$''', '''(^|/)www/assets/settle-B2bIUVd-\.js$''', '''(^|/)www/assets/settle-BHlroLDq\.js$''', '''(^|/)www/assets/settle-CwJPB0eK\.js$''', '''(^|/)www/assets/settle-COtMJfbC\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-TftDw1l8\.js$''', '''(^|/)tests/user/app/dist-film/assets/settle-D-6Nr35n\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-CVtqP_ZM\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-DkRjovkR\.js$''', '''(^|/)tests/user/app/dist-e2e/assets/settle-CPjbs7nu\.js$''', '''(^|/)tests/user/app/dist-next/assets/settle-BJxtINXG\.js$''']
 regexes = [
   '''^key:"suggestion_perfect_match_1_pet"$''',
   '''^key:"suggestion_perfect_match_2_pets"$''',
