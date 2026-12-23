@@ -1,0 +1,33 @@
+{
+  "app": "aleef-user-app",
+  "note": "Signed in, nothing kept, the account cannot be read. Same fake as the user app suite; no routes.",
+  "supabaseUrl": {
+    "file": "scripts/vite-supabase-build-env.ts",
+    "regex": "MAIN_SUPABASE_URL = \"([^\"]+)\""
+  },
+  "fake": {
+    "cmd": [
+      "node",
+      "tests/style/swarm/tools/suite/flows/overlay-fake.mjs",
+      "--defaults",
+      "tests/style/swarm/tools/apps/ios-cutout.answers.mjs",
+      "--port",
+      "{port}",
+      "--",
+      "node",
+      "--import",
+      "./tests/style/swarm/tools/suite/fake-hook.mjs",
+      "tests/preview/fake-supabase.mjs",
+      "live",
+      "{inner-port}"
+    ],
+    "health": "/__health"
+  },
+  "flows": "./unread.flows.mjs",
+  "localeKeys": "../../style/swarm/tools/apps/aleef-user-app.locale-keys.json",
+  "ready": "!/Preparing your Aleef Pal experience/.test(document.body.innerText) && !document.getElementById('boot')",
+  "langKey": "app_language",
+  "allowConsole": [],
+  "allowOrigins": [],
+  "routes": []
+}

@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       only:
-        description: "signup, flows or planted = those lanes alone; empty = all"
+        description: "signup, flows, planted, start or unread = those lanes alone; empty = all but start and unread"
         required: false
         default: ""
         type: string
@@ -145,6 +145,96 @@ jobs:
           cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
           cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
           SUITE_BROWSER="$(command -v google-chrome)" node tests/web/signup/planted.mjs
+
+  start:
+    if: ${{ inputs.only == 'start' }}
+    name: start at 1440 in Arabic, five times
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TZ: Africa/Cairo
+      SUITE_CUTOUT: "on"
+      SUITE: tests/style/swarm/tools/suite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+
+      - name: Start at 1440 in Arabic, five times
+        run: |
+          set -eu
+          cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
+          cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
+          grep -q clearDataForOrigin "$SUITE/run.mjs" || cp tests/web/run.mjs "$SUITE/run.mjs"
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          node tests/web/release/shift.mjs www proof/start
+
+      - name: Proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-${{ inputs.sha }}-start
+          path: |
+            proof/start/**
+            !proof/start/**/profile/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  unread:
+    if: ${{ inputs.only == 'unread' }}
+    name: account cannot be read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Africa/Cairo
+      SUITE_CUTOUT: "on"
+      SUITE: tests/style/swarm/tools/suite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: |
+          set -eu
+          test "$(tr -d '[:space:]' < www/BUILD-SHA)" = "$NAMED"
+
+      - name: Account cannot be read
+        run: |
+          set -eu
+          cp tests/web/edge.mjs "$SUITE/drivers/cdp-edge.mjs"
+          cp tests/web/chromium.mjs "$SUITE/drivers/cdp.mjs"
+          grep -q clearDataForOrigin "$SUITE/run.mjs" || cp tests/web/run.mjs "$SUITE/run.mjs"
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          node tests/web/release/unread.mjs
+
+      - name: Proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-${{ inputs.sha }}-unread
+          path: |
+            proof/unread/**
+            !proof/unread/**/profile/**
+          if-no-files-found: warn
+          retention-days: 14
 
   signup:
     if: ${{ inputs.only == '' || inputs.only == 'signup' }}
