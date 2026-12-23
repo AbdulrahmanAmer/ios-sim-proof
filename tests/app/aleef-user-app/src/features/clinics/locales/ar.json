@@ -71,11 +71,16 @@
   "promo_until": "حتى",
   "discount_off": "خصم",
   "member_discounts_note": "تسري الخصومات على الخدمات المشمولة فقط، ويؤكد المركز الأسعار الأساسية قبل الخدمة.",
-  "additional_services": "خدمات إضافية",
+  "guaranteed_minimum": "خصم مضمون لا يقل عن {{percent}}",
+  "clinic_other_service": "خدمة أخرى",
   "every_day": "يوميًا",
   "clinic_closed": "مغلق",
   "partner_type_clinic": "عيادة",
   "partner_type_hospital": "مستشفى",
-  "partner_type_veterinary": "بيطري",
-  "partner_type_grooming": "تجميل"
+  "partner_type_veterinary": "عيادة بيطرية",
+  "partner_type_grooming": "تجميل",
+  "partner_type_pharmacy": "صيدلية",
+  "partner_type_specialty": "عيادة متخصصة",
+  "partner_type_emergency": "عيادة طوارئ",
+  "partner_type_mobile": "خدمة بيطرية متنقلة"
 }

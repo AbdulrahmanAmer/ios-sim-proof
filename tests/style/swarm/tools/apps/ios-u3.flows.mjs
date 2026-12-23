@@ -192,4 +192,53 @@ const staleLink = {
   },
 };
 
-export const newFlows = [lockScreen, bannedAtSignIn, unansweredRequest, messageKey, declineOffer, clinicDeclinedNewTime, staleLink].map((def) => wrapFlow(def, { appDir: "aleef-user-app" }));
+const CLINIC = "c1111111-1111-4111-8111-111111111111";
+const OPENINGS = [
+  { id: "till-midnight", hours: "9:00 AM - 12:00 AM", slot: "23:00" },
+  { id: "past-midnight", hours: "6:00 PM - 2:00 AM", slot: "01:00" },
+  { id: "all-day", hours: "12:00 AM - 12:00 AM", slot: "23:00" },
+];
+
+const everyDay = (hours) => JSON.stringify(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours })));
+
+const bookableDay = () => {
+  const now = new Date();
+  for (let ahead = 2; ; ahead++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
+    if (day.getMonth() === now.getMonth() || ahead > 6) return day;
+  }
+};
+
+const slotButton = (slot) => "[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim().startsWith('" + slot + "') && !b.disabled)";
+
+const lateHours = {
+  id: "N8", title: "a clinic open till midnight, past it, or all day can be booked at its late hours", persona: "dina", lane: "w6", limitSec: 240,
+  allowFailed: ["/rest/v1/rpc/book_appointment"],
+  mutations: { "closes-early": { hours: "9:00 AM - 5:00 PM" } },
+  async run(c) {
+    const day = bookableDay();
+    for (const opening of OPENINGS) {
+      const hours = process.env.S2_MUTATE?.includes("N8=closes-early") ? "9:00 AM - 5:00 PM" : opening.hours;
+      await c.patch("clinics?id=eq." + CLINIC, { working_hours: everyDay(hours) });
+      await c.clearCalls();
+      await c.open("/owner/network/" + CLINIC);
+      await c.waitText(c.t("book_appointment"));
+      await c.tap(c.t("book_appointment"));
+      c.need(opening.id + "-dialog", await c.waitText(c.t("select_service")), "the booking dialog did not open");
+      await c.tap(HELD_PET, { within: "[role=dialog]" });
+      await c.tap(c.t("service_checkup"), { within: "[role=dialog]" });
+      await c.tap(c.t("continue_button"), { within: "[role=dialog]" });
+      c.need(opening.id + "-calendar", await c.waitFor("!![...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === '" + day.getDate() + "' && !b.disabled)"), "no bookable day " + day.getDate());
+      await c.tap(String(day.getDate()), { within: "[role=dialog]" });
+      c.need(opening.id + "-slot", await c.waitText(c.t("select_time")) && await c.waitFor("!!" + slotButton(opening.slot)), "open " + hours + " and no " + opening.slot + " to take: " + (await dialogText(c)).slice(-200));
+      await c.tap(opening.slot, { within: "[role=dialog]" });
+      await c.tap(c.t("continue_button"), { within: "[role=dialog]" });
+      await c.tap(c.t("confirm_booking"), { within: "[role=dialog]" });
+      c.check(opening.id + "-closes", await c.waitFor("!document.querySelector('[role=dialog]')", 15000), "the dialog stayed open after Confirm");
+      const sent = await c.calls("/rest/v1/rpc/book_appointment", "POST");
+      c.check(opening.id + "-sent", sent.length === 1 && String(sent[0].json?.p_appointment_time).startsWith(opening.slot), "book_appointment: " + JSON.stringify(sent.map((s) => s.json?.p_appointment_time)));
+    }
+  },
+};
+
+export const newFlows = [lockScreen, bannedAtSignIn, unansweredRequest, messageKey, declineOffer, clinicDeclinedNewTime, staleLink, lateHours].map((def) => wrapFlow(def, { appDir: "aleef-user-app" }));

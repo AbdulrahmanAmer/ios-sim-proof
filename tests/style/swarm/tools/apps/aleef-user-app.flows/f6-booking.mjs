@@ -1,9 +1,10 @@
-const C1 = "c1111111-1111-4111-8111-111111111111", P1 = "a1111111-1111-4111-8111-111111111111", P2 = "a2222222-2222-4222-8222-222222222222";
-const HOURS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours: day === "Friday" ? "Closed" : "10:00 AM - 8:00 PM" }));
+export const C1 = "c1111111-1111-4111-8111-111111111111";
+const P1 = "a1111111-1111-4111-8111-111111111111", P2 = "a2222222-2222-4222-8222-222222222222";
+export const HOURS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours: day === "Friday" ? "Closed" : "10:00 AM - 8:00 PM" }));
 const TIME = "14:00";
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-function bookingDay() { const d = new Date(); for (let i = 2; i < 9; i++) { const c = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (c.getDay() !== 5 && c.getMonth() === d.getMonth()) return c; } return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2); }
+export function bookingDay() { const d = new Date(); for (let i = 2; i < 9; i++) { const c = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (c.getDay() !== 5 && c.getMonth() === d.getMonth()) return c; } return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2); }
 
 export default {
   id: "F6", title: "booking to confirmation", persona: "dina", lane: "w6",

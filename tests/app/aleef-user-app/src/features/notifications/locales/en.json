@@ -12,8 +12,8 @@
   "mark_all_as_read": "Mark all as read",
   "all_notifications_marked_read": "All notifications marked as read",
   "enable_notifications_title": "Stay in the Loop",
-  "enable_notifications_description": "Get reminders for upcoming appointments, pet health updates, and exclusive offers. We'll only send what matters.",
-  "enable_notifications": "Enable Notifications",
+  "enable_notifications_description": "We tell you when a clinic answers your booking, and remind you before visits and vaccinations.",
+  "enable_notifications": "Turn on",
   "not_now": "Not Now",
   "notif_appointment_approved": "Appointment Approved",
   "notif_appointment_scheduled": "Appointment Scheduled",
@@ -100,5 +100,14 @@
   "push_device_reconnect": "Reconnect this device",
   "push_device_enable_retry": "Enable or retry notifications",
   "notifications_blocked": "Notifications are blocked for Aleef Pal in this browser. To turn them on, open the site settings (the icon next to the web address), set Notifications to Allow, then come back here.",
-  "notifications_not_turned_on": "Notifications are still off. Tap Enable Notifications and choose Allow when your browser asks."
+  "notifications_not_turned_on": "Notifications are still off. Tap Turn on and choose Allow when your browser asks.",
+  "push_blocked_by_phone": "Your phone is blocking notifications for Aleef Pal.",
+  "open_settings": "Open settings",
+  "notifications_left_off": "Notifications are off. You can turn them on later in Preferences.",
+  "notif_followup_reminder": "Follow-up Reminder",
+  "notif_msg_followup_reminder": "{{clinicName}} is waiting for you to confirm the follow-up for {{petName}}",
+  "notif_action_reminder": "Your Answer Is Needed",
+  "notif_msg_action_reminder": "{{clinicName}} is waiting for your answer about the appointment for {{petName}}",
+  "notif_owner_unattended_check": "Are You on Your Way?",
+  "notif_msg_owner_unattended_check": "The appointment for {{petName}} has started and you are not checked in yet. If you cannot come, please call the clinic."
 }

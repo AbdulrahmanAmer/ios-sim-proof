@@ -12,8 +12,8 @@
   "mark_all_as_read": "تحديد الكل كمقروء",
   "all_notifications_marked_read": "تم تعليم جميع الإشعارات كمقروءة",
   "enable_notifications_title": "ابقَ على اطلاع",
-  "enable_notifications_description": "احصل على تذكيرات بالمواعيد القادمة، تحديثات صحة أليفك، والعروض الحصرية. سنرسل لك فقط ما يهمك.",
-  "enable_notifications": "تفعيل الإشعارات",
+  "enable_notifications_description": "نخبرك عندما ترد العيادة على حجزك، ونذكرك قبل الزيارات والتطعيمات.",
+  "enable_notifications": "تفعيل",
   "not_now": "ليس الآن",
   "notif_appointment_approved": "تمت الموافقة على الموعد",
   "notif_appointment_scheduled": "تم جدولة الموعد",
@@ -100,5 +100,14 @@
   "push_device_reconnect": "إعادة تفعيل هذا الجهاز",
   "push_device_enable_retry": "تفعيل الإشعارات أو إعادة المحاولة",
   "notifications_blocked": "الإشعارات محظورة لأليف بال في هذا المتصفح. لتفعيلها، افتح إعدادات الموقع (الأيقونة بجانب عنوان الموقع)، واختر السماح للإشعارات، ثم ارجع إلى هنا.",
-  "notifications_not_turned_on": "الإشعارات لا تزال متوقفة. اضغط على تفعيل الإشعارات واختر السماح عندما يسألك المتصفح."
+  "notifications_not_turned_on": "الإشعارات ما زالت متوقفة. اضغط تفعيل ثم اختر السماح عندما يسألك المتصفح.",
+  "push_blocked_by_phone": "هاتفك يمنع إشعارات أليف بال.",
+  "open_settings": "فتح الإعدادات",
+  "notifications_left_off": "الإشعارات متوقفة. يمكنك تشغيلها لاحقًا من التفضيلات.",
+  "notif_followup_reminder": "تذكير بالمتابعة",
+  "notif_msg_followup_reminder": "{{clinicName}} بانتظار تأكيدك لموعد متابعة {{petName}}",
+  "notif_action_reminder": "مطلوب ردك",
+  "notif_msg_action_reminder": "{{clinicName}} بانتظار ردك بخصوص موعد {{petName}}",
+  "notif_owner_unattended_check": "هل أنت في الطريق؟",
+  "notif_msg_owner_unattended_check": "بدأ موعد {{petName}} ولم يتم تسجيل وصولك بعد. إذا لم تتمكن من الحضور فاتصل بالعيادة."
 }

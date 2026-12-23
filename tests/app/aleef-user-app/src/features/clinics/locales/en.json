@@ -71,11 +71,16 @@
   "promo_until": "Until",
   "discount_off": "OFF",
   "member_discounts_note": "Discounts apply to covered services only. The clinic confirms normal service prices before treatment.",
-  "additional_services": "Additional services",
+  "guaranteed_minimum": "Guaranteed minimum {{percent}}",
+  "clinic_other_service": "Another service",
   "every_day": "Every day",
   "clinic_closed": "Closed",
   "partner_type_clinic": "Clinic",
   "partner_type_hospital": "Hospital",
-  "partner_type_veterinary": "Veterinary",
-  "partner_type_grooming": "Grooming"
+  "partner_type_veterinary": "Veterinary clinic",
+  "partner_type_grooming": "Grooming",
+  "partner_type_pharmacy": "Pharmacy",
+  "partner_type_specialty": "Specialty clinic",
+  "partner_type_emergency": "Emergency clinic",
+  "partner_type_mobile": "Mobile vet service"
 }

@@ -9,6 +9,9 @@ import f7 from "./aleef-user-app.flows/f7-checkout.mjs";
 import f8 from "./aleef-user-app.flows/f8-payment-return.mjs";
 import f9 from "./aleef-user-app.flows/f9-back.mjs";
 import f10 from "./aleef-user-app.flows/f10-sign-out-wipe.mjs";
+import f11 from "./aleef-user-app.flows/f11-step-top.mjs";
+import f12 from "./aleef-user-app.flows/f12-cursor-stays.mjs";
+import f13 from "./aleef-user-app.flows/f13-page-length.mjs";
 
 export { defaults } from "./aleef-user-app.flows/answers.mjs";
-export const flows = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10].map((def) => wrapFlow(def, { appDir: "aleef-user-app" }));
+export const flows = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13].map((def) => wrapFlow(def, { appDir: "aleef-user-app" }));

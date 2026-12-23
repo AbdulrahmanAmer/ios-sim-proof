@@ -30,22 +30,49 @@ export const upsertProfile = async (call) => {
   return { status: 200, body: rows[0] ?? null };
 };
 
+const BREEDS = {
+  dog: [[1, 'Golden Retriever'], [2, 'Labrador Retriever'], ['br-dog-2', 'German Shepherd'], [4, 'Belgian Malinois'], [5, 'Rottweiler'], ['br-dog-1', 'Beagle']],
+  cat: [[59, 'Egyptian Mau'], [60, 'Arabian Mau'], ['br-cat-1', 'Persian'], [62, 'Himalayan'], ['br-cat-2', 'Siamese']],
+  bird: [[100, 'Budgerigar (Budgie)'], [101, 'Cockatiel'], [102, 'Lovebird'], [103, 'African Grey Parrot'], [104, 'Macaw']],
+  rabbit: [[119, 'Holland Lop'], [120, 'Mini Lop'], [121, 'French Lop'], [122, 'English Lop'], [123, 'Netherland Dwarf']],
+  hamster: [[137, 'Syrian Hamster'], [138, 'Dwarf Campbell Hamster'], [139, 'Winter White Hamster'], [140, 'Roborovski Hamster'], [141, 'Chinese Hamster']],
+  guinea_pig: [[145, 'American Guinea Pig'], [146, 'Abyssinian Guinea Pig'], [147, 'Peruvian Guinea Pig'], [148, 'Teddy Guinea Pig'], [149, 'Silkie Guinea Pig']],
+  fish: [[154, 'Goldfish'], [155, 'Betta'], [156, 'Guppy'], [157, 'Molly'], [158, 'Platy']],
+  reptile: [[171, 'Bearded Dragon'], [172, 'Leopard Gecko'], [173, 'Crested Gecko'], [174, 'Tokay Gecko'], [175, 'Green Iguana']],
+  turtle: [[187, 'Red-Eared Slider'], [188, 'Yellow-Bellied Slider'], [189, 'Painted Turtle'], [190, 'African Sideneck Turtle'], [191, 'Russian Tortoise']],
+  horse: [[197, 'Arabian'], [198, 'Thoroughbred'], [199, 'Quarter Horse'], [200, 'Friesian'], [201, 'Andalusian']],
+  other: [[210, 'Unspecified']],
+};
+const COLORS = {
+  dog: [[1, 'Black', '#242424'], [2, 'White', '#F9F6F0'], ['co-dog-1', 'Brown', '#78442D'], [4, 'Chocolate', '#4D2E21'], [5, 'Cream', '#EAD6B1'], [6, 'Golden', '#D4A342']],
+  cat: [['co-cat-2', 'Black', '#242424'], [15, 'White', '#F8F7F3'], [16, 'Gray', '#86898C'], [17, 'Blue-gray', '#6C8091'], ['co-cat-1', 'Orange', '#DE8B41'], [19, 'Cream', '#E8D7AC']],
+  bird: [[29, 'Green', '#5F984A'], [30, 'Blue', '#4F83BA'], [31, 'Yellow', '#F0CE47'], [32, 'Red', '#C74D48'], [33, 'Orange', '#EFA14F'], [34, 'White', '#F7F6F1']],
+  rabbit: [[39, 'White', '#F5F3ED'], [40, 'Black', '#292929'], [41, 'Brown', '#79533D'], [42, 'Gray', '#939597'], [43, 'Cream', '#EAD9B6'], [44, 'Tan', '#BD9567']],
+  hamster: [[48, 'Golden', '#CFA254'], [49, 'Brown', '#8D603C'], [50, 'Black', '#282828'], [51, 'White', '#F5F5F2'], [52, 'Cream', '#EAD9B8'], [53, 'Gray', '#9D9D9D']],
+  guinea_pig: [[55, 'Brown', '#876040'], [56, 'Black', '#282828'], [57, 'White', '#F5F5F2'], [58, 'Golden', '#CDA557'], [59, 'Cream', '#E8D6AF'], [60, 'Gray', '#949494']],
+  fish: [[62, 'Gold', '#DCB141'], [63, 'Silver', '#C3C7CC'], [64, 'Red', '#D95D58'], [65, 'Blue', '#5A92D0'], [66, 'Black', '#272727'], [67, 'White', '#F5F5F3']],
+  reptile: [[72, 'Green', '#59865C'], [73, 'Brown', '#897254'], [74, 'Tan', '#B8A07A'], [75, 'Gray', '#969B98'], [76, 'Black', '#282828'], [77, 'Yellow', '#DDC765']],
+  turtle: [[81, 'Green', '#62875B'], [82, 'Olive', '#777A4D'], [83, 'Brown', '#806A4B'], [84, 'Gray', '#979894'], [85, 'Black', '#2E302B'], [86, 'Yellow', '#D5BA63']],
+  horse: [[88, 'Bay', '#845138'], [89, 'Chestnut', '#AE6B40'], [90, 'Black', '#292929'], [91, 'Gray', '#A4A5A5'], [92, 'White', '#F4F4EF'], [93, 'Palomino', '#D4AE69']],
+  other: [[98, 'White', '#F7F7F3'], [99, 'Black', '#292929'], [100, 'Brown', '#886249'], [101, 'Gray', '#989898'], [102, 'Golden', '#CDA650'], [103, 'Green', '#679569']],
+};
+const perSpecies = (table, row) => Object.entries(table).flatMap(([species_code, rows]) => rows.map((r, sort_order) => ({ species_code, sort_order, ...row(r) })));
 export const CATALOG = {
   pet_species: [
-    { code: 'cat', name_en: 'Cat', name_ar: 'قطة', icon: 'cat', sort_order: 1 },
-    { code: 'dog', name_en: 'Dog', name_ar: 'كلب', icon: 'dog', sort_order: 2 },
-  ],
-  pet_breeds: [
-    { id: 'br-cat-1', species_code: 'cat', name_en: 'Persian', name_ar: 'شيرازي', sort_order: 1 },
-    { id: 'br-cat-2', species_code: 'cat', name_en: 'Siamese', name_ar: 'سيامي', sort_order: 2 },
-    { id: 'br-dog-1', species_code: 'dog', name_en: 'Beagle', name_ar: 'بيجل', sort_order: 1 },
-    { id: 'br-dog-2', species_code: 'dog', name_en: 'German Shepherd', name_ar: 'جيرمن شيبرد', sort_order: 2 },
-  ],
-  pet_colors: [
-    { id: 'co-cat-1', species_code: 'cat', name_en: 'Orange', name_ar: 'برتقالي', hex_code: '#e8a33d', sort_order: 1 },
-    { id: 'co-cat-2', species_code: 'cat', name_en: 'Black', name_ar: 'أسود', hex_code: '#222222', sort_order: 2 },
-    { id: 'co-dog-1', species_code: 'dog', name_en: 'Brown', name_ar: 'بني', hex_code: '#8b5a2b', sort_order: 1 },
-  ],
+    ['dog', 'Dog', 'كلب', '🐕'],
+    ['cat', 'Cat', 'قط', '🐈'],
+    ['bird', 'Bird', 'طائر', '🐦'],
+    ['rabbit', 'Rabbit', 'أرنب', '🐇'],
+    ['hamster', 'Hamster', 'هامستر', '🐹'],
+    ['guinea_pig', 'Guinea pig', 'خنزير غينيا', '🐹'],
+    ['fish', 'Fish', 'سمك', '🐠'],
+    ['reptile', 'Reptile', 'زاحف', '🦎'],
+    ['turtle', 'Turtle', 'سلحفاة', '🐢'],
+    ['horse', 'Horse', 'حصان', '🐴'],
+    ['other', 'Other', 'أخرى', '🐾'],
+  ].map(([code, name_en, name_ar, icon], sort_order) => ({ code, name_en, name_ar, icon, sort_order })),
+  pet_breeds: perSpecies(BREEDS, ([id, name]) => ({ id, name_en: name, name_ar: name })),
+  pet_colors: perSpecies(COLORS, ([id, name, hex_code]) => ({ id, name_en: name, name_ar: name, hex_code })),
 };
 export const petCatalog = (call) => {
   if (call.method !== 'GET') return null;

@@ -7,12 +7,8 @@
   Array.prototype.forEach.call(root.querySelectorAll("[data-b]"), function (n) { nodes[n.getAttribute("data-b")] = n; });
   var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var canAnimate = typeof root.animate === "function";
-  var LIVE_AT_MS = 1200, SAFETY_MS = 10000, STILL_MS = 350, FPS = 60;
-  var BIG = D.big, STILL = D.still;
-  var BUILD = 1.55, ALIVE = 2.4, T_GROW = 0.45, T_HOME = 0.24;
-  var HAND = { cards: 0.8, mark: 0.55, general: 0.55 };
-  var LANDS = { cards: 0.78, mark: 0.72, general: 0 };
-  var FAST_TOTAL = 0.3, GROUND_FADE = 0.12, LAST_FADE = 0.18, REDUCED_FADE = 0.15;
+  var FPS = 60, BIG = D.big, STILL = D.still, APART = 92;
+  var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, HEARD_WITHIN = 0.07;
   var ACTS = ["pointerdown", "keydown", "wheel"];
   var ARM_AXIS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] };
   var ARM_KEYS = ["top", "right", "bottom", "left"];
@@ -35,7 +31,7 @@
       return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
     };
   };
-  var DECEL = bez(0.05, 0.7, 0.1, 1), ACCEL = bez(0.3, 0, 0.8, 0.15), STD = bez(0.2, 0, 0, 1), INOUT = bez(0.4, 0, 0.2, 1);
+  var DECEL = bez(0.05, 0.7, 0.1, 1), ACCEL = bez(0.3, 0, 0.8, 0.15), STD = bez(0.2, 0, 0, 1), INOUT = bez(0.4, 0, 0.2, 1), FLY = bez(0.4, 0, 0.4, 1);
   var spring = function (t, dur, zeta) {
     if (zeta === undefined) zeta = 0.72;
     if (t <= 0) return 0;
@@ -45,49 +41,41 @@
   var seg = function (t, s, d, e) { return (e || STD)(clamp((t - s) / d)); };
   var beat = function (p, start, up, hold, amp, zeta) { if (zeta === undefined) zeta = 0.62; return amp * (spring(p - start, up, zeta) - spring(p - start - up - hold, up * 1.15, zeta)); };
 
-  function rest() {
-    return { size: BIG, x: 0, y: 0, o: 1, sqx: 1, sqy: 1, armsOn: 1, sq: 0,
+  function pose() {
+    return { size: BIG, x: 0, y: 0, o: 1, sqx: 1, sqy: 1, armsOn: 1,
       arms: { top: 0, right: 0, bottom: 0, left: 0 }, reveal: { dog: 1, cat: 1, bird: 1 },
       a: { dogHead: 0, dogEar: 0, catHead: 0, catSquash: 1, birdWing: 0, birdBody: 0 } };
   }
-  function build(t, st) {
-    var out = 92 * seg(t, 0.26, 0.32, INOUT), inward = -10 * Math.sin(Math.PI * clamp((t - 0.08) / 0.18));
-    var home = 92 * spring(t - 0.58, 0.34, 0.8);
-    var d = t < 0.26 ? (t < 0.08 ? 0 : inward) : t < 0.58 ? out : Math.max(-3, 92 - home);
-    ARM_KEYS.forEach(function (k) { st.arms[k] = d; });
-    var lock = clamp((t - 0.8) / 0.22), sq = Math.sin(Math.PI * lock) * (1 - lock * 0.4);
+  function parted(st, by) {
+    ARM_KEYS.forEach(function (k) { st.arms[k] = by; });
+    return st;
+  }
+  function hidden(st, by) {
+    ["dog", "cat", "bird"].forEach(function (k) { st.reveal[k] = 1 - by; });
+    return st;
+  }
+  var REST = function () { return pose(); };
+  var APART_POSE = function () { return hidden(parted(pose(), APART), 1); };
+
+  var OPEN = { name: "open", length: 0.46, ends: APART_POSE, at: function (t) {
+    var st = pose();
+    st.size = lerp(STILL, BIG, seg(t, 0, 0.4));
+    ["bird", "cat", "dog"].forEach(function (k, i) { st.reveal[k] = 1 - seg(t, i * 0.025, 0.14, INOUT); });
+    return parted(st, t < 0.18 ? -10 * Math.sin(Math.PI * clamp((t - 0.05) / 0.13)) : APART * seg(t, 0.18, 0.28, INOUT));
+  } };
+  var GATHER = { name: "gather", length: 0.72, ends: REST, at: function (t) {
+    var lock = clamp((t - 0.22) / 0.22), sq = Math.sin(Math.PI * lock) * (1 - lock * 0.4);
+    var st = parted(pose(), Math.max(-3, APART * (1 - spring(t, 0.34, 0.8))));
     st.sqx = 1 + 0.035 * sq; st.sqy = 1 - 0.035 * sq;
-    var hide = function (at) { return 1 - seg(t, at, 0.16, INOUT); };
-    st.reveal.bird = hide(0.0); st.reveal.cat = hide(0.03); st.reveal.dog = hide(0.06);
-    [["dog", 0.92], ["cat", 1.06], ["bird", 1.2]].forEach(function (e) { if (t >= e[1]) st.reveal[e[0]] = seg(t, e[1], 0.36, INOUT); });
-    st.a.dogEar = beat(t, 1.22, 0.16, 0.05, 14, 0.45);
-    st.a.catHead = beat(t, 1.36, 0.2, 0.08, 6, 0.5);
-    st.a.birdWing = beat(t, 1.5, 0.16, 0.06, 22, 0.5);
+    ["dog", "cat", "bird"].forEach(function (k, i) { st.reveal[k] = seg(t, 0.26 + i * 0.07, 0.3, INOUT); });
     return st;
-  }
-  function alive(p, st) {
-    var q = 0.62, Dd = 0.05, Cc = 0.75 * q, Bd = 1.45 * q;
-    st.a.dogHead = beat(p, Dd, 0.4, 0.5, -7);
-    st.a.dogEar = beat(p, Dd + 0.12, 0.3, 0.5, 14, 0.42);
-    st.a.catHead = beat(p, Cc, 0.42, 0.55, 5);
-    st.a.catSquash = 1 - 0.07 * (spring(p - Cc, 0.42) - spring(p - Cc - 0.97, 0.48));
-    st.a.birdWing = beat(p, Bd, 0.24, 0.3, 6, 0.5) + beat(p, Bd + 0.62, 0.18, 0.04, 3, 0.5);
-    st.a.birdBody = beat(p, Bd - 0.06, 0.3, 0.34, -5);
-    return st;
-  }
-  function stillState() { var st = rest(); st.size = STILL; return st; }
-  function waitState(t) {
-    if (t < 0) return stillState();
-    var st = rest();
-    st.size = lerp(STILL, BIG, seg(t, 0, T_GROW, STD));
-    return t < BUILD ? build(t, st) : alive((t - BUILD) % ALIVE, st);
-  }
-  function blend(a, b, k) {
-    var o = rest();
-    ["size", "x", "y", "o", "sqx", "sqy", "armsOn", "sq"].forEach(function (f) { o[f] = lerp(a[f], b[f], k); });
-    ["arms", "reveal", "a"].forEach(function (g) { Object.keys(o[g]).forEach(function (f) { o[g][f] = lerp(a[g][f], b[g][f], k); }); });
-    return o;
-  }
+  } };
+  var ACT = 0.72;
+  var LIFE = [
+    { name: "dog", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.dogHead = beat(t, 0, 0.24, 0.16, -7); st.a.dogEar = beat(t, 0.06, 0.2, 0.18, 14, 0.5); return st; } },
+    { name: "cat", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.catHead = beat(t, 0, 0.24, 0.16, 5); st.a.catSquash = 1 - 0.01 * beat(t, 0.02, 0.24, 0.16, 7); return st; } },
+    { name: "bird", length: ACT, ends: REST, at: function (t) { var st = pose(); st.a.birdWing = beat(t, 0, 0.16, 0.06, 20, 0.5) + beat(t, 0.24, 0.14, 0.04, 9, 0.5); st.a.birdBody = beat(t, 0, 0.24, 0.16, -5); return st; } },
+  ];
 
   function look(st) {
     var k = st.size / BIG, out = {};
@@ -95,7 +83,6 @@
     var closing = Math.max(st.arms.top, st.arms.right, st.arms.bottom, st.arms.left);
     out.under = { opacity: (1 - clamp((closing - 2) / 22)) * st.armsOn };
     ARM_KEYS.forEach(function (key) { var ax = ARM_AXIS[key], d = st.arms[key]; out["arm-" + key] = { transform: "translate(" + (ax[0] * d / 10).toFixed(3) + "%," + (ax[1] * d / 10).toFixed(3) + "%)", opacity: st.armsOn }; });
-    out.sq = { opacity: st.sq };
     ["dog", "cat", "bird"].forEach(function (key) { var rv = st.reveal[key]; out["a-" + key] = { transform: "scale(" + (0.62 + 0.38 * DECEL(rv)).toFixed(5) + ")", opacity: rv <= 0.001 ? 0 : clamp(rv / 0.35) }; });
     out["dog-head"] = { transform: "rotate(" + st.a.dogHead.toFixed(3) + "deg)" };
     out["dog-ear"] = { transform: "rotate(" + st.a.dogEar.toFixed(3) + "deg)" };
@@ -104,51 +91,43 @@
     out["bird-wing"] = { transform: "rotate(" + st.a.birdWing.toFixed(3) + "deg)" };
     return out;
   }
+  function settled(st, goal, k) {
+    if (k <= 0) return st;
+    var out = pose();
+    ["size", "x", "y", "o", "sqx", "sqy", "armsOn"].forEach(function (f) { out[f] = lerp(st[f], goal[f], k); });
+    ["arms", "reveal", "a"].forEach(function (g) { Object.keys(out[g]).forEach(function (f) { out[g][f] = lerp(st[g][f], goal[g][f], k); }); });
+    return out;
+  }
 
   var running = [];
-  function sample(fn, from, dur) {
-    var n = Math.max(2, Math.round(dur * FPS)), tracks = {};
+  function sample(frameAt, length) {
+    var n = Math.max(2, Math.round(length * FPS)), tracks = {};
     for (var i = 0; i <= n; i++) {
-      var frame = fn(from + (dur * i) / n);
-      Object.keys(frame).forEach(function (key) { var f = frame[key]; f.offset = i / n; (tracks[key] = tracks[key] || []).push(f); });
+      var frame = frameAt((length * i) / n);
+      Object.keys(frame).forEach(function (key) { var f = frame[key]; f.at = (length * i) / n; (tracks[key] = tracks[key] || []).push(f); });
     }
-    Object.keys(tracks).forEach(function (key) {
-      var list = tracks[key], same = function (a, b) { return a.transform === b.transform && a.opacity === b.opacity && a.width === b.width && a.borderRadius === b.borderRadius; };
-      tracks[key] = list.filter(function (f, i) { return i === 0 || i === list.length - 1 || !(same(f, list[i - 1]) && same(f, list[i + 1])); });
-    });
     return tracks;
   }
-  function play(tracks, dur, options) {
-    Object.keys(tracks).forEach(function (key) {
-      var node = nodes[key] || options.extra && options.extra[key];
-      if (!node) return;
-      running.push(node.animate(tracks[key], { duration: dur * 1000, delay: options.delay || 0, iterations: options.iterations || 1, fill: options.fill || "both", easing: "linear" }));
+  function framesOf(list, length) {
+    var same = function (a, b) { return a.transform === b.transform && a.opacity === b.opacity; };
+    return list.filter(function (f, i) { return i === 0 || i === list.length - 1 || !(same(f, list[i - 1]) && same(f, list[i + 1])); }).map(function (f) {
+      var out = { offset: Math.min(1, f.at / length) };
+      if (f.transform !== undefined) out.transform = f.transform;
+      if (f.opacity !== undefined) out.opacity = f.opacity;
+      return out;
     });
   }
-  function freeze() { running.forEach(function (a) { a.pause(); }); }
-  function stopAll() { running.forEach(function (a) { a.cancel(); }); running = []; }
-
-  var tick = doc.createElement("i");
-  tick.style.cssText = "position:absolute;width:0;height:0;opacity:0";
-  root.appendChild(tick);
-  var clock = null;
-  if (!reduce && canAnimate) {
-    clock = tick.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e9 });
-    play(sample(function (t) { return look(waitState(t)); }, 0, BUILD), BUILD, { delay: STILL_MS });
+  function stopAll(list) { list.forEach(function (animation) { animation.cancel(); }); }
+  function run(tracks, length, over) {
+    var before = over ? [] : running;
+    var now = Object.keys(tracks).filter(function (key) { return nodes[key]; }).map(function (key) {
+      return nodes[key].animate(framesOf(tracks[key], length), { duration: length * 1000, fill: "both", easing: "linear" });
+    });
+    running = (over ? running : []).concat(now);
+    stopAll(before);
+    return now[0];
   }
-  function live() {
-    if (api.state !== "playing") return;
-    play(sample(function (p) { return look(alive(p, rest())); }, 0, ALIVE), ALIVE, { delay: STILL_MS + BUILD * 1000 - Number(clock.currentTime), iterations: Infinity, fill: "none" });
-  }
-
-  function hideNative() {
-    var cap = window.Capacitor;
-    if (!cap || typeof cap.isNativePlatform !== "function" || !cap.isNativePlatform()) return;
-    var plugin = cap.Plugins && cap.Plugins.SplashScreen;
-    var call = plugin && typeof plugin.hide === "function" ? plugin.hide({ fadeOutDuration: 0 }) : typeof cap.nativePromise === "function" ? cap.nativePromise("SplashScreen", "hide", { fadeOutDuration: 0 }) : null;
-    if (call && typeof call.then === "function") call.then(null, function () {});
-  }
-  requestAnimationFrame(function () { requestAnimationFrame(hideNative); });
+  function play(length, frameAt, over, then) { run(sample(frameAt, length), length, over).onfinish = then; }
 
   var rgbOf = function (text) {
     var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(text || "");
@@ -188,159 +167,179 @@
     return best;
   }
 
-  var api = { state: "playing", end: end };
-  var finish = null, ending = null;
-  var after = function (ms, fn) {
-    if (!canAnimate) { var id = setTimeout(fn, ms); return { cancel: function () { clearTimeout(id); }, onfinish: fn }; }
-    var clock = tick.animate([{ opacity: 0 }, { opacity: 0 }], { duration: Math.max(1, ms) }); clock.onfinish = fn; return clock;
-  };
-  if (clock) after(LIVE_AT_MS, live);
-  var safety = after(SAFETY_MS, function () { end({ kind: "general" }); });
+  var ask = null, ending = null, finish = null, begun = false, shown = false, film = null;
+  var tellStarted = null;
+  var api = { state: "playing", end: end, started: new Promise(function (resolve) { tellStarted = resolve; }) };
   var emit = function (name) { try { doc.dispatchEvent(new Event(name)); } catch (error) { var e = doc.createEvent("Event"); e.initEvent(name, false, false); doc.dispatchEvent(e); } };
-  var released = false, landed = false, reveal = null;
-  var release = function () {
-    if (released) return;
-    released = true;
+  var uncover = function () { doc.documentElement.classList.remove("boot-on"); };
+  var show = function () {
+    if (shown) return;
+    shown = true;
+    uncover();
     root.style.pointerEvents = "none";
-    doc.documentElement.classList.remove("boot-on");
-    ACTS.forEach(function (name) { window.addEventListener(name, done, { capture: true, passive: true }); });
-    if (canAnimate) nodes.ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GROUND_FADE * 1000, fill: "both", easing: "linear" });
     emit("aleef:boot-release");
   };
-  var land = function () { if (landed) return; landed = true; emit("aleef:boot-landing"); if (reveal) reveal(); };
   function done() {
     if (api.state === "done") return;
     api.state = "done";
-    stopAll();
-    reveal = null;
+    stopAll(running);
     ACTS.forEach(function (name) { window.removeEventListener(name, done, { capture: true }); });
     if (root.parentNode) root.parentNode.removeChild(root);
-    land();
+    show();
     emit("aleef:boot-done");
     if (finish) finish();
   }
-  function fade(target, at, dur) {
-    running.push(target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 1000, delay: at * 1000, fill: "both", easing: "linear" }));
+
+  function flying(from, r) {
+    var tx = (r[0] + r[2]) / 2 - window.innerWidth / 2, ty = (r[1] + r[3]) / 2 - window.innerHeight / 2, size = r[2] - r[0], start = from();
+    return { length: 0.46, at: function (t) {
+      var st = from(), e = FLY(clamp(t / 0.46));
+      parted(st, start.arms.top * (1 - seg(t, 0, 0.26, INOUT)));
+      ["dog", "cat", "bird"].forEach(function (k, i) { st.reveal[k] = lerp(start.reveal[k], 1, seg(t, 0.12 + i * 0.04, 0.24, INOUT)); });
+      st.x = tx * e; st.y = ty * e; st.size = lerp(BIG, size, e);
+      return look(st);
+    } };
   }
-  function end(plan) {
+  function leaving(from) {
+    var start = from();
+    return { length: 0.32, at: function (t) {
+      var st = from(), gone = seg(t, 0, 0.32, INOUT);
+      parted(st, start.arms.top * (1 + gone));
+      st.size = BIG * (1 - (start.arms.top ? 0 : 0.4) * gone);
+      st.o = 1 - gone;
+      return look(st);
+    } };
+  }
+  function armRect(st, k) {
+    var s = st.size / 1000, b = D.bounds[k], ax = ARM_AXIS[k], d = st.arms[k];
+    var ox = window.innerWidth / 2 - st.size / 2 + ax[0] * d * s, oy = window.innerHeight / 2 - st.size / 2 + ax[1] * d * s;
+    return [ox + b[0] * s, oy + b[1] * s, ox + b[2] * s, oy + b[3] * s];
+  }
+  function layPiece(k, target) {
+    var node = doc.createElement("div"), tint = doc.createElement("i");
+    node.className = "cd";
+    node.style.width = target.rect[2] - target.rect[0] + "px";
+    node.style.height = target.rect[3] - target.rect[1] + "px";
+    node.style.borderRadius = target.radius + "px";
+    node.style.transformOrigin = "0 0";
+    node.style.background = D.armFill[k];
+    node.style.opacity = "0";
+    tint.style.cssText = "position:absolute;inset:0;border-radius:inherit;opacity:0";
+    tint.style.background = target.colour || D.armFill[k];
+    node.appendChild(tint);
+    nodes["card-" + k] = node;
+    nodes["tint-" + k] = tint;
+  }
+  function pieceAt(from, to, e) {
+    var a = centreOf(from), b = centreOf(to), w = to[2] - to[0], h = to[3] - to[1];
+    var sx = lerp((from[2] - from[0]) / w, 1, e), sy = lerp((from[3] - from[1]) / h, 1, e);
+    return "translate(" + (lerp(a[0], b[0], e) - w * sx / 2).toFixed(2) + "px," + (lerp(a[1], b[1], e) - h * sy / 2).toFixed(2) + "px) scale(" + sx.toFixed(5) + "," + sy.toFixed(5) + ")";
+  }
+  function parting(from, cards) {
+    var start = from(), pick = assign(ARM_KEYS.map(function (k) { return armRect(start, k); }), cards);
+    var flights = ARM_KEYS.map(function (k, i) { return { key: k, target: cards[pick[i]], from: armRect(start, k), at: i * PIECE_STEP }; }).filter(function (flight) { return flight.target; });
+    flights.forEach(function (flight) { layPiece(flight.key, flight.target); });
+    CARD_DEPTH.forEach(function (k) { if (nodes["card-" + k]) root.appendChild(nodes["card-" + k]); });
+    return { length: 0.46, at: function (t) {
+      var st = from();
+      st.armsOn = 1 - clamp((t - CROSS / 2) / CROSS);
+      ["bird", "cat", "dog"].forEach(function (k, i) { st.reveal[k] = start.reveal[k] * (1 - seg(t, i * 0.01, 0.12, INOUT)); });
+      var out = look(st);
+      flights.forEach(function (flight) {
+        var e = FLY(clamp((t - flight.at) / (0.46 - flight.at)));
+        out["card-" + flight.key] = { transform: pieceAt(flight.from, flight.target.rect, e), opacity: clamp(t / CROSS) };
+        out["tint-" + flight.key] = { opacity: e };
+      });
+      return out;
+    } };
+  }
+  function pageIn(landed) {
+    return { length: 0.18, at: function (t) {
+      var out = { ground: { opacity: 1 - clamp(t / 0.09) } };
+      landed.forEach(function (key) { out[key] = { opacity: 1 - clamp((t - 0.09) / 0.09) }; });
+      return out;
+    } };
+  }
+  var onScreen = function (c) { return c && c.rect && c.rect[2] > c.rect[0] && c.rect[3] > c.rect[1] && c.rect[3] > 0 && c.rect[1] < window.innerHeight; };
+
+  function land(from) {
+    var plan = ask() || {}, cards = plan.kind === "cards" ? plan.cards.filter(onScreen).slice(0, ARM_KEYS.length) : [];
+    var movement = cards.length ? parting(from, cards) : plan.kind === "mark" ? flying(from, plan.rect) : leaving(from);
+    var landed = cards.length ? ARM_KEYS.map(function (k) { return "card-" + k; }).filter(function (key) { return nodes[key]; }) : plan.kind === "mark" ? ["mark"] : [];
+    ACTS.forEach(function (name) { window.addEventListener(name, done, { capture: true, passive: true }); });
+    play(movement.length, movement.at, false, function () {
+      if (api.state === "done") return;
+      show();
+      var page = pageIn(landed);
+      play(page.length, page.at, true, done);
+    });
+  }
+  function tracksOf(movement) {
+    var goal = movement.ends();
+    return sample(function (t) { return look(settled(movement.at(t), goal, clamp(1 - (movement.length - t) / 0.08))); }, movement.length);
+  }
+  function chain() {
+    var known = {}, tracks = {}, joints = [], begins = 0;
+    for (var i = 0; begins < GIVE_UP_AFTER; i++) {
+      var movement = i === 0 ? OPEN : i === 1 ? GATHER : LIFE[(i - 2) % LIFE.length], part = known[movement.name] = known[movement.name] || tracksOf(movement);
+      Object.keys(part).forEach(function (key) {
+        tracks[key] = (tracks[key] || []).concat(part[key].map(function (f) { return { transform: f.transform, opacity: f.opacity, at: begins + f.at }; }));
+      });
+      joints.push({ at: begins + movement.length, pose: movement.ends });
+      begins += movement.length + STILL_BETWEEN;
+    }
+    return { tracks: tracks, joints: joints, length: begins - STILL_BETWEEN };
+  }
+  function wait() {
+    film = chain();
+    film.shown = run(film.tracks, film.length);
+    film.stop = film.joints[film.joints.length - 1];
+    film.shown.onfinish = function () {
+      if (!ask) end(function () { return null; });
+      land(film.stop.pose);
+    };
+    if (ask) stopAtNextJoint();
+  }
+  function stopAtNextJoint() {
+    var heard = Number(film.shown.currentTime) / 1000 + HEARD_WITHIN;
+    film.stop = film.joints.filter(function (joint) { return joint.at >= heard; })[0] || film.stop;
+    running.forEach(function (animation) { animation.effect.updateTiming({ iterations: film.stop.at / film.length }); });
+  }
+
+  function end(measure) {
     if (ending) return ending;
     ending = new Promise(function (resolve) { finish = resolve; });
     api.state = "ending";
-    safety.onfinish = null; safety.cancel();
-    var tau = clock && clock.currentTime !== null ? (Number(clock.currentTime) - STILL_MS) / 1000 : -1;
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var cards = plan && plan.kind === "cards" ? (plan.cards || []).filter(function (c) { return c && c.rect && c.rect[2] > c.rect[0] && c.rect[3] > c.rect[1] && c.rect[3] > 0 && c.rect[1] < vh; }).slice(0, ARM_KEYS.length) : [];
-    var kind = plan && plan.kind === "cards" ? (cards.length ? "cards" : "general") : plan && plan.kind === "mark" && plan.rect ? "mark" : "general";
-    if (reduce || !canAnimate) {
-      stopAll();
-      release();
-      land();
-      if (!canAnimate) { done(); return ending; }
-      fade(root, 0, REDUCED_FADE);
-      after(REDUCED_FADE * 1000 + 30, done);
+    ask = measure;
+    if (!reduce && canAnimate) {
+      if (film && film.shown.playState !== "finished") stopAtNextJoint();
+      nodes.ground.style.opacity = "0.999";
+      frames(1, uncover);
       return ending;
     }
-    freeze();
-    release();
-    var fly = function () {
-      if (api.state !== "ending") return;
-      stopAll();
-      var fast = tau < 0;
-      var from = waitState(tau);
-      var tHome = fast ? 0 : T_HOME;
-      var tHand = fast ? Math.min(FAST_TOTAL, HAND[kind]) : HAND[kind];
-      var base = fast ? from : rest();
-      var at = function (t) { return t < tHome ? blend(from, rest(), DECEL(t / tHome)) : blend(base, base, 0); };
-      var hOf = function (t) { return clamp((t - tHome) / tHand); };
-      var landAt = tHome + LANDS[kind] * tHand;
-      var fn, extra = {};
-      if (kind === "general") {
-        fn = function (t) {
-          var st = at(t), h = hOf(t);
-          if (t >= tHome) {
-            var tuck = function (s) { return 1 - seg(h, s, 0.4, ACCEL); };
-            st.reveal.bird = tuck(0); st.reveal.cat = tuck(0.08); st.reveal.dog = tuck(0.16);
-            var g = seg(h, 0.25, 0.5, ACCEL);
-            st.size = st.size * (1 - 0.4 * g); st.o = 1 - g;
-          }
-          return look(st);
-        };
-        reveal = function () { after((tHome + tHand) * 1000 + 30, done); };
-      } else if (kind === "mark") {
-        var r = plan.rect, tx = (r[0] + r[2]) / 2 - vw / 2, ty = (r[1] + r[3]) / 2 - vh / 2, size = r[2] - r[0];
-        fn = function (t) {
-          var st = at(t), e = STD(clamp(hOf(t) / 0.7));
-          if (t >= tHome) { st.x = lerp(base.x, tx, e); st.y = lerp(base.y, ty, e); st.size = lerp(base.size, size, e); }
-          return look(st);
-        };
-        reveal = function () { fade(nodes.mark, 0, LAST_FADE); after(LAST_FADE * 1000 + 30, done); };
-      } else {
-        var s = base.size / 1000, ox = vw / 2 + base.x - base.size / 2, oy = vh / 2 + base.y - base.size / 2;
-        var starts = ARM_KEYS.map(function (k) { var b = D.bounds[k]; return [ox + b[0] * s, oy + b[1] * s, ox + b[2] * s, oy + b[3] * s]; });
-        var pick = assign(starts, cards);
-        var mid = [vw / 2 + base.x, vh / 2 + base.y];
-        var cardNodes = {};
-        ARM_KEYS.forEach(function (k, i) {
-          var node = doc.createElement("div");
-          node.className = "cd";
-          var size = pick[i] >= 0 ? cards[pick[i]].rect : starts[i];
-          node.style.width = Math.max(1, size[2] - size[0]) + "px";
-          node.style.height = Math.max(1, size[3] - size[1]) + "px";
-          node.style.transformOrigin = "0 0";
-          node.style.background = D.armFill[k];
-          node.style.opacity = "0";
-          var target = pick[i] >= 0 ? cards[pick[i]] : null;
-          if (target && target.colour) {
-            var tint = doc.createElement("i");
-            tint.style.cssText = "position:absolute;inset:0;border-radius:inherit;opacity:0";
-            tint.style.background = target.colour;
-            node.appendChild(tint);
-            extra["tint-" + k] = tint;
-          }
-          cardNodes["card-" + k] = node;
-          extra["card-" + k] = node;
-        });
-        CARD_DEPTH.forEach(function (k) { root.appendChild(cardNodes["card-" + k]); });
-        fn = function (t) {
-          var st = at(t), h = hOf(t), handOn = t >= tHome;
-          if (handOn) {
-            var pinch = ACCEL(clamp(h / 0.34));
-            st.armsOn = 0; st.sq = pinch < 0.999 ? 1 : 0;
-            st.size = base.size * (1 - 0.85 * pinch);
-            st.reveal.bird = 1 - seg(h, 0, 0.2, ACCEL); st.reveal.cat = 1 - seg(h, 0.05, 0.2, ACCEL); st.reveal.dog = 1 - seg(h, 0.1, 0.2, ACCEL);
-            st.arms = { top: 0, right: 0, bottom: 0, left: 0 };
-          }
-          var out = look(st);
-          ARM_KEYS.forEach(function (k, i) {
-            var sr = starts[i], ti = pick[i], target = ti >= 0 ? cards[ti] : null;
-            var tr = target ? target.rect : [mid[0], mid[1], mid[0], mid[1]];
-            var e = STD(clamp((h - 0.14 - i * 0.035) / 0.5)), ax = ARM_AXIS[k];
-            var c0 = centreOf(sr), c2 = centreOf(tr), c1 = [c0[0] + ax[0] * 75, c0[1] + ax[1] * 75], u = 1 - e;
-            var cx = u * u * c0[0] + 2 * u * e * c1[0] + e * e * c2[0], cy = u * u * c0[1] + 2 * u * e * c1[1] + e * e * c2[1];
-            var w = lerp(sr[2] - sr[0], tr[2] - tr[0], e), hh = lerp(sr[3] - sr[1], tr[3] - tr[1], e);
-            var radius = Math.max(0, Math.min(lerp(97.5 * s, target ? target.radius : 0, e), w / 2, hh / 2));
-            var box = target ? target.rect : sr, bw = Math.max(1, box[2] - box[0]), bh = Math.max(1, box[3] - box[1]);
-            var sx = Math.max(0.0001, w / bw), sy = Math.max(0.0001, hh / bh);
-            out["card-" + k] = {
-              transform: "translate(" + (cx - w / 2).toFixed(2) + "px," + (cy - hh / 2).toFixed(2) + "px) scale(" + sx.toFixed(5) + "," + sy.toFixed(5) + ")",
-              borderRadius: (radius / sx).toFixed(2) + "px / " + (radius / sy).toFixed(2) + "px",
-              opacity: handOn ? (target ? 1 : 1 - e) : 0,
-            };
-            if (extra["tint-" + k]) out["tint-" + k] = { opacity: STD(e) };
-          });
-          return out;
-        };
-        reveal = function () {
-          Object.keys(cardNodes).forEach(function (key) { fade(cardNodes[key], 0, LAST_FADE); });
-          after(LAST_FADE * 1000 + 30, done);
-        };
-      }
-      play(sample(fn, 0, Math.max(tHome + tHand, 0.05)), Math.max(tHome + tHand, 0.05), { extra: extra });
-      if (kind === "general") land(); else after(landAt * 1000, land);
-    };
-    requestAnimationFrame(fly);
+    show();
+    if (canAnimate) root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REDUCED_FADE * 1000, fill: "both" }).onfinish = done;
+    else done();
     return ending;
   }
+
+  function frames(n, then) { requestAnimationFrame(function () { if (n > 1) frames(n - 1, then); else then(); }); }
+  function hideSplash(then) {
+    var cap = window.Capacitor;
+    if (!cap || typeof cap.isNativePlatform !== "function" || !cap.isNativePlatform()) { then(); return; }
+    var plugin = cap.Plugins && cap.Plugins.SplashScreen;
+    var answer = plugin && typeof plugin.hide === "function" ? plugin.hide({ fadeOutDuration: 0 }) : typeof cap.nativePromise === "function" ? cap.nativePromise("SplashScreen", "hide", { fadeOutDuration: 0 }) : null;
+    if (answer && typeof answer.then === "function") answer.then(then, then);
+    frames(SPLASH_FRAMES, then);
+  }
+  function begin() {
+    if (begun) return;
+    begun = true;
+    if (!reduce && canAnimate) wait();
+    frames(1, tellStarted);
+  }
+  if (doc.hidden) tellStarted();
+  frames(2, function () { hideSplash(function () { frames(2, begin); }); });
 
   window.aleefBoot = api;
 })();

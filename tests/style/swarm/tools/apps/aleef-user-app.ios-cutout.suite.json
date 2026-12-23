@@ -25,7 +25,7 @@
   },
   "flows": "./ios-cutout.flows.mjs",
   "localeKeys": "./aleef-user-app.locale-keys.json",
-  "ready": "!/Preparing your Aleef Pal experience/.test(document.body.innerText)",
+  "ready": "!/Preparing your Aleef Pal experience/.test(document.body.innerText) && !document.getElementById('boot')",
   "langKey": "app_language",
   "allowConsole": [],
   "allowOrigins": [],
