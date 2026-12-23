@@ -75,7 +75,7 @@ jobs:
   film:
     name: film again
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     env:
       TZ: Africa/Cairo
       HOME_DIR: tests/clinic
@@ -97,13 +97,25 @@ jobs:
         working-directory: tests/clinic
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/again.mjs app/dist-e2e out/film
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/film
+      - name: The landings
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/landings --landings
       - name: The old rules planted
         if: ${{ !cancelled() }}
         working-directory: tests/clinic
         run: |
           export SUITE_BROWSER="$(command -v google-chrome)"
-          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/again.mjs app/dist-e2e out/film-planted --plant
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/film-planted --plant
+      - name: The landings with the old rules planted
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 720 node style/clinic/film/again.mjs app/dist-e2e out/landings-planted --landings --plant
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
