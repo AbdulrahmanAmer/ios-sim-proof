@@ -66,7 +66,7 @@
     },
     {
       "file": "tests/style/swarm/tools/suite/drivers/webdriver.mjs",
-      "sha256": "df90ae289774df717978b2dc1e155d73e261a332116c02960714aca7e27df504"
+      "sha256": "9f9f3bb95cc2f29e19ac0f834adecdb86b30924a99d1ba897c0d9dbb56f0b44b"
     },
     {
       "file": "tests/style/swarm/tools/suite/drivers/inpage.mjs",

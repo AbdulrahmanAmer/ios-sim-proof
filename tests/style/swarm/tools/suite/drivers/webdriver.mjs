@@ -93,15 +93,15 @@ function makePage(wire, inApp, onClose) {
     },
     eval: ev,
     waitFor: async (expression, ms = 15000) => { const until = Date.now() + ms; for (;;) { let v = false; try { v = await ev(expression, 5000); } catch {} if (v) return v; if (Date.now() > until) throw new Error("waitFor: not true in " + ms + " ms: " + expression.slice(0, 120)); await sleep(150); } },
-    settle: async (ms = 15000, quietMs = 700) => {
+    settle: async (ms = 15000, quietMs = 700, ready = null) => {
       const until = Date.now() + ms; let last = -1, since = Date.now();
       for (;;) {
         let st = null; try { st = await ev("({ ready: document.readyState, n: performance.getEntriesByType('resource').length })", 5000); } catch {}
-        if (st && st.ready === "complete") { if (st.n !== last) { last = st.n; since = Date.now(); } else if (Date.now() - since >= quietMs) return true; }
+        if (st && st.ready === "complete" && (!ready || (await ev("!!(" + ready + ")", 5000).catch(() => false)))) { if (st.n !== last) { last = st.n; since = Date.now(); } else if (Date.now() - since >= quietMs) return true; }
         if (Date.now() > until) return false; await sleep(100);
       }
     },
-    click: async (css) => { await raw(SCROLL_TO_CENTRE, [css], 15000); const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/click"), {}, 15000); },
+    click: async (css) => { for (const until = Date.now() + 15000; ;) { try { await find(wire, css); break; } catch (e) { if (Date.now() > until) throw e; await sleep(200); } } await raw(SCROLL_TO_CENTRE, [css], 15000); const el = await find(wire, css); await wire.call("POST", wire.s("/element/" + el + "/click"), {}, 15000); },
     type: async (css, text) => {
       for (let n = 1; ; n++) {
         const el = await find(wire, css);
