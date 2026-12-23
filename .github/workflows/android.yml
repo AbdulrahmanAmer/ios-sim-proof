@@ -82,7 +82,8 @@ jobs:
 
       - name: Picture and video tools
         run: |
-          python3 -m pip install --break-system-packages pillow==13.0.0
+          sudo python3 -m pip install --break-system-packages pillow==13.0.0
+          python3 -I -c "import PIL; print(PIL.__version__)"
           command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
 
       - name: Emulator lanes

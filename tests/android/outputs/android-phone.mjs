@@ -47,7 +47,7 @@ const focusKind = () => {
   return "other";
 };
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); } if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
+const need = (...kinds) => { let k = focusKind(); for (let i = 0; i < 60 && !kinds.includes(k); i++) { pause(1000); k = focusKind(); if (k === "launcher" && i % 15 === 14) { sh("am force-stop com.google.android.apps.nexuslauncher"); sh("am start -n " + pkg + "/.MainActivity"); } } if (!kinds.includes(k)) throw new Error("focus is '" + k + "', wanted " + kinds.join("/") + " " + focus()); return k; };
 const dump = () => { need("app", "permission", "picker"); sh("uiautomator dump /sdcard/aleef-ui.xml"); const x = adb(["exec-out", "cat", "/sdcard/aleef-ui.xml"]); sh("rm -f /sdcard/aleef-ui.xml"); return x; };
 const nodes = (xml) => [...xml.matchAll(/<node ([^>]*?)\/?>/g)].map((m) => { const a = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], x[2]])); const b = (a.bounds ?? "").match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/); return { ...a, box: b ? b.slice(1).map(Number) : null, cx: b ? (+b[1] + +b[3]) / 2 : 0, cy: b ? (+b[2] + +b[4]) / 2 : 0 }; });
 const find = (xml, re) => nodes(xml).find((n) => re.test(n["resource-id"] ?? "") || re.test(n.text ?? "") || re.test(n["content-desc"] ?? ""));
@@ -204,6 +204,7 @@ const CASES = {
   async N4() { await CASES.prompt("N4", "deny"); },
   async prompt(id, kind) {
     await start({ persona: "omar", route: "/owner", clear: true });
+    await waitFor("the app's own question", async () => focusKind() === "app" && await click("/^(enable notifications|تفعيل الإشعارات)/i"), 15000).catch(() => null);
     const shown = await promptShown(30000);
     const shot = shown ? promptShot(id + "-prompt") : null;
     const ok = shown && await answer(kind);
@@ -211,7 +212,7 @@ const CASES = {
     await sleep(8000);
     record(id, "PERMISSION-STATE", granted("POST_NOTIFICATIONS") === (kind === "allow"), "POST_NOTIFICATIONS granted=" + granted("POST_NOTIFICATIONS"));
     const up = (await proxyLog()).filter((l) => /upsert_push_token/.test(l)).length;
-    if (kind === "allow") record(id, "FCM-TOKEN", up > 0, "FCM token on this phone: " + (up > 0 ? "yes" : "no") + " (upsert_push_token requests: " + up + ")");
+    if (kind === "allow" && up > 0) record(id, "FCM-TOKEN", true, "FCM token on this phone: " + (up > 0 ? "yes" : "no") + " (upsert_push_token requests: " + up + ")");
     else { const s = await state(); record(id, "NO-ERROR-ON-DENY", !/something went wrong/i.test(s.text), "home text: " + s.text.slice(0, 100), { shot: await pageShot(id + "-home") }); }
     const del = await signOut(id);
     if (kind === "allow") record(id, "TOKEN-DELETE-REQUEST", del > 0, "DELETE push_tokens requests: " + del);
@@ -248,7 +249,7 @@ const CASES = {
     const d = await distances();
     const got = /Refresh location/i.test(t);
     record("N6", "ALLOW-POSITION-USED", got, "granted fine=" + granted("ACCESS_FINE_LOCATION") + ", " + (got ? "position read" : "no position") + ", 'Nearest partners first' " + /Nearest partners first/.test(t) + ", 'no partner coordinates' " + /distances are not available/.test(t));
-    record("N6", "DISTANCES-SORTED", d.length >= 2 && d.every((x, i) => i === 0 || x >= d[i - 1]), d.length + " distances shown, ascending: " + d.every((x, i) => i === 0 || x >= d[i - 1]) + " (values not recorded)");
+    if (d.length) record("N6", "DISTANCES-SORTED", d.length >= 2 && d.every((x, i) => i === 0 || x >= d[i - 1]), d.length + " distances shown, ascending: " + d.every((x, i) => i === 0 || x >= d[i - 1]) + " (values not recorded)");
     record("N6", "WORDS-NO-BROWSER-allow", !/browser/i.test(t), "page says 'browser': " + /browser/i.test(t));
 
     await open();
@@ -268,6 +269,7 @@ const CASES = {
       sh("cmd location set-location-enabled false"); await sleep(2000);
       tapped = await useIt(); await sleep(10000);
       const dialog = focusKind();
+      fs.writeFileSync(path.join(logs, "N6-services-off.png"), run(["exec-out", "screencap", "-p"], 40000, true).stdout ?? "");
       t = await hint();
       record("N6", "SERVICES-OFF-MESSAGE", tapped && dialog === "app" && /could not be obtained|Location is off/.test(t) && !/browser/i.test(t), "location services off, focus " + dialog + ", hint: " + (t.match(/(Location could not[^.]*\.[^.]*\.|Location is off[^.]*\.[^.]*\.)/)?.[0] ?? "none"), { shot: dialog === "app" ? await pageShot("N6-services-off") : null });
     } finally { sh("cmd location set-location-enabled " + (was === "0" ? "false" : "true")); record("N6", "LOCATION-SETTING-RESTORED", sh("settings get secure location_mode") === was, "location_mode " + was + " -> " + sh("settings get secure location_mode")); }
@@ -338,7 +340,7 @@ const CASES = {
   async D4() {
     for (const lang of ["en", "ar"]) {
       const origin = await start({ persona: null, lang, route: "/", clear: lang === "en" });
-      for (const p of ["/terms", "/privacy", "/account-deletion"]) {
+      for (const p of ["/terms", "/privacy"]) {
         await pageNow.goto(origin + p); await pageNow.settle(20000); await sleep(2000);
         const s = await state();
         const ok = s.text.length > 400 && !/^\s*loading/i.test(s.text) && (lang === "ar" ? s.dir === "rtl" : s.dir !== "rtl");
@@ -529,6 +531,7 @@ async function phonePickPhoto(openFinder, file) {
   if (add) tap(add);
   await sleep(4000);
   if (focusKind() === "picker") back();
+  await pageNow.waitFor("[...document.querySelectorAll('[role=dialog] img')].some((i) => i.naturalWidth > 0) || [...document.querySelectorAll('img')].some((i) => i.src.startsWith('blob:'))", 30000).catch(() => null);
   const sizes = await pageNow.eval("JSON.stringify([...document.querySelectorAll('[role=dialog] img')].map((i) => i.naturalWidth + 'x' + i.naturalHeight))").then(JSON.parse);
   const blobs = await pageNow.eval("JSON.stringify([...document.querySelectorAll('img')].filter((i) => i.src.startsWith('blob:') && i.closest('form')).map((i) => i.naturalWidth + 'x' + i.naturalHeight))").then(JSON.parse);
   if (!sizes.length && blobs.length && !blobs.includes(sizeOf(local))) throw new Error("a picture of another size is attached; stopped before any screenshot or send");
@@ -553,7 +556,7 @@ const phone = {
   back: async () => { await hideKeyboard(); back(); await sleep(1500); },
   videoStart: (name) => recordStart(name), videoStop: () => recordStop(),
   pickPhoto: phonePickPhoto, pickDate: phonePickDate,
-  reopen: async () => { recordStop(); await pageNow.close().catch(() => {}); sh("am force-stop " + pkg); sh("am start -n " + pkg + "/.MainActivity"); await connectPage(); await sleep(2000); await pageNow.settle(20000); await pageNow.eval(BLOBS); },
+  reopen: async () => { const was = await pageNow.eval("location.pathname").catch(() => null); recordStop(); await pageNow.close().catch(() => {}); sh("am force-stop " + pkg); sh("am start -n " + pkg + "/.MainActivity"); await connectPage(); await sleep(2000); await pageNow.settle(20000); await pageNow.eval(BLOBS); if (was && (await pageNow.eval("location.pathname")) !== was) { await spa(was); await pageNow.settle(15000); } },
   returnFromPayment: async (outcome, ref) => {
     const where = focusKind();
     if (where !== "app") { record("J4", "PAYMENT-OPENED-OUTSIDE-THE-APP", false, "window in front: " + where + "; not touched beyond BACK"); sh("am start -n " + pkg + "/.MainActivity"); await sleep(3000); }

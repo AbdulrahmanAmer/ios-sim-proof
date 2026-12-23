@@ -1,5 +1,8 @@
+import fs from "node:fs";
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BACKEND = "http://127.0.0.1:9100";
+const CATALOGUE = JSON.parse(fs.readFileSync(new URL("../catalogue.json", import.meta.url), "utf8"));
 
 export async function makeGate(_url, proxyOrigin) {
   const gate = { mode: { delay: 0, status: 0 }, seen: [], log: [], cuts: new Map() };
@@ -15,6 +18,7 @@ export async function makeGate(_url, proxyOrigin) {
 
   async function route(method, pathAndQuery, headers, body) {
     const path = pathAndQuery.split("?")[0];
+    if (method === "GET" && (path === "/rest/v1/pet_species" || path === "/rest/v1/pet_breeds")) return json(CATALOGUE[path.slice(9)]);
     if (plant && method !== "OPTIONS" && path.includes(plant)) return json({ message: "planted fault" }, 500);
     if (path === "/functions/v1/delete-my-account" && method !== "OPTIONS" && gate.deletion) return json(gate.deletion.body, gate.deletion.status);
     if (path === "/functions/v1/create-paymob-intention" && method === "POST") gate.orderRef = JSON.parse(body.toString()).orderRef;
