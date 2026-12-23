@@ -265,6 +265,8 @@ export const SCREENS = [
   ["S-D02", "null-checkin-never-came", { as: "owner", path: "/app/pets/" + PETS.luna.id, before: nullOwner, fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
   ["S-D02", "null-vaccines-went-home", { as: "owner", path: "/app/pets/" + PETS.rex.id, before: nullOwner, fault: closedFile, wait: 4000, then: tap("patient.tabs.vaccinations") }],
   ["S-D02", "null-checkin-went-home", { as: "owner", path: "/app/pets/" + PETS.rex.id, before: nullOwner, fault: closedFile, wait: 4000, then: tap("reads.checkIn") }],
+  ["S-H01", "head-late-before-the-day", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }), fault: { match: "rpc/get_clinic_", delayMs: 30000, times: 9 }, early: true }],
+  ["S-H01", "head-late-after-the-day", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-only-late", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "00:05:00" }) }],
   ["S-E02", "dashboard-two-at-once", { as: "owner", path: "/app/dashboard", before: todayBecomes({ appointment_time: "23:30:00" }) }],
   ["S-E02", "dashboard-failed", { as: "owner", path: "/app/dashboard", fault: { match: "rpc/get_clinic_", status: 500, times: 99 }, wait: 9000 }],
