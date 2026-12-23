@@ -19,12 +19,16 @@ on:
         description: "third macOS label"
         default: macos-26
         type: string
+      safari:
+        description: "no skips the desktop Safari jobs"
+        default: "yes"
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-proof-split
+  group: ios-proof-split-${{ inputs.mac_3 }}
   cancel-in-progress: false
 
 env:
@@ -36,6 +40,7 @@ env:
 
 jobs:
   safari:
+    if: ${{ inputs.safari != 'no' }}
     strategy:
       fail-fast: false
       matrix:
