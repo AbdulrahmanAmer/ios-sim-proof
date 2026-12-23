@@ -63,7 +63,39 @@ try {
     if (!response.ok) throw new Error(method + " " + route.split("?")[0] + ": " + response.status);
   };
 
-  for (const lang of ["en", "ar"]) {
+  if (process.argv.includes("--language")) {
+    for (const [kind, address] of [["offer", "/agreement/nile-paws-clinic#" + offerCode], ["signing", "/agreement/nile-paws-clinic#" + signingCode]]) {
+      for (const lang of ["en", "ar"]) for (const theme of ["light", "dark"]) for (const size of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) {
+        const page = await browser.open();
+        const result = { name: ["language", kind, lang, theme, size[0]].join("_"), kind: "language", faults: [] };
+        try {
+          await page.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
+          await send("POST", "/__dev/reset", {});
+          await send("PATCH", "/rest/v1/_proposals?token=eq." + offer, { language: lang });
+          await page.viewport(...size);
+          await page.init(signedOutScript(api.origin));
+          await page.init("try { localStorage.setItem('i18nextLng', '" + lang + "'); localStorage.setItem('theme', '" + theme + "'); localStorage.setItem('permissions_asked', 'true'); } catch (e) {}");
+          await page.goto(site.origin + address);
+          await page.settle(20000, 900, null);
+          await page.waitFor("!document.getElementById('boot')", 20_000);
+          await page.settle(8000, 900, null);
+          const seen = await page.eval("(() => { const buttons = [...document.querySelectorAll('button')].filter((one) => ['English', '\\u0627\\u0644\\u0639\\u0631\\u0628\\u064a\\u0629'].includes(one.textContent.trim()) && one.closest('[role=dialog]')); return { inside: buttons.filter((one) => { const box = one.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && box.height >= 44; }).length, asked: buttons.length, sideways: document.documentElement.scrollWidth - innerWidth, dark: document.documentElement.classList.contains('dark') }; })()");
+          Object.assign(result, seen);
+          if (seen.asked !== 2) result.faults.push("the language window has " + seen.asked + " language buttons");
+          else if (seen.inside !== 2) result.faults.push("a language button is cut off or under 44 px");
+          if (seen.sideways > 1) result.faults.push("the page scrolls sideways by " + seen.sideways + " px");
+          if (seen.dark !== (theme === "dark")) result.faults.push("the theme is not " + theme);
+          await page.screenshot(path.join(OUT, result.name + ".png"));
+        } catch (error) {
+          result.faults.push("stopped: " + String(error.message).split(/\r?\n/)[0].slice(0, 160));
+        } finally {
+          await page.close().catch(() => {});
+        }
+        results.push(result);
+        console.log((result.faults.length ? "RED  " : "OK   ") + result.name + (result.faults.length ? "  " + result.faults.join("; ") : ""));
+      }
+    }
+  } else for (const lang of ["en", "ar"]) {
     for (const who of ["signed-out", "signed-in"]) {
       for (const size of WIDTHS) {
         const seen = {};
@@ -163,4 +195,4 @@ try {
 }
 const red = results.filter((one) => one.faults.length).length;
 console.log(results.length + " opened, " + red + " red");
-process.exitCode = red || results.filter((one) => one.kind !== "map").length !== 2 * 2 * WIDTHS.length * CASES.length ? 1 : 0;
+process.exitCode = red || results.filter((one) => one.kind !== "map").length !== (process.argv.includes("--language") ? 32 : 2 * 2 * WIDTHS.length * CASES.length) ? 1 : 0;
