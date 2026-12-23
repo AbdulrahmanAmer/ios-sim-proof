@@ -305,6 +305,7 @@ function makePage(channel, { shot, tapsFile, onClose }) {
     logs,
     get native() { return channel.page?.native === true; },
     init: async (source) => { inits.push(source); },
+    clearInit: async () => { inits.length = 0; },
     reroute: async (from, to) => { if (from !== to) throw new Error("inpage: cannot re-route " + from + " to " + to + "; build the bundle for the fake's origin"); },
     viewport: async () => {},
     goto: async (url) => {

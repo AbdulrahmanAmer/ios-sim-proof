@@ -70,7 +70,7 @@
     },
     {
       "file": "tests/style/swarm/tools/suite/drivers/inpage.mjs",
-      "sha256": "838ddeddb464888c1f562e1c87be3537c54336bc777b5e8074dacc37a60f4eac"
+      "sha256": "d5027a2327440f34f590776d9dc666eea4c4bc7d746271c0f669bfc3c9616b69"
     },
     {
       "file": "tests/style/swarm/tools/suite/flows/kit.mjs",
