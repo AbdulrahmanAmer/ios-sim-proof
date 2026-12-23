@@ -68,7 +68,7 @@ const nullOwner = async (c) => {
 const closedFile = { match: "rpc/get_pet_", status: 403, times: 99 };
 const kindOf = (petId, species) => async (c) => {
   await c.patch("_pets?id=eq." + petId, { species });
-  await c.patch("_appts?id=eq.ap1", { pet_species: species });
+  await c.patch("_appts?id=eq.ap1", { pet_species: species, pet: { id: petId, name: "Mishmish", species, breed: "Persian", owner_name: "Dina Sample", owner_phone: "01000000000" } });
 };
 const onlyToday = (appointment) => async (c) => { await c.patch("_appts?id=eq." + (appointment === "ap1" ? "ap2" : "ap1"), { status: "cancelled" }); };
 const inTurn = (...steps) => async (c) => { for (const step of steps) await step(c); };
