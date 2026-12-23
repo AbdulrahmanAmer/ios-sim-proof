@@ -202,7 +202,7 @@ export async function openChannel(port) {
   };
   const server = http.createServer(async (req, res) => {
     let raw = "";
-    for await (const part of req) raw += part;
+    try { for await (const part of req) raw += part; } catch { return; }
     if (req.method === "OPTIONS") { res.writeHead(204, CORS); return res.end(); }
     if (req.method === "GET" && req.url === "/" + AGENT_FILE) { res.writeHead(200, { ...CORS, "content-type": "text/javascript" }); return res.end(agentSource({ port, forced: true })); }
     if (req.method !== "POST" || req.url !== "/agent") { res.writeHead(404, CORS); return res.end(); }
