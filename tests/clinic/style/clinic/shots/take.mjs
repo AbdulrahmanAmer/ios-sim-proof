@@ -9,6 +9,7 @@ import { makeContext } from "../../swarm/tools/suite/flows/kit.mjs";
 import { makeApi } from "../../swarm/tools/apps/aleef-clinic.flows/shared.mjs";
 import { loadWords } from "../flows/words.mjs";
 import { LANE_IDS, LAYOUTS, NOT_REACHED, SCREENS } from "./screens.mjs";
+import { twice } from "./twice.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const option = (name, fallback) => { const at = process.argv.indexOf(name); return at >= 0 ? process.argv[at + 1] : fallback; };
@@ -37,7 +38,7 @@ try {
   const upstream = await startUpstream({ cmd: fakeCmd, port: await freePort(), health: "/__health" }); started.push(upstream);
   const proxy = await startFaultProxy({ port: FAKE_PORT, upstream: upstream.origin }); started.push(proxy);
   const site = await startStatic({ dir: path.join(appDir, "dist-e2e"), port: await freePort() }); started.push(site);
-  const browser = await launch({ port: 9566, profileDir: path.join(out, ".profile"), width, height, exe: process.env.SUITE_BROWSER });
+  const browser = await twice(() => launch({ port: 9566, profileDir: path.join(out, ".profile"), width, height, exe: process.env.SUITE_BROWSER }));
   started.push({ close: async () => { if (process.platform !== "win32") { try { process.kill(browser.pid, "SIGKILL"); } catch {} } await browser.close(); } });
   const api = makeApi(proxy.origin);
 
