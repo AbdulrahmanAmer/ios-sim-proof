@@ -143,7 +143,7 @@ jobs:
       matrix:
         api: [34, 36]
         lang: ${{ fromJSON(inputs.short == 'diag' && '["en"]' || '["en","ar"]') }}
-        variant: ${{ fromJSON(inputs.short == 'diag' && '["base","nofilm","swangle"]' || '["base"]') }}
+        variant: ${{ fromJSON(inputs.short == 'diag' && '["base","nofilm","swangle"]' || '["swangle"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
