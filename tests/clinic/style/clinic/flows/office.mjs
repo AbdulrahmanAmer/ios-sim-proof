@@ -27,20 +27,24 @@ export const k18 = clinicFlow({
     const held = () => c.page.eval("[...document.querySelectorAll('input')].some((i) => i.value === " + JSON.stringify(typed) + ")");
     const recheck = () => c.page.eval("document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))");
     await c.open("/app/support");
+    c.need("s4", await c.page.eval("sessionStorage.getItem('aleef_start_film') !== null"), "");
+    const pressed = Date.now();
     await c.page.eval("window.__before = true; location.reload()");
-    c.check("s4", await c.waitFor("!window.__before && !document.getElementById('boot') && !!document.querySelector('h1')", 20000), "");
+    const back = await c.waitFor("!window.__before && !document.getElementById('boot') && !!document.querySelector('h1')", 20000);
+    console.log("       reload in the same tab: page without the film after " + (Date.now() - pressed) + " ms");
+    c.check("s5", back && Date.now() - pressed < 6000, "");
     if (!(await c.hasText(c.t("support.subject")))) await c.tap(c.t("support.write"));
     await c.type(c.t("support.subject"), typed);
-    c.need("s5", await held(), "");
+    c.need("s6", await held(), "");
     await c.fault({ match: "rpc/aleef_prelaunch_status", status: 500, times: 1 });
     await c.plant();
     await recheck();
     await c.sleep(5000);
-    c.check("s6", await held(), "");
+    c.check("s7", await held(), "");
     await c.fault({ match: "rpc/aleef_prelaunch_status", status: 500, times: 2 });
     await recheck();
     await c.sleep(5000);
-    c.check("s7", await held(), "");
+    c.check("s8", await held(), "");
     await c.clearFake();
     await c.override("rpc/aleef_prelaunch_status", { required: true, allowed: false, active: true, can_manage: false, settings: { mode: "coming_soon", countdown_target: "2027-01-01T00:00:00+02:00" } });
     await c.signedOut();
@@ -48,7 +52,7 @@ export const k18 = clinicFlow({
     for (const [field, value] of [["clinic", "Flow Clinic"], ["contact", "Flow Person"], ["phone", "01000000000"], ["email", "flow@example.invalid"], ["area", "Maadi"]]) await c.page.type("#interest-" + field, value);
     await c.page.click("#interest-consent");
     await c.act("launch.interest.send");
-    c.check("s8", await c.sleepUntil(async () => (await c.state("_interest")).length === 1, 10000), "");
+    c.check("s9", await c.sleepUntil(async () => (await c.state("_interest")).length === 1, 10000), "");
   },
 });
 
@@ -65,24 +69,24 @@ export const k19 = clinicFlow({
     await c.type(c.t("support.subject"), "Flow ticket");
     await c.type(c.t("support.message"), "Written by the flow");
     await c.tap(c.t("support.send"));
-    c.check("s9", await c.sleepUntil(async () => (await c.state("clinic_support_requests")).some((entry) => entry.subject === "Flow ticket")), "");
+    c.check("s10", await c.sleepUntil(async () => (await c.state("clinic_support_requests")).some((entry) => entry.subject === "Flow ticket")), "");
 
     await c.open("/app/support?subject=Prefilled%20subject&body=Prefilled%20body");
-    c.check("s10", await c.sleepUntil(() => c.page.eval("[...document.querySelectorAll('input')].some((i) => i.value === 'Prefilled subject') && [...document.querySelectorAll('textarea')].some((i) => i.value === 'Prefilled body')")), "");
+    c.check("s11", await c.sleepUntil(() => c.page.eval("[...document.querySelectorAll('input')].some((i) => i.value === 'Prefilled subject') && [...document.querySelectorAll('textarea')].some((i) => i.value === 'Prefilled body')")), "");
 
     await c.open("/app/support");
     await c.tap("Flow ticket", { any: true });
     await c.plant();
     await c.type(c.t("support.reply"), "A reply from the flow");
     await c.tap(c.t("support.send"));
-    c.check("s11", await c.sleepUntil(async () => (await messages(c)).some((entry) => entry.content === "A reply from the flow"), 8000), "");
+    c.check("s12", await c.sleepUntil(async () => (await messages(c)).some((entry) => entry.content === "A reply from the flow"), 8000), "");
     await c.clearFaults();
     await c.press(c.t("support.voice.record"));
     await c.sleep(1500);
     await c.press(c.t("support.voice.stop"));
     await c.sleep(800);
-    c.check("s12", !(await c.has("support.voice.recording")), "");
+    c.check("s13", !(await c.has("support.voice.recording")), "");
     await c.press(c.t("support.send"));
-    c.check("s13", await c.sleepUntil(async () => (await messages(c)).some((entry) => String(entry.attachment_url ?? "").length > 0), 10000), "");
+    c.check("s14", await c.sleepUntil(async () => (await messages(c)).some((entry) => String(entry.attachment_url ?? "").length > 0), 10000), "");
   },
 });

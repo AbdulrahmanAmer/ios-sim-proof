@@ -71,3 +71,43 @@ jobs:
             !results/**/profile/**
           if-no-files-found: ignore
           retention-days: 7
+
+  film:
+    name: film again
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Africa/Cairo
+      HOME_DIR: tests/clinic
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: The bundle is the one that was named
+        env:
+          NAMED: ${{ inputs.sha }}
+        run: test "$(tr -d '[:space:]' < "$HOME_DIR/BUILD-SHA")" = "$NAMED"
+      - name: The Linux driver in place
+        working-directory: tests/clinic
+        run: |
+          cp style/swarm/tools/suite/drivers/cdp.mjs style/swarm/tools/suite/drivers/cdp-edge.mjs
+          cp style/clinic/flows/linux-driver.mjs style/swarm/tools/suite/drivers/cdp.mjs
+      - name: The film starts again
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/again.mjs app/dist-e2e out/film
+      - name: The old rules planted
+        if: ${{ !cancelled() }}
+        working-directory: tests/clinic
+        run: |
+          export SUITE_BROWSER="$(command -v google-chrome)"
+          SUITE=style/swarm/tools/suite FAKE_HOOK=./style/clinic/fake/hook.mjs timeout 600 node style/clinic/film/again.mjs app/dist-e2e out/film-planted --plant
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: clinic-film-${{ inputs.sha }}
+          path: tests/clinic/out/
+          if-no-files-found: warn
+          retention-days: 7

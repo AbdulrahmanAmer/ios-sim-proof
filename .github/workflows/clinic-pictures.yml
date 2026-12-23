@@ -26,6 +26,9 @@ jobs:
         lang: [en, ar]
         part: [app, pets, appointments, team, door]
         width: [390, 1440]
+        include:
+          - { lang: en, part: pets, width: 1024 }
+          - { lang: ar, part: pets, width: 1024 }
     env:
       TZ: Africa/Cairo
       HOME_DIR: tests/clinic

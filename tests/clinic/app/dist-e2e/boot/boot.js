@@ -7,6 +7,8 @@
   Array.prototype.forEach.call(root.querySelectorAll("[data-b]"), function (n) { nodes[n.getAttribute("data-b")] = n; });
   var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var canAnimate = typeof root.animate === "function";
+  var STARTED_KEY = "aleef_start_film";
+  var isStill = reduce || !canAnimate || hasStarted(), openedUnseen = !!doc.hidden;
   var FPS = 60, BIG = D.big, STILL = D.still, APART = 92;
   var CROSS = 0.07, PIECE_STEP = 0.012, REDUCED_FADE = 0.15, GIVE_UP_AFTER = 10, SPLASH_FRAMES = 12, STILL_BETWEEN = 0.05, HEARD_WITHIN = 0.07;
   var ACTS = ["pointerdown", "keydown", "wheel"];
@@ -14,6 +16,9 @@
   var ARM_KEYS = ["top", "right", "bottom", "left"];
   var CARD_DEPTH = ["left", "bottom", "top", "right"];
   var ARM_FAMILY = { top: "warm", right: "warm", bottom: "teal", left: "teal" };
+
+  function hasStarted() { try { return window.sessionStorage.getItem(STARTED_KEY) !== null; } catch (error) { return false; } }
+  function keepStarted() { try { window.sessionStorage.setItem(STARTED_KEY, "1"); } catch (error) { return; } }
 
   var clamp = function (v, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, v)); };
   var lerp = function (a, b, k) { return a + (b - a) * k; };
@@ -313,7 +318,8 @@
     ending = new Promise(function (resolve) { finish = resolve; });
     api.state = "ending";
     ask = measure;
-    if (!reduce && canAnimate) {
+    if (openedUnseen && !begun) isStill = true;
+    if (!isStill) {
       if (film && film.shown.playState !== "finished") stopAtNextJoint();
       nodes.ground.style.opacity = "0.999";
       frames(1, uncover);
@@ -337,10 +343,12 @@
   function begin() {
     if (begun) return;
     begun = true;
-    if (!reduce && canAnimate) wait();
+    keepStarted();
+    if (!isStill) wait();
+    else if (canAnimate) root.animate([{ opacity: 1 }, { opacity: 1 }], { duration: GIVE_UP_AFTER * 1000 }).onfinish = function () { end(function () { return null; }); };
     frames(1, tellStarted);
   }
-  if (doc.hidden) tellStarted();
+  if (openedUnseen) tellStarted();
   frames(2, function () { hideSplash(function () { frames(2, begin); }); });
 
   window.aleefBoot = api;
