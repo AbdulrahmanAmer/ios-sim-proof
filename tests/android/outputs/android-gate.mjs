@@ -40,8 +40,8 @@ export async function makeGate(_url, proxyOrigin) {
       const mask = gate.mode.empty ?? gate.mode.mask;
       if (!mask || answer.status !== 200) return answer;
       const asked = JSON.parse(body.toString());
-      const headers = asked.original ? { ...answer.headers, "x-cutout-image": encodeURIComponent(BACKEND + "/storage/v1/object/public/pet-images/" + asked.original) } : answer.headers;
-      return { ...answer, headers, body: mask };
+      const outHeaders = asked.original ? { ...answer.headers, "x-cutout-image": encodeURIComponent(BACKEND + "/storage/v1/object/public/pet-images/" + asked.original) } : answer.headers;
+      return { ...answer, headers: outHeaders, body: mask };
     }
     return forward(method, pathAndQuery, headers, body);
   }
