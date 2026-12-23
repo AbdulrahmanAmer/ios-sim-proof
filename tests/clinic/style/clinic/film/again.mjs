@@ -24,9 +24,10 @@ const APPS = {
   },
 };
 const APP = process.argv.includes("--user") ? APPS.user : APPS.clinic, IS_USER = APP === APPS.user;
+const RESTRICTED = "/auth/account-restricted", PROFILE = "/rest/v1/profiles";
 const LIMIT = { shown: 60, faded: 300, turnedTo: 400 };
 const HIDDEN_FOR = 6000;
-const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LANDINGS = LATE || process.argv.includes("--landings");
+const PLANT = process.argv.includes("--plant"), LATE = process.argv.includes("--late"), LOCKED = process.argv.includes("--locked"), LANDINGS = LATE || process.argv.includes("--landings");
 const DELAYS = [1500, 5000], ARRIVAL = 900;
 const COLOUR_LIMIT = 30, EDGE = 10, BAR = 90;
 const BROKEN = /^(reload|link-same-tab|background-tab)-/;
@@ -261,7 +262,69 @@ try {
     console.log(JSON.stringify(results.at(-1)));
   };
 
-  if (LATE) {
+  const keptOn = async (page, word) => {
+    const keeps = `(async () => {
+      const db = await new Promise((resolve, reject) => { const ask = indexedDB.open("aleef-cache"); ask.onsuccess = () => resolve(ask.result); ask.onerror = () => reject(ask.error); });
+      try {
+        if (!db.objectStoreNames.contains("queries")) return false;
+        const rows = await new Promise((resolve, reject) => { const ask = db.transaction("queries").objectStore("queries").getAll(); ask.onsuccess = () => resolve(ask.result); ask.onerror = () => reject(ask.error); });
+        return JSON.stringify(rows).includes(${JSON.stringify(word)});
+      } finally { db.close(); }
+    })()`;
+    for (let i = 0; i < 40; i++) { if (await page.eval(keeps)) return; await sleep(250); }
+    throw new Error("NOT TESTED: the phone kept nothing of Home");
+  };
+
+  const lockCase = async ({ isKept, isLocked, delay, lang, theme, size }) => {
+    const name = [isLocked ? "locked" : "open", isKept ? "kept" : "first", lang, theme, size[0], delay].join("-");
+    await send("DELETE", "/__dev/fault");
+    await send("POST", "/__dev/reset", {});
+    const signedIn = await sessionFor(api.origin, APP.person), uid = signedIn.user.id;
+    await setProfileLanguage(api.origin, signedIn, lang);
+    const [pet] = JSON.parse(await send("GET", "/rest/v1/pets?owner_id=eq." + uid));
+    const visit = await prepare(await browser.open(), size, { signedIn, lang, theme });
+    await visit.send("Storage.clearDataForOrigin", { origin: site.origin, storageTypes: "all" });
+    if (isKept) {
+      await visit.send("Page.bringToFront");
+      await visit.goto(site.origin + APP.home);
+      await visit.waitFor("window.__film.arrived !== null", 40_000);
+      await keptOn(visit, pet.id);
+    }
+    await visit.close();
+    if (isLocked) {
+      await change("profiles?id=eq." + uid, { status: "suspended" });
+      await send("POST", "/rest/v1/account_actions", { id: "0d000000-0000-4000-8000-0000000000c9", user_id: uid, action_type: "suspended", reason: "Dummy reason: repeated no-shows", acted_by: null, support_request_id: null, created_at: new Date().toISOString() });
+    }
+    if (delay) await send("POST", "/__dev/fault", { match: PROFILE, delayMs: delay, times: 9 });
+    const page = await prepare(await browser.open(), size, { signedIn, lang, theme });
+    await page.send("Page.bringToFront");
+    const { film, shots } = await cast(page, name, size, async (start) => { await start(); await page.goto(site.origin + APP.home); }, !isLocked);
+    const words = await page.eval("document.body.innerText");
+    await page.close();
+    const release = film.events[0][1], done = film.events.at(-1)[1], shotAt = (time) => shots.filter(({ at }) => at <= time).at(-1);
+    const steps = Array.from({ length: Math.ceil(release / 500) }, (_, i) => i * 500).concat([-150, 0, 60, 120, 180, 260, 400].map((step) => release + step)).sort((a, b) => a - b);
+    save(name, [...new Set(steps.map(shotAt).concat(shots.at(-1)).filter(Boolean))]);
+    const faults = [
+      film.moves.length < 2 && "the film does not play",
+      film.appReady < delay && `the film does not wait for the profile: it may end at ${Math.round(film.appReady)} ms, the profile comes after ${delay}`,
+      isLocked && film.landedAt !== RESTRICTED && `a locked account lands on ${film.landedAt}`,
+      isLocked && (film.hero || film.heroAfter) && `a locked account is shown Home: ${film.hero} / ${film.heroAfter}`,
+      isLocked && words.includes(pet.name) && "a locked account reads her pet's name",
+      !isLocked && film.landedAt !== APP.home && `an open account lands on ${film.landedAt}`,
+      !isLocked && !/is-member/.test(film.heroAfter ?? "") && `NOT TESTED: Home shows ${film.heroAfter}`,
+      !isLocked && isKept && /is-loading/.test(film.hero ?? "") && "the kept Home is not there when the film ends",
+    ].filter(Boolean);
+    results.push({ name, faults, landedAt: film.landedAt, hero: film.hero, heroAfter: film.heroAfter, appReady: Math.round(film.appReady), release: Math.round(release), done: Math.round(done) });
+    console.log(JSON.stringify(results.at(-1)));
+  };
+
+  if (LOCKED) {
+    if (!IS_USER) throw new Error("--locked is written for --user only");
+    const cases = [...[0, ...DELAYS].flatMap((delay) => [true, false].map((isKept) => ({ isKept, isLocked: true, delay }))), ...DELAYS.map((delay) => ({ isKept: true, isLocked: false, delay }))];
+    for (const one of cases) for (const [lang, theme] of [["en", "light"], ["ar", "dark"]]) for (const size of SIZES) {
+      try { await lockCase({ ...one, lang, theme, size }); } catch (error) { results.push({ name: [one.isLocked ? "locked" : "open", one.isKept ? "kept" : "first", lang, theme, size[0], one.delay].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)] }); console.log(JSON.stringify(results.at(-1))); }
+    }
+  } else if (LATE) {
     const table = await browser.open();
     for (const state of STATES.filter(({ hero }) => hero)) for (const [lang, theme] of [["en", "light"], ["ar", "dark"]]) for (const size of SIZES) for (const delay of DELAYS) {
       try { await landing(table, state, lang, theme, size, delay); } catch (error) { results.push({ name: ["land", state.name, lang, theme, size[0], delay].join("-"), faults: ["CRASH " + String(error.message).slice(0, 300)], hasCards: false }); console.log(JSON.stringify(results.at(-1))); }
@@ -295,5 +358,5 @@ try {
   fs.writeFileSync(path.join(OUT, "again.json"), JSON.stringify(results, null, 1));
   for (const one of closing.reverse()) await Promise.resolve(one.close()).catch((error) => console.error("close:", error.message));
 }
-const wanted = LATE ? 32 : LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
+const wanted = LATE || LOCKED ? 32 : LANDINGS ? (PLANT ? 14 : 56) : SIZES.length * 5;
 process.exitCode = results.length === wanted && results.every(({ name, faults, hasCards }) => (faults.length > 0) === (PLANT && (LANDINGS ? hasCards : BROKEN.test(name)))) ? 0 : 1;
